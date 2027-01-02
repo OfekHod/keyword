@@ -323,9 +323,9 @@ window.KW_V = '20270102135227';
   /* Picture of the word, shown once its answer is on screen. */
   .word-icon { position: absolute; top: 50px; right: 28px; width: 96px; height: 96px; animation: icon-pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
   .word-icon[hidden] { display: none; }
-  .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub { padding-right: 112px; }
+  .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub, .card.has-icon .form-line { padding-right: 112px; }
   @keyframes icon-pop { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  @media (max-width: 520px) { .word-icon { width: 64px; height: 64px; right: 16px; top: 40px; } .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub { padding-right: 76px; } }
+  @media (max-width: 520px) { .word-icon { width: 64px; height: 64px; right: 16px; top: 40px; } .card.has-icon .label, .card.has-icon .prompt, .card.has-icon .sub, .card.has-icon .form-line { padding-right: 76px; } }
   @media (prefers-reduced-motion: reduce) { .word-icon { animation: none; } }
   .copy-msg { color: var(--warn); font-size: 13px; line-height: 1.35; margin-top: 6px; height: 36px; overflow: hidden; }   /* its room is always kept, so the box above it never moves */
   .card.is-new { border-color: var(--new); background: var(--new-bg); }
@@ -347,6 +347,7 @@ window.KW_V = '20270102135227';
   .prompt.sentence { font-size: 28px; font-weight: 600; line-height: 1.3; }
   /* A word's note (en-words.js, eh-words.js: "twelve" · masculine): small beside it, never typed */
   .prompt .prompt-note { font-size: 0.45em; font-weight: 500; color: var(--muted); margin-inline-start: 0.5em; white-space: nowrap; vertical-align: middle; unicode-bidi: isolate; direction: ltr; }
+  .form-line { font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--muted); margin: 2px 0 4px; } .sub + .form-line { margin-top: 7px; }   /* which form is meant (whichform.js) */
   .notes button.flag { margin-top: 10px; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
   .card.is-weak { border-color: var(--weak); background: var(--weak-bg); }
   .card.is-known { border-color: var(--gold); background: var(--gold-bg); }
@@ -2361,6 +2362,7 @@ window.KW_V = '20270102135227';
 <script src="intro.js?v=20270102135227"></script>
 <script src="talks.js?v=20270102135227"></script>
 <script src="live.js?v=20270102135227"></script>
+<script src="whichform.js?v=20270102135227"></script>
 <script src="app.js?v=20270102135227"></script>
 <script src="rounds.js?v=20270102135227"></script>
 <script src="call.js?v=20270102135227"></script>

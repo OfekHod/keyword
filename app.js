@@ -72,6 +72,7 @@
   // [levels] a word that looks like its meaning in the player's language comes lower (alike.js: very close 2 levels, fairly 1;
   // A1 to the first words). Before the level pools (LVS, lvOf) are made.
   if (window.KW_ALIKE && window.KW_FEATURES && window.KW_FEATURES.has(CO.id || 'de', 'levels')) window.KW_ALIKE.apply(CO.id || 'de', BASE);
+  if (window.KW_WHICH) window.KW_WHICH.apply(CO.id || 'de', BASE);   // (the owner) which form of a word is meant: w.form, the small gray line under a meaning (whichform.js)
   // A new game's ladder (ladder.js). level: where new words start (0 the first words, 1 A1, 2 A2; the level question sets it)
   function freshLad(level) { const S = L.newState(); S.level = EL || PL ? 0 : level || 0; S.order = null; S.t = Date.now(); return S; }
   const STORE = CO.store;
@@ -1193,7 +1194,13 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function meanings(word) { return word.en.join(' / '); }
+  function meanings(word) { return (word.form || word.en0 ? window.KW_WHICH.clean(word) : word.en).join(' / '); }
+  // (the owner: "Which form? Otherwise it's confusing") the small gray line that says which form is meant ("you" / to a woman), right under the
+  // meaning (after: that element); null: none. There from the moment the meaning is: the card never grows by it later
+  function formLine(word, after) {
+    let n = $('formLine'); if (!n) { if (!word || !word.form) return; n = el('div', 'form-line'); n.id = 'formLine'; }
+    n.textContent = word && word.form ? word.form : ''; n.hidden = !n.textContent; if (word && after) after.insertAdjacentElement('afterend', n);
+  }
   // The word as the prompt shows it; its note (the English courses: "twelve" · masculine, en-words.js / eh-words.js) small
   // beside it, never part of what is typed
   function promptWord(word) {
@@ -1763,14 +1770,14 @@
     return box;
   }
   // The flag in the corner of the card: the language of what is shown on it.
-  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (lang === 'de' ? FLC : lang === 'en' ? ML : lang) : ''); rankTab(''); translit(null); }   // a new card: no name until it is given one
+  function flag(lang) { $('flag').className = 'lang-flag' + (lang ? ' ' + (lang === 'de' ? FLC : lang === 'en' ? ML : lang) : ''); rankTab(''); translit(null); formLine(null); }   // a new card: no name until it is given one
   // Hebrew: how the word on the card is said, in Latin letters, in a line under it. Only where
   // the answer is on the card already (a new word, the feedback): never before an answer.
-  function translit(word) {
+  function translit(word, form) {   // form: the answer is given: its form beside it (ata · to a man)
     if (!SCRIPT) return;
     let line = $('translit');
     if (!line) { line = el('div', 'translit'); line.id = 'translit'; $('prompt').insertAdjacentElement('afterend', line); }
-    line.textContent = word && word.tr ? word.tr : '';
+    line.textContent = word && word.tr ? word.tr + (form && word.form ? ' · ' + word.form : '') : '';
     line.hidden = !line.textContent;
   }
   // The foreign word as the notes under an answer show it: in Hebrew with its transliteration.
@@ -2148,7 +2155,7 @@
         courseC = null; save(); renderStats(); done(q);
       } });
     },
-    just: function () { const j = data.just; return j && j.day === new Date().toDateString() && Array.isArray(j.ids) ? j.ids.filter(function (x) { return byId[x[0]] && met(x[0]); }).map(function (x) { const w = byId[x[0]]; return { id: x[0], k: x[1], t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', s: pathFr(x[0]) ? 'f' : 'm' }; }) : []; },
+    just: function () { const j = data.just; return j && j.day === new Date().toDateString() && Array.isArray(j.ids) ? j.ids.filter(function (x) { return byId[x[0]] && met(x[0]); }).map(function (x) { const w = byId[x[0]]; return { id: x[0], k: x[1], t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', f: w.form || '', s: pathFr(x[0]) ? 'f' : 'm' }; }) : []; },
     // (the owner) All my words: every word met so far, of all the stations, no new one (ladder.js mixCard). n: how many there are
     metN: function () { return mixIds().length; },
     all: function (mem) { const S = data.lad, ids = {}; memIds(mem).forEach(function (id) { ids[id] = 1; }); S.only = { all: 1, ids: ids, fresh: 0 }; if (mem) S.only.mem = mem; courseC = null; save(); },
@@ -2170,7 +2177,7 @@
     friends: function (i) { const s = PATHD && PATHD.st[i]; return s ? s.ids.filter(function (id) { return byId[id] && pathFr(id); }) : []; },   // a station's friends (its finish: their faces)
     words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
       const s = PATHD && PATHD.st[i];
-      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, t: E.display(byId[id]), en: String((byId[id].en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (byId[id].en || [])[0] || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
+      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, t: E.display(byId[id]), en: String((byId[id].en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (byId[id].en || [])[0] || '', f: byId[id].form || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
     },
     advance: function () {   // at a ride's end: { from, to } when the train moved on, else null
       if (!pathOn()) return null;
@@ -2849,7 +2856,7 @@
       label.textContent = T('New word · ');
       label.appendChild(el('span', 'knew', T('✓ You knew it')));   // a friend once it is also written in full
     } else if (right && !quiet) chime();   // right with the hint: no friend, its chime all the same
-    setSub(meanings(word));   // (no picture: a new word comes as a word, the owner's call)
+    setSub(meanings(word)); formLine(word, $('sub'));   // (no picture: a new word comes as a word, the owner's call)
     $('sub').className = 'sub gold' + (right || known ? ' knew' : ''); // the translation is shown in gold; guessed right, in green
     clampTwo($('sub'));   // (the owner) a long meaning: two lines and the dots
     if (guess) {   // a wrong guess: it stands crossed out in red, the meaning under it in green, as on a practice card
@@ -2938,7 +2945,7 @@
     rankTab(rk, false, stepOf(word.id, dir));
     if (listen || toGerman) $('prompt').textContent = listen ? '🔊' : meanings(word);
     else promptWord(word);
-    if (toGerman && !listen) promptClamp();
+    if (toGerman && !listen) { formLine(word, $('prompt')); promptClamp(); }
     if (listen) { $('prompt').classList.add('listening'); earPill(); }
     $('prompt').title = listen ? T('Play it again') : '';
     setSub(!listen ? '' : COARSE ? 'Tap 🔊 to hear it again' : known ? 'Write what you hear' : 'Listen and type the English meaning · Space plays it again');   // what to type is in the box
@@ -3012,7 +3019,7 @@
     flag('en');
     $('label').textContent = tx('English → German');
     rankTab(sideRank(word.id, 'e2d'), false, stepOf(word.id, 'e2d'));
-    $('prompt').textContent = meanings(word);
+    $('prompt').textContent = meanings(word); formLine(word, $('prompt'));
     setSub(plan.parts ? 'Tap the word parts in order' : 'Tap the letters in order');
     $('sub').className = 'sub';
     $('answerArea').hidden = true;
@@ -3505,7 +3512,7 @@
     if (HE && r.translit && r.grade !== 'wrong') notes.appendChild(el('div', '', T('Typed as it sounds, in Latin letters. In Hebrew letters: ') + word.de));
     if (r.confusedWith) {
       const other = r.confusedWith;
-      notes.appendChild(el('div', '', T('“{a}” is a different word: {b}.', { a: toGerman ? E.display(other) : other.en[0], b: toGerman ? meanings(other) : E.display(other) })));
+      notes.appendChild(el('div', '', T('“{a}” is a different word: {b}.', { a: toGerman ? E.display(other) : other.en[0], b: toGerman ? meanings(other) + (other.form ? ' (' + other.form + ')' : '') : E.display(other) })));
     }
     if (r.articleWrong) notes.appendChild(el('div', '', T('The article is {a}.', { a: word.art })));
     if (r.articleMissing) notes.appendChild(el('div', '', T('The article is missing: {a}.', { a: word.art })));
@@ -3522,7 +3529,7 @@
     const pText = toGerman ? meanings(word) : E.display(word), pBox = $('prompt');
     const pCut = pBox.querySelector('.prompt-more') ? pBox.textContent.replace(/…\s*$/, '').trim() : '';
     if (pCut && pText.indexOf(pCut) === 0) pBox.dataset.full = pText; else pBox.textContent = pText;   // (the owner) a meaning cut to fit stays cut: written whole it grew and ran into the answer's lines below
-    if (!toGerman) translit(word);
+    if (!toGerman) translit(word, true);
     setSub('');
     goLabel('next');
     $('keyTab').hidden = false;
@@ -6539,7 +6546,7 @@
   // the game's own drawing for a word that has only an emoji or nothing (ownpics.js, pics/o); .face: its picture for a round seat
   function ownPic(w) {
     const O = window.KW_OWN_PICS; if (!O) return null;
-    const x = CO.id === 'en' || CO.id === 'eh', n = O.of(x ? w.de : (w.en || [])[0], x ? (w.en || [])[0] : w.de, CO.id === 'he' || CO.id === 'eh');
+    const x = CO.id === 'en' || CO.id === 'eh', n = O.of(x ? w.de : w.en0 || (w.en || [])[0], x ? (w.en || [])[0] : w.de, CO.id === 'he' || CO.id === 'eh');
     return n ? { src: O.src(n), face: O.face(n), drawn: true } : null;
   }
   function lookPic(w) {
@@ -9526,9 +9533,9 @@ body.phone .card.is-pier .big-go{display:none}
       ladCard = null; current = null; mode = 'idle'; setCard(''); $('feedback').hidden = true; $('answerArea').hidden = true;
       $('label').textContent = ''; $('prompt').textContent = ''; setSub(''); flag('');
     },
-    word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.en || []).slice(0, 2).join(', '), pic: p ? p.src : '' }; },
+    word: function (id) { const w = byId[id]; if (!w) return null; const p = lazyPicFor(id); return { id: id, text: E.display(w), en: (w.form || w.en0 ? window.KW_WHICH.clean(w) : w.en || []).slice(0, 2).join(', '), f: w.form || '', pic: p ? p.src : '' }; },
     sayIt: function (id) { if (byId[id]) { if (sayWait) { clearInterval(sayWait); sayWait = null; } sayNow(byId[id]); } }, mine: mineAll, nearFriend: nearFriend, refocus: function () { focusAnswer(); },   // (mywords.js)
-    tile: function (id) { const w = byId[id]; return w ? { id: id, t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '' } : null; },   // (its circle's two texts, as on the words' page)
+    tile: function (id) { const w = byId[id]; return w ? { id: id, t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', f: w.form || '' } : null; },   // (its circle's two texts, as on the words' page)
     face: faceHTML,   // (a word's round face: rides.js, everywhere)
     say: function (id) { if (byId[id]) say(byId[id]); },
     warmPick: warmPick, warmGo: warmGo,
@@ -9560,7 +9567,7 @@ body.phone .card.is-pier .big-go{display:none}
       es: ['tener +', 'por +', '+ de', 'de +', 'en +', '-mente', '-ería', '-ista'], en: ['-teen', 'take +', 'get +', 'how +', 'be +', '+ machine', '+ up', '+ off', 'grand-'], eh: ['get +', 'be +', 'good +', 'two +', '-room', '-teen', '-ness', '+ up'] };
     const NOT = { mushroom: 1, business: 1 };   // (no room, no -ness in them)
     const txt = function (w) { return lettersText(w); }, low = function (x) { return String(x).toLowerCase(); }, shuf = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
-    const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null; };
+    const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, fm: w.form || '', r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null; };
     const apart = function (a) { const k = {}; return a.filter(function (x) { if (!x || k['e' + low(x.e)] || k['t' + low(x.t)]) return false; k['e' + low(x.e)] = k['t' + low(x.t)] = 1; return true; }); };
     // the words met, no two of one meaning or one spelling; under 16 of them: new ones of the level too, as many as the game needs at most (plan)
     const POOL = 16; let fill = [], got = [], sentNew = {};

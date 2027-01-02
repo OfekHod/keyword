@@ -123,7 +123,8 @@
     const size = s => { const n = String(s).length; return n > 26 ? ' xs' : n > 15 ? ' sm' : ''; };
     // what a word means; a new one: how it is written, small under it (nothing to guess before it was ever seen)
     const ghost = (s, r) => '<small class="ml-nw"><span dir="' + DIR + '">' + esc(s) + '</span>' + (r ? ' <span dir="ltr">' + esc(r) + '</span>' : '') + '</small>';
-    const means = x => '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + (x.nw ? ghost(x.t, x.r) : '') + '</b>';
+    const fm = x => x.fm ? '<small class="ml-fm">' + esc(x.fm) + '</small>' : '';   // which form is meant (whichform.js)
+    const means = x => '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + (x.nw ? ghost(x.t, x.r) : '') + '</b>';
     const slots = (p, k) => '<span class="ml-sl' + (p.length > 3 ? ' lt' : '') + '" dir="' + DIR + '">' + p.map((x, i) => (x.g ? '<u></u>' : '') + '<i' + (i === k ? ' class="nx"' : '') + '></i>').join('') + '</span>';
     const tile = (s, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ml-ti'; b.textContent = s; b._p = s; b.style.animationDelay = d + 'ms'; return b; };
     const tiles = a => { t.innerHTML = ''; a.forEach((s, i) => t.appendChild(tile(s, i * 35))); };
@@ -147,11 +148,11 @@
     // one word on a big card: its parts tapped in order. ear: heard, not shown
     function build(x, p, extra, ear, k0, after) {
       let k = 0; ear = ear && EAR && !x.nw; w.style.justifyContent = 'center';
-      w.innerHTML = '<div class="ml-ro ac big">' + (ear ? '<button type="button" class="ml-sp" aria-label="' + esc(T('Hear it again')) + '" data-say="' + esc(x.id) + '">' + SPK + '</button>' : !x.seen ? means(x) : '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>') + slots(p, 0) + '</div>';
+      w.innerHTML = '<div class="ml-ro ac big">' + (ear ? '<button type="button" class="ml-sp" aria-label="' + esc(T('Hear it again')) + '" data-say="' + esc(x.id) + '">' + SPK + '</button>' : !x.seen ? means(x) : '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + '</b>') + slots(p, 0) + '</div>';
       tiles(mix(S(p).concat(extra))); if (ear) later(() => L.say(x.id), 250); st.bad = 0; st.need = () => (p[k] || {}).s;
       st.tap = b => {
         if (b._p !== p[k].s) { bad(b); return; } good(); note(k0 + k); const s = $$('.ml-sl i', w), c = k; k++; fly(b, s[c], () => { if (s[k]) s[k].classList.add('nx'); });
-        if (k === p.length) { st.tap = null; later(() => { const r = $('.ml-ro', w), q = $('.ml-sp', r); r.classList.add('ok'); if (q) q.outerHTML = '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>'; L.say(x.id); note(5); after(); }, 330); }
+        if (k === p.length) { st.tap = null; later(() => { const r = $('.ml-ro', w), q = $('.ml-sp', r); r.classList.add('ok'); if (q) q.outerHTML = '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + '</b>'; L.say(x.id); note(5); after(); }, 330); }
       };
     }
     const extras = (x, p, n, like) => near(x, p, n, like, L.words().filter(o => o.id !== x.id).map(o => [o.t, parts2(o).map(y => y.s)]));
@@ -224,7 +225,7 @@
       const N = M + 2 * G.length; let n = 0, run = 0, sel = null, drag = null, off = false; me.classList.add('ml-two');
       w.innerHTML = '<svg class="ml-ln" aria-hidden="true"><line visibility="hidden"/></svg>'; const ln = $('line', w), Lf = Array(4).fill(null), Rt = Array(4).fill(null);
       const say = () => { sub(Lf.some(a => a && a.s !== 2) || !EAR ? 'Tap or drag a word to its meaning' : 'Listen and match'); };
-      const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; if (!side) L.played(x.id); b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.textContent = x.e; b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
+      const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; if (!side) L.played(x.id); b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.innerHTML = '<span dir="auto">' + esc(x.e) + '</span>' + fm(x); b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
       const fill = () => { const fl = Lf.map((a, i) => a ? -1 : i).filter(i => i >= 0), fr = mix(Rt.map((a, i) => a ? -1 : i).filter(i => i >= 0)); fl.forEach((i, k) => { const j = Q.findIndex(q => !Lf.some(a => a && a.w === q[0])); if (j < 0) return; const q = Q.splice(j, 1)[0]; Lf[i] = { w: q[0], s: q[1] }; Rt[fr[k]] = { w: q[0], s: q[1] }; put(0, i, Lf[i]); put(1, fr[k], Rt[fr[k]]); }); say(); };
       const pick = it => { if (sel) sel.el.classList.remove('se'); $$('.gw', w).forEach(b => b.classList.remove('gw')); sel = it; if (!it) return; it.el.classList.add('se'); if (!it.side) L.say(X[it.w].id); if (it.s === 0) { const p = (it.side ? Lf : Rt).filter(a => a && a.w === it.w)[0]; if (p) p.el.classList.add('gw'); } };
       // the line runs from one to the other and on into it; gold comes in where it leaves and where it arrives
@@ -254,7 +255,7 @@
       function flip() {
         const O = mix(G); let i = 0;
         const next = () => scene(() => {
-          const x = O[i]; head(n, N); sub('Now the other way'); me.classList.remove('ml-two'); t.classList.add('ml-4'); w.style.justifyContent = 'center'; w.innerHTML = '<div class="ml-ro ac big ml-q"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b></div>';
+          const x = O[i]; head(n, N); sub('Now the other way'); me.classList.remove('ml-two'); t.classList.add('ml-4'); w.style.justifyContent = 'center'; w.innerHTML = '<div class="ml-ro ac big ml-q"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + '</b></div>';
           tiles(mix([x.d].concat(L.alike(x.id, 3)))); st.bad = 0; st.need = () => x.d;
           st.tap = b => { if (b._p !== x.d) { bad(b); run = 0; return; } good(); st.tap = null; b.classList.add('ok'); $('.ml-ro', w).classList.add('ok'); L.say(x.id); chime(run++); n++; gain([b], n, N, 160, run - 1); i++; later(i === O.length ? last : next, 950); };
         });
@@ -286,7 +287,7 @@
       '.ml-w{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;justify-content:center}' +
       '.ml-ro{position:relative;display:flex!important;align-items:center;gap:10px;width:100%;flex:0 1 64px;min-height:44px;padding:0 16px!important;border-radius:18px;background:#ffffff0b!important;box-shadow:inset 0 0 0 1px #ffffff0d;color:#cfcbdc!important;text-align:start;transition:background .35s var(--e),box-shadow .35s var(--e),color .35s}' +
       '.ml-ro.ac{background:#322c4e!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px #8d75ef,0 10px 30px #0000003d}.ml-ro.ok{background:#f3c65a1c!important;color:var(--go)!important;box-shadow:inset 0 0 0 1.5px #f3c65a8c,0 0 34px #f3c65a1f}' +
-      '.ml-nw{display:block;margin-top:3px;font-size:14px;line-height:1.2;font-weight:500;color:#a79fc9}.big .ml-nw{font-size:19px;margin-top:10px}.se .ml-nw{font-size:16px;margin:-14px 0 20px}.ml-fn .ml-fr{font-size:16px;color:var(--go);margin-top:6px}'+
+      '.ml-fm{display:block;margin-top:2px;font-size:13.5px;line-height:1.2;font-weight:500;color:var(--dm);text-wrap:balance}.ml-nw{display:block;margin-top:3px;font-size:14px;line-height:1.2;font-weight:500;color:#a79fc9}.big .ml-nw{font-size:19px;margin-top:10px}.se .ml-nw{font-size:16px;margin:-14px 0 20px}.ml-fn .ml-fr{font-size:16px;color:var(--go);margin-top:6px}'+
       '.ml-ro b{flex:1;font-size:18px;line-height:1.15;font-weight:600;overflow-wrap:anywhere}.ml-ro b.sm{font-size:16px}.ml-ro b.xs{font-size:14px}' +
       '.ml-sl{display:flex;gap:4px;font-size:22px;line-height:1;font-weight:650;flex:none}.ml-sl i{font-style:normal;display:grid;place-items:center;min-width:46px;height:42px;padding:0 5px;border-radius:11px;background:#ffffff12;white-space:nowrap;transition:background .3s,box-shadow .3s}' +
       '.ac .ml-sl i.nx{background:#a48cff33;box-shadow:inset 0 0 0 1.5px var(--vi)}.ml-sl i.in{background:none!important;box-shadow:none!important;min-width:0!important;padding:0!important}.ml-sl i.in+i.in{margin-inline-start:-4px}.ml-sl u{width:6px}.ml-sl i.fx{background:none!important;min-width:0;padding:0}.ml-sl i.wd{min-width:78px}.ml-hub .ml-sl{gap:0}' +
