@@ -57,6 +57,7 @@
     { k: 'five', name: 'Five at once', hint: 'Every part finds its word' }, { k: 'flow', name: 'Non-stop', hint: 'Words that keep coming' },
     { k: 'hub', name: 'One part, many words', hint: 'What comes with it?' }, { k: 'sent', name: 'Sentence puzzle', hint: 'A sentence from parts' }
   ];
+  const CLS = [{ k: 'form', name: 'Which form fits?', hint: 'Choose the word that fits the sentence' }];   // (the Class tab's own, no ticket: after class)
   const A = () => root.KW_APP && root.KW_APP.lab;
   // which can be played now: { k: true }
   function ready() {
@@ -76,7 +77,7 @@
   let box = null;
   function open(k, done) {
     const L = A(); if (!L || box) return false; css(); L.round(NEED[k]);
-    const DIR = L.rtl ? 'rtl' : 'ltr', KD = KINDS.filter(x => x.k === k)[0], from = document.activeElement;
+    const DIR = L.rtl ? 'rtl' : 'ltr', KD = KINDS.concat(CLS).filter(x => x.k === k)[0], from = document.activeElement;
     const me = box = document.createElement('div'); me.className = 'ml ml-' + k; me.setAttribute('role', 'dialog'); me.setAttribute('aria-label', T(KD.name)); me.tabIndex = -1;
     me.innerHTML = '<div class="ml-in"><header><button type="button" class="ml-x" aria-label="' + esc(T('Close')) + '">✕</button><div class="ml-pg"><i></i></div><b class="ml-n"></b></header><h3>' + esc(T(KD.name)) + '</h3><p class="ml-s">' + esc(T(KD.hint)) + '</p><div class="ml-w"></div><div class="ml-t" dir="' + DIR + '"></div></div>';
     document.body.appendChild(me); me.focus({ preventScroll: true });
@@ -215,7 +216,18 @@
         });
         next();
       },
-      match: function () { matching(); }
+      match: function () { matching(); },
+      // after class (the owner: "the simple choice from options is amazing, keep it as simple as this"): a sentence, one word of it gone, three forms of it
+      form: function () {
+        const Q = L.forms(6), N = Q.length; let i = 0, run = 0; if (!N) { shut(); return; }
+        const next = () => scene(() => {
+          const q = Q[i]; head(i, N); L.played('=' + q.t); w.style.justifyContent = 'center'; t.classList.add('ml-3'); t.dir = DIR;
+          w.innerHTML = '<div class="ml-sf"><p dir="auto">' + esc(q.e) + '</p><b dir="' + DIR + '">' + q.w.map((x, j) => (j === q.at ? esc(q.a) + '<u>' + esc(q.f) + '</u>' + esc(q.z) : esc(x))).join(' ') + '</b></div>';
+          tiles(mix([q.f].concat(q.o))); st.bad = 0; st.need = () => q.f; const u = $('.ml-sf u', w);
+          st.tap = b => { if (b._p !== q.f) { bad(b); run = 0; return; } good(); st.tap = null; b.classList.add('ok'); u.classList.add('in'); an(u, [{ scale: .8 }, { scale: 1.12, offset: .45 }, { scale: 1 }], 460); chime(run++); gain([u], ++i, N, 200, run - 1); const t0 = Date.now(); Promise.resolve(L.saySent(q.t)).catch(() => 0).then(() => later(() => (i === N ? end(N, 'sentences, every form right') : next()), Math.max(0, 1500 - Date.now() + t0))); };
+        });
+        next();
+      }
     };
 
     // ---- Match the words (the owner: more words in a game of the same length): 16 words found by their meaning, eight met and eight friends; only the
@@ -264,7 +276,7 @@
       // and put together from its parts
       function last() {
         const O = mix(G); let i = 0; O.forEach(x => { x.seen = 1; });   // (matched twice by now: no help under a new one)
-        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) end(X.length, 'words, nothing typed'); else later(next, 1100); }); });
+        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) { const f = L.deep && L.deep(G.map(y => y.id)); if (f) end(f, f === 1 ? 'new friend' : 'new friends'); else end(X.length, 'words, nothing typed'); } else later(next, 1100); }); });
         next();
       }
       head(0, N); fill();
@@ -301,6 +313,7 @@
       '.ml-ti:active{transform:scale(.94);background:#34323f}.ml-ti.off{visibility:hidden}.ml .ml-ti.no,.ml .ml-tl.no{animation:mlNo .56s linear,mlRd .9s ease-in-out}' + SWING + '@keyframes mlRd{18%,45%{box-shadow:inset 0 0 0 1.5px #e9838c,0 0 22px #e9838c26}}' +
       '.ml .ml-ti.hi{box-shadow:inset 0 0 0 1.5px var(--go),0 0 22px #f3c65a33}.ml .ml-ti.ok{background:var(--go);color:#2a1d00;animation:mlUp .56s linear,mlRi .7s ease-out}.ml .ml-fl{position:absolute;z-index:9;display:grid;place-items:center;pointer-events:none;animation:none;background:#3a3654}' +
       '.ml-4{display:grid!important;grid-template-columns:1fr 1fr;min-height:190px}.ml .ml-4 .ml-ti{width:100%;height:78px;padding:0 8px;font-size:25px;overflow-wrap:anywhere}' +
+      '.ml-sf{text-align:center;display:grid;gap:26px}.ml-sf p{margin:0;font-size:20px;line-height:1.35;font-weight:500;color:#c9c5da;text-wrap:balance}.ml-sf b{font-size:32px;line-height:1.5;font-weight:700;text-wrap:balance}.ml-sf u{display:inline-block;min-width:64px;padding:0 4px;margin-inline-end:3px;text-align:center;text-decoration:none;color:#0000;border-bottom:3px solid var(--vi);line-height:1.25;transition:color .3s,border-color .3s}.ml-sf u.in{color:var(--go);border-color:#f3c65a80}.ml-3{flex-wrap:nowrap!important}.ml .ml-3 .ml-ti{flex:1;max-width:136px;min-width:0;height:68px;padding:0 4px;font-size:24px}' +
       '.ml-hu{align-self:center;display:grid;place-items:center;flex:0 1 80px;min-height:50px;padding:0 32px;border-radius:24px;background:#a48cff24;box-shadow:inset 0 0 0 1.5px #a48cff80;color:#e4dcff;font-size:34px;font-weight:700;line-height:1;margin-bottom:10px}' +
       '.ml-two .ml-t{display:none}.ml-two .ml-w{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:12px 36px;max-height:620px}' +
       '.ml-ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:4}.ml-ln line{stroke:var(--go);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px #f3c65a80)}.ml-ln path{fill:none;stroke:var(--go);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0;filter:drop-shadow(0 0 6px #f3c65a80)}' +

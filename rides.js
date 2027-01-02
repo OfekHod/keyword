@@ -669,6 +669,7 @@
       gameGo: function (i) { const g = P.game(i), id = ST[i].id; if (s.gmNew) delete s.gmNew[id]; const p = P.prog(i); s.mapWas = { id: id, f: p.fr, m: p.met - p.fr, ride: open1(i) ? 1 : 0, g: 1 }; if (!s.unlocked[g.k]) s.unlocked[g.k] = { at: 0 }; keep(); openRide(el, R(g.k, 'st:' + id), -1); },
       // (the owner) the Verbs tab: a verb's tense, any of them at any time, is a Time Traveller ride; back from it, the verb open and its tense lit
       verbs: P.verbs && P.verbsOn() ? function () { return P.verbs(); } : null, forms: function (id) { return P.verbForms(id); }, verbSay: function (id, p) { P.verbSay(id, p); },
+      cls: P.cls && !tut ? function () { return P.cls(); } : null,   // (the owner) the Class tab: the class book (classbook.js)
       // (the owner) the Library tab: every story of the course, any of them at any time
       books: a.booksOn && a.booksOn() ? function () { return a.books(); } : null, cover: function (id) { const u = root.KW_STORY_PICS ? root.KW_STORY_PICS.of(CO.id, id, 0) : ''; return u ? '<img src="' + esc(u) + '" alt="" draggable="false">' : ''; },
       book: function (b) { s.mapWas = { b: b.id, r: b.read ? 1 : 0 }; if (!s.unlocked.tales) s.unlocked.tales = { at: 0 }; keep(); openRide(el, R('tales', 'b:' + b.id), -1); },

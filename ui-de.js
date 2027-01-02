@@ -500,6 +500,11 @@
     'Every station has one. It opens once you have met all of its words.': 'Jede Station hat eins. Es öffnet sich, sobald du alle ihre Wörter getroffen hast.',
     'A reward is waiting in your passport.': 'In deinem Pass wartet eine Belohnung.',
     'Get my reward': 'Belohnung holen',
+    // the Class tab: classbook.js
+    'Class': 'Kurs', 'Our page': 'Unsere Seite', 'Lessons': 'Lektionen', 'The class is on page': 'Der Kurs ist auf Seite', 'A page back': 'Eine Seite zurück', 'A page on': 'Eine Seite weiter',
+    'Page': 'Seite', '{n} words from pages {a} to {b}': '{n} Wörter von Seite {a} bis {b}', '{n} words from this page': '{n} Wörter von dieser Seite', 'Before class': 'Vor dem Kurs', 'After class': 'Nach dem Kurs', 'Choose the right form': 'Die richtige Form wählen',
+    '{a} of {b} are friends': '{a} von {b} sind Freunde', 'Lesson {n}': 'Lektion {n}', 'Part {n}': 'Teil {n}', 'All its words': 'Alle ihre Wörter', 'Pages {a} to {b} are in so far.': 'Bis jetzt sind die Seiten {a} bis {b} drin.', 'Your class book, coming later': 'Dein Kursbuch, kommt später',
+    'from {w}': 'von {w}', 'Which form fits?': 'Welche Form passt?', 'Choose the word that fits the sentence': 'Wähle das Wort, das in den Satz passt', 'sentences, every form right': 'Sätze, jede Form richtig',
     'Library': 'Bücherei', '{a} of {b} read': '{a} von {b} gelesen', 'Back to me': 'Zurück zu mir',
     'Stations': 'Stationen', 'of {n} met': 'von {n} getroffen', '{n} words to meet': '{n} Wörter zu treffen',
     'Back to the train': 'Zurück zum Zug', 'The whole journey': 'Die ganze Reise', 'Not visited yet': 'Noch nicht besucht', 'All my words': 'Alle meine Wörter', 'A mix of all the words you’ve met': 'Eine Mischung aus allen Wörtern, die du kennst', 'ALL MY WORDS': 'ALLE MEINE WÖRTER', 'Learn the words': 'Wörter lernen', 'Build sentences': 'Sätze bauen', 'Have a talk': 'Ein Gespräch führen', 'Follow a story': 'Einer Geschichte folgen', 'Start here': 'Hier einsteigen', 'Every word is a friend': 'Jedes Wort ist ein Freund', 'Friends': 'Freunde', 'Met': 'Getroffen', 'Still to meet': 'Noch zu treffen', '{a} of {b} words are friends': '{a} von {b} Wörtern sind Freunde', '{a} stations, {b} words': '{a} Stationen, {b} Wörter',   // [path] the map (stationmap.js)

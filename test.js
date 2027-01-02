@@ -1025,7 +1025,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
     check('ladder: a friend got right on a word card does not come again that day', [Object.keys(lastF).length > 5, fBack.length], [true, 0]);
-    check('the library: between Verbs and Words, a ride of its own story', [/\['Stations'\]\.concat\(VB \? \['Verbs'\] : \[\], BK \? \['Library'\] : \[\], \['Words'\]\)/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8')), /R\('tales', 'b:' \+ b\.id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8'))], [true, true]);
+    check('the library: between Verbs and Words, a ride of its own story', [/\['Stations'\]\.concat\(VB \? \['Verbs'\] : \[\], CL \? \['Class'\] : \[\], BK \? \['Library'\] : \[\], \['Words'\]\)/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8')), /R\('tales', 'b:' \+ b\.id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8'))], [true, true]);
     check('the day\'s goal: its words in the words\' page\'s circles', [/KW_PASSPORT\.wordBtn\(Object\.assign\(a\.tile\(id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8')), /wordHTML = \(w, c\) => wordBtn\(/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8'))], [true, true]);
     (function () {   // (the owner: "I asked a clue for a word and it became my friend") a clue makes no friend, whatever the card, the steps or where the word is from
       let n = 0, bad = [];
@@ -2178,6 +2178,26 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       check('side trips: always there and always to be played, the words that filled one up met at its end', [/trips: side,/.test(rd), /L\.can\(NEED\[k\]\)/.test(src), /L\.round\(NEED\[k\]\)/.test(src), /fresh = L\.done\(\)/.test(src), /exploreIds\(\)/.test(lab) && /metByGame\(/.test(lab), /if \(host\.opts && host\.opts\.fill\) metByGame\(host\.opts\.fill\)/.test(ap), /\|\| MAP && A\(\)\.shopOk\(\)\) add\('market'\)/.test(rd)], [true, true, true, true, true, true, true]);
     })();
     check('word games: they write nothing of the player', /\.save\(|lad\.words\s*\[|data\(\)\.\w+\s*=[^=]/.test(src), false);
+  })();
+  (function () {   // (the owner) the Class tab: the class book (classbook.js, class-he.js, tools/book/build.js)
+    const fs = require('fs'), B = require('./classbook.js'), D = require('./class-he.js'), M = B.make(D), L = require('./ladder.js'), ids = {}, V = {}, any = function () { return true; }, none = function () { return false; };
+    require('./he-words.js').forEach(function (w) { ids[w.id] = 1; }); (fs.readFileSync('he-verbs.js', 'utf8').match(/"([^"]+)": \[/g) || []).forEach(function (x) { V[x.slice(1, x.indexOf('":'))] = 1; });
+    check('class: every word of the book is a word of the game, a verb\'s form one of its table', D.W.filter(function (k) { const p = k.split('#'); return !ids[p[0]] || p.length > 1 && (!V[p[0]] || !(+p[1] >= 0 && +p[1] < 16)); }), []);
+    const F = B.make({ W: 'a b c d e f g h'.split(' ').concat(Array.from({ length: 80 }, function (_, i) { return 'w' + i; })), P: { 10: '0 1 2', 11: '3 4 5 6 7', 12: Array.from({ length: 24 }, function (_, i) { return 8 + i; }).join(' '), 13: Array.from({ length: 20 }, function (_, i) { return 40 + i; }).join(' ') }, L: [[1, 10, 13]], S: [] });
+    (function () { const p = F.pack(11, any, none), q = F.pack(11, any, function (i) { return i[0] !== 'w'; }), r = F.pack(99, any, none);
+      check('class: thirty words, the class\'s page first, then a page back, a page on', [p.ids.length, p.ids.slice(0, 8).join(''), p.from, p.to], [30, 'defghabc', 10, 12]);
+      check('class: friends are no words to learn, the pages widen for it; a page not there: the nearest', [q.ids.length, q.ids.some(function (i) { return i[0] !== 'w'; }), q.to, r.from <= 13 && r.to === 13], [30, false, 13, true]); })();
+    check('class: a pack of every page: no word twice, thirty of them', M.pages.filter(function (p) { const x = M.pack(p, any, none).ids, u = {}; x.forEach(function (k) { u[B.idOf(k)] = 1; }); return x.length !== 30 || Object.keys(u).length !== 30; }), []);
+    check('class: a lesson\'s parts hold all its words, each enough for Match the words', M.lessons.map(function (i) { const l = M.lesson(i, any); return [l.parts.reduce(function (n, p) { return n + p.length; }, 0) === l.all.length, l.parts.every(function (p) { return p.length >= 16 || l.parts.length < 2; })]; }).filter(function (x) { return !x[0] || !x[1]; }), []);
+    check('class: after class: the right form is in the sentence and among no wrong ones', D.S.filter(function (s) { const w = s[0].split(/\s+/)[s[1]]; return !w || s[3].length < 2 || s[3].some(function (o) { return w.replace(/[.,!?;:"”]+$/, '') === o; }); }).map(function (s) { return s[0]; }), []);
+    (function () { const f = M.forms(6, 129, function () { return 0; }), c = {}; f.forEach(function (x) { c[x.id] = (c[x.id] || 0) + 1; }); check('class: six sentences, three forms each, no word more than twice', [f.length, f.every(function (x) { return x.o.length === 2 && x.w[x.at] === x.a + x.f + x.z; }), Object.keys(c).every(function (k) { return c[k] < 3; })], [6, true, true]); })();
+    (function () {   // (the owner: "let's make a word a friend after the matching game, the 8 we practice with word parts")
+      const S = L.newState({}); S.dayT = 100; L.explore(S, [{ id: 'm' }]); const out = L.befriend(S, ['m', 'n']), again = L.befriend(S, ['m']);
+      check('class: a word that went all the way is a friend, met before or not; it rests a day; once', [out, again, L.isFriend(S, 'm'), L.isFriend(S, 'n'), S.words.n.rest.until, L.resting(S, 'n')], [['m', 'n'], [], true, true, 101, true]); })();
+    const pp = fs.readFileSync('passport.js', 'utf8'), cb = fs.readFileSync('classbook.js', 'utf8'), ap = fs.readFileSync('app.js', 'utf8');
+    check('class: gray where the course has no book, and never opened', [/if \(!D \|\| ENV \|\| !D\.W\.length\) return 'soon'/.test(ap), /if \(SOON && w === CP\) w \+= /.test(pp), /classList\.contains\('soon'\)\) soon\(b\)/.test(pp)], [true, true, true]);
+    const T = { 'Your class book, coming later': 1, 'Our page': 1, 'Lessons': 1, 'Class': 1, 'from {w}': 1, 'new friend': 1, 'Which form fits?': 1, 'Choose the word that fits the sentence': 1 }; (cb.match(/[^.\w]T\('[^']+'/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });
+    ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('class: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
   })();
   check('rides: side trips: every Time Traveller unlocked, the open one first and once, 3 at most',
     [RL.times('b#0', ['a#0', 'b#0', 'c#1', 'd#0']), RL.times('', ['a#0']), RL.times('', [])], [['b#0', 'a#0', 'c#1'], ['a#0'], []]);

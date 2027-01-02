@@ -496,6 +496,11 @@
     'Every station has one. It opens once you have met all of its words.': 'לכל תחנה יש משחק. הוא נפתח אחרי שהכרתם את כל המילים שלה.',
     'A reward is waiting in your passport.': 'פרס מחכה לכם בדרכון.',
     'Get my reward': 'לקבל את הפרס',
+    // the Class tab: classbook.js
+    'Class': 'כיתה', 'Our page': 'העמוד שלנו', 'Lessons': 'שיעורים', 'The class is on page': 'הכיתה בעמוד', 'A page back': 'עמוד אחורה', 'A page on': 'עמוד קדימה',
+    'Page': 'עמוד', '{n} words from pages {a} to {b}': '{n} מילים מעמודים {a} עד {b}', '{n} words from this page': '{n} מילים מהעמוד הזה', 'Before class': 'לפני השיעור', 'After class': 'אחרי השיעור', 'Choose the right form': 'לבחור את הצורה הנכונה',
+    '{a} of {b} are friends': '{a} מתוך {b} כבר חברים', 'Lesson {n}': 'שיעור {n}', 'Part {n}': 'חלק {n}', 'All its words': 'כל המילים בשיעור', 'Pages {a} to {b} are in so far.': 'בינתיים יש כאן את עמודים {a} עד {b}.', 'Your class book, coming later': 'ספר הלימוד שלכם, בקרוב',
+    'from {w}': 'מהמילה {w}', 'Which form fits?': 'איזו צורה מתאימה?', 'Choose the word that fits the sentence': 'בחרו את המילה שמתאימה למשפט', 'sentences, every form right': 'משפטים, כל הצורות נכונות',
     'Library': 'ספרייה', '{a} of {b} read': '{a} מתוך {b} נקראו', 'Back to me': 'חזרה אליי',
     'Stations': 'תחנות', 'of {n} met': 'מתוך {n} הכרתם', '{n} words to meet': '{n} מילים להכיר',
     'Back to the train': 'בחזרה לרכבת', 'The whole journey': 'כל המסע', 'Not visited yet': 'עוד לא ביקרתם', 'All my words': 'כל המילים שלי', 'A mix of all the words you’ve met': 'ערבוב של כל המילים שהכרתם', 'ALL MY WORDS': 'כל המילים שלי', 'Learn the words': 'לומדים את המילים', 'Build sentences': 'בונים משפטים', 'Have a talk': 'מנהלים שיחה', 'Follow a story': 'עוקבים אחרי סיפור', 'Start here': 'מתחילים כאן', 'Every word is a friend': 'כל מילה היא חברה', 'Friends': 'חברות', 'Met': 'הכרתם', 'Still to meet': 'עוד לא הכרתם', '{a} of {b} words are friends': '{a} מתוך {b} מילים הן חברות', '{a} stations, {b} words': '{a} תחנות, {b} מילים',   // [path] the map (stationmap.js)

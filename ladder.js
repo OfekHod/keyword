@@ -2039,6 +2039,18 @@
     if (old === undefined) delete S.oldId; else S.oldId = old;   // (no stop of a ride: whose turn it is among the earlier stations stays)
     return out;
   }
+  // (the owner) the Class tab: a word taken through all of Match the words (found, heard, found from the player's language, built) is a friend. It rests a
+  // day as a friend got right does, then a word card asks it. Returns the ids that were none before
+  function befriend(S, ids) {
+    const old = S.oldId, out = [];
+    ids.forEach(function (id) {
+      if (isFriend(S, id) && S.words[id] && S.words[id].from !== 'known') return; if (!S.words[id]) bring(S, { id: id }, 'class', 4); const w = S.words[id];
+      if (w.from === 'known') w.from = 'class'; delete w.test; delete w.xp; if (S.bank) delete S.bank[id];
+      DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) { it.step = Math.max(it.step, 5); it.due = S.n + S.p.gaps[5]; it.seen = S.n; } });
+      w.fr = S.n; w.rest = { n: 1, until: dayNo(S) + S.p.restDays[0], day: dayNo(S) }; out.push(id);
+    });
+    if (old === undefined) delete S.oldId; else S.oldId = old; return out;
+  }
   function meet(S, ws, from) {
     ws.forEach(function (w) {
       if (S.words[w.id]) return;
@@ -2152,7 +2164,7 @@
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, resting: resting, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
     rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe, lagoonBank: lagoonBank, lagoonCheckNow: lagoonCheckNow, lagoonReady: lagoonReady, inBank: inBank,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, take: take, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, cardOf: cardOf, courseOrder: courseOrder,
+    fix: fix, take: take, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, befriend: befriend, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, seeKnown: seeKnown, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
     rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, mixJoin: mixJoin, mixDeck: mixDeck, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak

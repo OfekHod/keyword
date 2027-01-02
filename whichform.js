@@ -14,7 +14,7 @@
       'לך': 'to a man', 'לכם': 'to several people', 'אותי': 'she sees me', 'אותך': 'to a man: I see you', 'אותו': 'I see him', 'אותה': 'I see her', 'אותנו': 'they see us', 'אותם': 'I see them',
       'חבר': 'a boy or man', 'חברה': 'a girl or woman', 'ידיד': 'just a friend', 'בן דוד': 'a boy or man', 'בת דוד': 'a girl or woman', 'בן זוג': 'a man', 'מורה': 'a man', 'מורה~mora': 'a woman', 'תלמיד': 'a boy', 'תלמידה': 'a girl', 'מזכירה': 'a woman',
       'כתום': 'the colour', 'תפוז': 'the fruit', 'אור': 'from a lamp', 'קל': 'not heavy, or easy', 'חג': 'a festival', 'חופש': 'time off', 'מתוק': 'the taste', 'ממתק': 'a candy', 'מול': 'across from it', 'הפוך': 'the other way round',
-      'שתי': 'before a feminine word: two cups', 'קור': 'the cold', 'עזרה': 'the help', 'דק': 'a thing', 'עברי': 'a Hebrew book',
+      'שתי': 'before a feminine word: two cups', 'קור': 'the cold', 'עזרה': 'the help', 'דק': 'a thing', 'ישן': 'a thing, not a person', 'עברי': 'a Hebrew book',
       'אחת': F, 'שתיים': F, 'שלוש': F, 'ארבע': F, 'חמש': F, 'שש': F, 'שבע': F, 'שמונה': F, 'תשע': F, 'עשר': F,
       'אחת עשרה': F, 'שתים עשרה': F, 'שלוש עשרה': F, 'ארבע עשרה': F, 'חמש עשרה': F, 'שש עשרה': F, 'שבע עשרה': F, 'שמונה עשרה': F, 'תשע עשרה': F,
       'אחד': M, 'שניים': M, 'שלושה': M, 'ארבעה': M, 'חמישה': M, 'שישה': M, 'שבעה': M, 'תשעה': M,

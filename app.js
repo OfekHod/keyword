@@ -2140,6 +2140,24 @@
       return out;
     },
     verbForms: function (id) { return tenseUpForms(id).map(function (x) { return x.show; }); },
+    // (the owner) the Class tab (classbook.js): the book of this course for this player; 'soon': the course has none yet, its tab gray; null: no tab.
+    // Kept in the save: cls { page: the class's, packs: { page: its words as first played } }, so a word that became a friend stays in its thirty
+    cls: function () {
+      if (!pathOn() || !window.KW_CLASSBOOK || !window.KW_LAB) return null; const D = (window.KW_CLASSDATA || {})[CO.id], G = window.KW_APP.lab; if (!D || ENV || !D.W.length) return 'soon';
+      const M = window.KW_CLASSBOOK.make(D), id = window.KW_CLASSBOOK.idOf, c = data.cls || (data.cls = { packs: {} }), one = {}, ok = function (k) { if (one[k] === undefined) one[k] = G.one(k) || 0; return !!one[k]; }, les = {};
+      const now = pathS().at, known = function (i) { return pathFr(i) || PATHD.of[i] !== undefined && PATHD.of[i] < now; };   // (a friend, or a word of a station already passed: not one to learn for class)
+      const pack = function (p) { const o = c.packs[p = M.near(p)], x = M.pack(p, ok, known), q = o && o.ids.filter(ok); return q && q.length ? { ids: q, from: o.a, to: o.b, pages: M.pages.filter(function (y) { return y >= o.a && y <= o.b; }) } : x; };
+      return {
+        name: M.name, pages: M.pages, lessons: M.lessons, pack: pack, lesson: function (i) { return les[i] || (les[i] = M.lesson(i, ok, function (x) { return PATHD.of[x] !== undefined && PATHD.of[x] < 10; })); },
+        page: function () { return M.near(c.page || M.pages[0]); }, setPage: function (p) { c.page = p; save(); },
+        word: function (k) { const i = id(k); return ok(k) ? { id: k, t: one[k].d, en: one[k].e, f: one[k].fm, s: pathFr(i) ? 'f' : pathMet(i) ? 'm' : 'n' } : { id: k, t: '', en: '', f: '', s: 'n' }; },
+        say: function (k) { G.sayOne(k); },
+        before: function (ids, p, done) { if (p && !c.packs[p]) { const x = pack(p); c.packs[p] = { ids: x.ids, a: x.from, b: x.to }; save(); } G.cls({ ids: ids }); if (!window.KW_LAB.open('match', done)) G.cls(null); },
+        after: function (p, done) {
+          G.cls({ forms: function (n, age) { return M.forms(n, p, age).map(function (s) { if (!s.e) { const x = SENTENCES.concat(LINESC ? LINESC.S : []).find(function (y) { return y[0] === s.t; }); s.e = x ? x[1] : ''; } return s; }).filter(function (s) { return s.e; }); } }); if (!window.KW_LAB.open('form', done)) G.cls(null);
+        }
+      };
+    },
     verbSay: function (id, p) { const x = tenseUpForms(id)[p]; if (x && !data.muted) { hush(); formSay(x.it); } },
     rode: function (part) { if (!pathOn()) return; const V = pathVerbs(), v = vsplit(part).v; V[part] = (V[part] || 0) + 1; if (byId[v] && !data.lad.words[v]) L.explore(data.lad, [{ id: v }]); save(); },
     // (the owner) Explore: 15 words of the player's level never met, by chance (the next levels' once there are too few), swiped as before a ride;
@@ -9570,11 +9588,17 @@ body.phone .card.is-pier .big-go{display:none}
     const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, fm: w.form || '', r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null; };
     const apart = function (a) { const k = {}; return a.filter(function (x) { if (!x || k['e' + low(x.e)] || k['t' + low(x.t)]) return false; k['e' + low(x.e)] = k['t' + low(x.t)] = 1; return true; }); };
     // the words met, no two of one meaning or one spelling; under 16 of them: new ones of the level too, as many as the game needs at most (plan)
-    const POOL = 16; let fill = [], got = [], sentNew = {};
-    const words = function () { return apart(shuf(mixIds()).map(one).concat(fill.map(one))); };
+    const POOL = 16; let fill = [], got = [], sentNew = {}, cls = null, clsNext = null;   // (cls: a game of the Class tab, { ids: its words, forms(n, age) }; for that one round)
+    const words = function () { if (cls) return apart(shuf(cls.ids || []).map(clsOne)); return apart(shuf(mixIds()).map(one).concat(fill.map(one))); };
     const plan = function (need) {
-      fill = []; got = []; sentNew = {}; const n = words().length; if (n >= POOL) return; const k = Math.min(POOL - n, Math.max(need, need - n)), q = shuf(exploreIds());
+      fill = []; got = []; sentNew = {}; if (cls) return; const n = words().length; if (n >= POOL) return; const k = Math.min(POOL - n, Math.max(need, need - n)), q = shuf(exploreIds());
       const have = words(); while (fill.length < k && q.length) { const id = q.pop(), x = one(id); if (x && apart(have.concat([x])).length > have.length) { have.push(x); fill.push(id); } }
+    };
+    // a word of the class book: an id, or id#n, a verb as it stands there (form n of its table): "קונה", "he buys", now · from לקנות
+    const clsId = function (k) { return String(k).split('#')[0]; }, clsSay = function (k) { const p = k.split('#'); if (verbForms(p[0])) formSay(verbItem(p[0], +p[1])); };
+    const clsOne = function (k) {
+      const p = String(k).split('#'), id = p[0]; if (p.length < 2) return one(id); const w = byId[id], f = verbForms(id), i = +p[1]; if (!w || !f || !f[i] || !VSLOTS[i] || data.ignored[id]) return null;
+      const t = f[i].split(' / ')[0], c = LZ ? LZ.twoParts(t, FL) : null, e = vEnglish(id, i, 1); return c && e ? { id: k, t: t, d: t, e: e, fm: T({ present: 'now', past: 'past', future: 'future' }[VSLOTS[i][2]]) + ' · ' + T('from {w}', { w: E.display(w) }), r: '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null;
     };
     const inLevel = function (id) { const lv = function (i) { return PATHD.st.findIndex(function (s) { return s.lvl === PATHD.st[i].lvl; }); }; return PATHD && PATHD.of[id] !== undefined && pathNewOk(id) && lv(PATHD.of[id]) <= lv(pathS().at); };
     // (the owner: "I don't always hear it immediately") the words of a round are fetched and decoded as it opens and rung from memory by the one
@@ -9599,14 +9623,16 @@ body.phone .card.is-pier .big-go{display:none}
     const age = function (k) { return was().w[k] || (fill.indexOf(k) >= 0 ? Math.max(0, was().n - 3) + .5 : 0); },   // (a new word: after the ones met and never played here, before those of the last rounds)
       played = function (k) { const p = was(); got.push.apply(got, sentNew[k] || [k]); if (p.w[k] === p.n) return; p.w[k] = p.n; try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) { /* full: by chance then */ } };
     return {
-      age: age, played: played, round: function (need) { was().n++; plan(need || 0); },
-      can: function (n) { return mixIds().length >= n + 4 || words().length >= n || pathOn() && exploreIds().length >= n + 8; },   // enough words for a game of n, the level's among them
-      done: function () { const k = pathOn() ? metByGame(got.filter(function (id) { return byId[id] && (fill.indexOf(id) >= 0 || inLevel(id)); })) : 0; fill = []; got = []; return k; },   // played to its end: how many words were new
+      age: age, played: played, round: function (need) { cls = clsNext; clsNext = null; was().n++; plan(need || 0); },
+      can: function (n) { cls = null; return mixIds().length >= n + 4 || words().length >= n || pathOn() && exploreIds().length >= n + 8; },   // enough words for a game of n, the level's among them
+      // (the Class tab) match: the words that went all the way are friends; forms: the sentences of after class
+      cls: function (o) { clsNext = o; }, one: clsOne, sayOne: function (k) { if (data.muted) return; quiet(); if (k.indexOf('#') > 0) clsSay(k); else if (byId[k]) sayNow(byId[k]); }, deep: function (ids) { if (!cls) return 0; const q = L.befriend(data.lad, ids.map(clsId)); got = got.filter(function (id) { return ids.indexOf(id) < 0; }); courseC = null; save(); renderStats(); return q.length; }, forms: function (n) { return cls ? cls.forms(n, age) : []; },
+      done: function () { if (cls) { const c = metByGame(got.filter(function (k) { return k[0] !== '='; }).map(clsId)); got = []; return c; } const k = pathOn() ? metByGame(got.filter(function (id) { return byId[id] && (fill.indexOf(id) >= 0 || inLevel(id)); })) : 0; fill = []; got = []; return k; },   // played to its end: how many words were new
       get rtl() { return FL === 'he'; }, load: load, fast: function () { return Object.keys(BUF).filter(function (k) { return BUF[k].b; }).length; },
       ear: function () { return !data.muted && !(window.KW_NOEAR && window.KW_NOEAR()); },
-      words: words, hush: quiet, say: function (id) { if (!byId[id] || data.muted) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
+      words: words, hush: quiet, say: function (id) { if (data.muted) return; if (cls && id.indexOf('#') > 0) { quiet(); clsSay(id); return; } if (!byId[id]) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
       // n other words met that look like this one
-      alike: function (id, n) { const me = one(id), t = low(me.t); return words().filter(function (x) { return x.id !== id && low(x.e) !== low(me.e) && low(x.d) !== low(me.d); }).map(function (x) { const u = low(x.t); return [LZ.edits(t, u) / Math.max(t.length, u.length) - (t[0] === u[0] ? .15 : 0), x.d]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; }); },
+      alike: function (id, n) { const me = cls ? clsOne(id) : one(id), t = low(me.t); return words().filter(function (x) { return x.id !== id && low(x.e) !== low(me.e) && low(x.d) !== low(me.d); }).map(function (x) { const u = low(x.t); return [LZ.edits(t, u) / Math.max(t.length, u.length) - (t[0] === u[0] ? .15 : 0), x.d]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; }); },
       // a part that stands in three or four words of the course: the ones met first, then new ones of the player's level, then others (none met yet: the level's only)
       family: function () {
         const met = {}; mixIds().forEach(function (id) { met[id] = 1; });
