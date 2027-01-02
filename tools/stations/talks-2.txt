@@ -359,48 +359,48 @@ S C waveup happy | Look, a safe place for your suitcase! | - | - | ¡Mire, un lu
 S B both laugh | At last I have time! | - | - | ¡Por fin tengo tiempo! | At last you have time!
 T C both laugh | Have a good trip! | - | - | ¡Buen viaje!
 @ clothes | sale | A/shop | B | It looks great on you
-T A wave happy | Hello! Can I help you? | Hallo! Kann ich Ihnen helfen? | - | -
-S B chest warm | I'm looking for a jacket. | Ich suche eine Jacke. | - | - | You're looking for a jacket.
-Q A think ask | Which colour do you like? | Welche Farbe mögen Sie? | - | -
-A B chest happy | I like red. | Ich mag [Rot]. | - | - | You like red.
-S A offer proud item | Look, this jacket is red! | Schauen Sie, diese Jacke ist rot! | - | -
-Q B point ask | How much does the jacket cost? | Was kostet die Jacke? | - | - | Ask what the jacket costs.
-A A count warm | Thirty euros. That's cheap! | [Dreißig] Euro. Das ist [günstig]! | - | -
-Q B both ask | How do I look? | Wie sehe ich aus? | - | - | Ask how you look.
-A A both laugh | You look very good! | Sie sehen sehr [gut] aus! | - | -
-S B money happy | I'll take the jacket! | Ich nehme die Jacke! | - | - | You'll take the jacket!
-T A offer cheeky | And a hat for the winter? | Und eine Mütze für den Winter? | - | -
+T A wave happy | Hello! Can I help you? | Hallo! Kann ich Ihnen helfen? | שלום! אפשר לעזור? | ¡Hola! ¿Le puedo ayudar?
+S B chest warm | I'm looking for a jacket. | Ich suche eine Jacke. | אני מחפשת מעיל. ^ I'm looking for a coat. | Busco una chaqueta. | You're looking for a jacket.
+Q A think ask | Which colour do you like? | Welche Farbe mögen Sie? | איזה צבע את אוהבת? | ¿Qué color le gusta?
+A B chest happy | I like red. | Ich mag [Rot]. | אני אוהבת [אדום]. | Me gusta el [rojo]. | You like red.
+S A offer proud item | Look, this jacket is red! | Schauen Sie, diese Jacke ist rot! | תראי, המעיל הזה אדום! ^ Look, this coat is red! | ¡Mire, esta chaqueta es roja!
+Q B point ask | How much does the jacket cost? | Was kostet die Jacke? | כמה עולה המעיל? ^ How much does the coat cost? | ¿Cuánto cuesta la chaqueta? | Ask what the jacket costs.
+A A count warm | Thirty euros. That's cheap! | [Dreißig] Euro. Das ist [günstig]! | [שלושים] שקל. זה [זול]! ^ Thirty shekels. That's cheap! | [Treinta] euros. ¡Es [barata]!
+Q B both ask | How do I look? | Wie sehe ich aus? | איך אני נראית? | ¿Qué tal estoy? | Ask how you look.
+A A both laugh | You look very good! | Sie sehen sehr [gut] aus! | את נראית [נהדר]! ^ You look great! | ¡Está muy [guapo]!
+S B money happy | I'll take the jacket! | Ich nehme die Jacke! | אני לוקחת את המעיל! ^ I'll take the coat! | ¡Me llevo la chaqueta! | You'll take the jacket!
+T A offer cheeky | And a hat for the winter? | Und eine Mütze für den Winter? | וכובע לחורף? | ¿Y un gorro para el invierno?
 @ airport | hotel | C/desk | B | Enjoy your stay
-T C wave happy | Good evening and welcome! | Guten Abend und willkommen! | - | -
-S B chest happy | I have a room here. | Ich habe hier ein Zimmer. | - | - | You have a room here.
-Q C offer ask | Do you have your passport? | Haben Sie Ihren Pass? | - | -
-A B paper warm | Yes, here is my passport. | Ja, [hier] ist mein [Pass]. | - | - | Yes, here is your passport.
-Q C think ask | A single room? | Ein Einzelzimmer? | - | -
-A B no happy | No, a double room, please. | Nein, ein [Doppelzimmer], bitte. | - | - | No, for two!
-S C keys warm | Here is your key. | Hier ist Ihr Schlüssel. | - | -
-Q B offer ask | Can you see the sea from the balcony? | Sieht man vom Balkon das Meer? | - | - | Ask if you can see the sea.
-A C shrug cheeky | No, but you can see the airport! | Nein, aber man sieht den [Flughafen]! | - | -
-S B both laugh | Wonderful! I love planes! | Wunderbar! Ich liebe Flugzeuge! | - | - | Wonderful! You love planes!
-T C wave laugh | Sleep well! | Schlafen Sie gut! | - | -
+T C wave happy | Good evening and welcome! | Guten Abend und willkommen! | ערב טוב, ברוכה הבאה! | ¡Buenas tardes y bienvenido!
+S B chest happy | I have a room here. | Ich habe hier ein Zimmer. | יש לי פה חדר. | Tengo una habitación aquí. | You have a room here.
+Q C offer ask | Do you have your passport? | Haben Sie Ihren Pass? | יש לך דרכון? | ¿Tiene su pasaporte?
+A B paper warm | Yes, here is my passport. | Ja, [hier] ist mein [Pass]. | כן, [הנה] ה[דרכון] שלי. | Sí, [aquí] está mi [pasaporte]. | Yes, here is your passport.
+Q C think ask | A single room? | Ein Einzelzimmer? | חדר ללילה אחד? ^ A room for one night? | ¿Una habitación individual?
+A B no happy | No, a double room, please. | Nein, ein [Doppelzimmer], bitte. | לא, ל[שני] לילות. ^ No, for two nights. | No, una habitación [doble]. ^ No, a double room. | No, for two!
+S C keys warm | Here is your key. | Hier ist Ihr Schlüssel. | הנה המפתח שלך. | Aquí tiene su llave.
+Q B offer ask | Can you see the sea from the balcony? | Sieht man vom Balkon das Meer? | רואים את הים מהחדר? ^ Can you see the sea from the room? | ¿Se ve el mar desde el balcón? | Ask if you can see the sea.
+A C shrug cheeky | No, but you can see the airport! | Nein, aber man sieht den [Flughafen]! | לא, אבל רואים את [שדה התעופה]! | ¡No, pero se ve el [aeropuerto]!
+S B both laugh | Wonderful! I love planes! | Wunderbar! Ich liebe Flugzeuge! | נהדר! אני אוהבת מטוסים! | ¡Qué bien! ¡Me encantan los aviones! | Wonderful! You love planes!
+T C wave laugh | Sleep well! | Schlafen Sie gut! | שיהיה לילה שקט! ^ Have a quiet night! | ¡Que descanse!
 @ job | office | C/suit | B | Back to work
-Q C offer ask | What's your profession? | Was bist du von Beruf? | - | -
-A B chest proud | I'm a cook. | Ich bin [Koch]. | - | - | Say where you work: in a kitchen!
-Q B offer ask | And you? Do you work here? | Und du? Arbeitest du hier? | - | - | Ask if she works here.
-A C both warm | Yes, I work in the office. | Ja, ich [arbeite] im [Büro]. | - | -
-Q B think ask | Is your boss nice? | Ist dein Chef nett? | - | - | Ask if her boss is nice.
-A C shrug cheeky | Yes, but he talks a lot! | Ja, aber er [spricht] [viel]! | - | -
-Q C offer ask | When do you start today? | Wann fängst du heute an? | - | -
-A B count calm | At ten o'clock. | Um [zehn] Uhr. | - | - | At ten o'clock.
-S C stop shocked | But it's eleven already! | Aber es ist schon elf! | - | -
-S B palm shocked | Oh no, my boss is waiting! | Oh nein, mein Chef wartet! | - | - | Oh no, your boss is waiting!
+Q C offer ask | What's your profession? | Was bist du von Beruf? | איפה את עובדת? ^ Where do you work? | ¿En qué trabajas? ^ What do you work as?
+A B chest proud | I'm a cook. | Ich bin [Koch]. | אני עובדת ב[מסעדה]. ^ I work in a restaurant. | Soy [cocinero]. | Say where you work: in a kitchen!
+Q B offer ask | And you? Do you work here? | Und du? Arbeitest du hier? | ואת? את עובדת פה? | ¿Y tú? ¿Trabajas aquí? | Ask if she works here.
+A C both warm | Yes, I work in the office. | Ja, ich [arbeite] im [Büro]. | כן, אני [עובדת] ב[משרד]. | Sí, [trabajo] en la [oficina].
+Q B think ask | Is your boss nice? | Ist dein Chef nett? | הבוס שלך נחמד? | ¿Es simpático tu jefe? | Ask if her boss is nice.
+A C shrug cheeky | Yes, but he talks a lot! | Ja, aber er [spricht] [viel]! | כן, אבל הוא [מדבר] [הרבה]! | ¡Sí, pero [habla] [mucho]!
+Q C offer ask | When do you start today? | Wann fängst du heute an? | מתי את מתחילה היום? | ¿Cuándo empiezas hoy?
+A B count calm | At ten o'clock. | Um [zehn] Uhr. | ב[שעה] [עשר]. | A las [diez]. ^ At ten. | At ten o'clock.
+S C stop shocked | But it's eleven already! | Aber es ist schon elf! | אבל כבר אחת עשרה! | ¡Pero ya son las once!
+S B palm shocked | Oh no, my boss is waiting! | Oh nein, mein Chef wartet! | אוי לא, הבוס שלי מחכה! | ¡Ay no, mi jefe me espera! ^ Oh no, my boss is waiting for me! | Oh no, your boss is waiting!
 @ animals | farm | A | D | A day outside
-S A both happy | It's so beautiful outside! | Draußen ist es so schön! | - | -
-Q D point ask | Which animals are there here? | Welche Tiere gibt es hier? | - | - | Ask which animals there are.
-A A pointR warm | Look, a horse! | Schau, ein [Pferd]! | - | -
-S D stop shy | It's very big! | Es ist sehr groß! | - | - | It's very big!
-Q A offer ask | Do you like birds? | Magst du Vögel? | - | -
-A D waveup happy | Yes, there's one in the tree! | Ja, da ist einer im [Baum]! | - | - | Yes, there's one in the tree!
-S A offer warm | A flower for you! | Eine Blume für dich! | - | -
-S D chest happy | Thank you, it's very beautiful! | Danke, sie ist sehr schön! | - | - | Say thank you. It's very beautiful!
-S A palm shocked | Oh no! The horse likes the flower too! | Oh nein! Das Pferd mag die Blume auch! | - | -
-T D both laugh | It's hungry! | Es hat Hunger! | - | - | It's hungry!
+S A both happy | It's so beautiful outside! | Draußen ist es so schön! | כל כך יפה בחוץ! | ¡Qué bonito es el campo! ^ How beautiful the countryside is!
+Q D point ask | Which animals are there here? | Welche Tiere gibt es hier? | איזה חיות יש פה? | ¿Qué animales hay aquí? | Ask which animals there are.
+A A pointR warm | Look, a horse! | Schau, ein [Pferd]! | תראי, [סוס]! | ¡Mira, un [caballo]!
+S D stop shy | It's very big! | Es ist sehr groß! | הוא מאוד גדול! | ¡Es muy grande! | It's very big!
+Q A offer ask | Do you like birds? | Magst du Vögel? | את אוהבת ציפורים? | ¿Te gustan los pájaros?
+A D waveup happy | Yes, there's one in the tree! | Ja, da ist einer im [Baum]! | כן, יש אחת על ה[עץ]! | ¡Sí, hay uno en el [árbol]! | Yes, there's one in the tree!
+S A offer warm | A flower for you! | Eine Blume für dich! | פרח בשבילך! | ¡Una flor para ti!
+S D chest happy | Thank you, it's very beautiful! | Danke, sie ist sehr schön! | תודה, הוא מאוד יפה! | ¡Gracias, es muy bonita! | Say thank you. It's very beautiful!
+S A palm shocked | Oh no! The horse likes the flower too! | Oh nein! Das Pferd mag die Blume auch! | אוי לא! גם הסוס אוהב את הפרח! | ¡Ay no! ¡Al caballo también le gusta la flor!
+T D both laugh | It's hungry! | Es hat Hunger! | הוא רעב! | ¡Tiene hambre! | It's hungry!

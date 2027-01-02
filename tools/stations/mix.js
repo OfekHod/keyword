@@ -58,7 +58,7 @@ function ride(c, L) {
 // The lines of a ride are still picked from mix-<c>.txt's words (ride): they do not change. Never two alike in a row; the first word stays first
 // (the owner) a station sorted anew (ANEW): about half of its words are its topic (its goal words, *), the other half what people say there anyway,
 // a few of them near the topic (a chair in the café). Before: a third, and every word of the topic's group counted
-const ANEW = { de: /^(Essentials|A1)/ }, topic = (c, s) => w => s.goal.includes(w) || !(ANEW[c] && ANEW[c].test(s.line)) && require('./groups.js').onTopic(c, s.id, w);
+const ANEW = { de: /^(Essentials|A1)/, he: /^(Essentials|A1)/, es: /^(Essentials|A1)/ }, topic = (c, s) => w => s.goal.includes(w) || !(ANEW[c] && ANEW[c].test(s.line)) && require('./groups.js').onTopic(c, s.id, w);
 // two words that should not stand side by side: both of the topic, or of one group; sorted anew: a topic word and one near it may
 const alikes = (c, s) => { const G = require('./groups.js'), T = topic(c, s), A = ANEW[c] && ANEW[c].test(s.line); return (a, b) => { const k = G.group(c, a); return T(a) && T(b) || !!k && k === G.group(c, b) && !(A && T(a) !== T(b)); }; };
 function final(c) {
