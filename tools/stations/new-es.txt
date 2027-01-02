@@ -1,11 +1,21 @@
 # The Spanish sentences and questions written for the mixed stations (mix-es.txt), each a living scene: mix.js says how a line is written
 @ hello
+S! l wave happy | Hello, ma'am! | ¡Hola, señora!
+Q! l offer ask chest happy | Are you well, ma'am? | ¿Está bien, señora? | Yes, I am very well! | ¡Sí, estoy muy [bien]!
+S! r chest happy | Thank you, Diego! | ¡Gracias, Diego!
+S! l both warm | It is very good! | ¡Está muy bien!
+S! l wave calm | Goodbye, ma'am! | ¡Adiós, señora!
+@ greetings
+S! r both happy | Today is my day! | ¡Hoy es mi día!
+S! r wave happy | See you tomorrow, sir! | ¡Hasta mañana, señor!
+S! l wave warm | See you soon, Lucía! | ¡Hasta pronto, Lucía!
+S! l wave happy | Good morning, Lucía! | ¡Buenos días, Lucía!
 S! l both happy | Today is a beautiful day! | ¡Hoy es un día muy bonito!
 S! r pointR warm | This gentleman is very nice. | Este señor es muy simpático.
 S! l wave warm | Good afternoon, ma'am! | ¡Buenas tardes, señora!
 Q! r offer ask chest happy | How are you today? | ¿Cómo está usted hoy? | I'm very well, thank you! | ¡Yo estoy muy [bien], [gracias]!
 S! l both warm | You're welcome, see you later! | ¡De nada, hasta luego!
-S! r wave shy | Good night, my love! | ¡Buenas noches, mi amor!
+S r wave shy | Good night, my love! | ¡Buenas noches, mi amor!
 S! l waveup warm | The night is very beautiful! | ¡La noche es muy bonita!
 S l waveup happy | Hi, Lucía! Welcome! | ¡Hola, Lucía! ¡Bienvenida!
 S r both worried | It's cold! | ¡Hace frío!
@@ -290,6 +300,11 @@ S r pointL happy | The dog is young. | El perro es joven.
 S l pointR calm | I ask the adults. | Les pregunto a los adultos.
 S l paper warm | It's a book about love. | Es un libro de amor.
 @ phone
+Q! l both ask chest warm | Can you hear me? | ¿Me oyes? | Yes, I can hear you. | Sí, te [oigo].
+S! r chest calm | I will call you later. | Te llamo más tarde. {tarde>tarde~late}
+S! l offer warm | Tell me your number! | ¡Dime tu número! {decir}
+S! r offer happy | Call me again! | ¡Llámame otra vez!
+@ call-back
 S! l stop annoyed | It's not my fault, nobody answers! | ¡No es culpa mía, nadie responde!
 S! r shrug cheeky | My mobile is broken again. | Mi móvil está roto otra vez.
 S! l both shy | I have to tell you something more. | Te debo decir algo más.
@@ -517,10 +532,14 @@ S r chest happy | I want a soft drink. | Quiero un refresco.
 S l point laugh | The monkey plays in the garden. | El mono juega en el jardín.
 S l chest warm | Above all, I like reading. | Sobre todo, me gusta leer.
 @ relatives
-S! r pointR calm | That man over there is my cousin. | Aquel hombre es mi primo.
-S r both happy | Your earrings are pretty! | ¡Tus pendientes son bonitos!
+S! l pointR warm | That man is my grandfather. | Aquel hombre es mi abuelo.
+S! r chest cheeky | I am their granddaughter. | Yo soy su nieta.
+S! l both warm | Your grandparents seem happy. | Tus abuelos parecen felices.
 S l both worried | My grandson is afraid of dogs. | Mi nieto tiene miedo a los perros. {miedo>tener miedo}
 S r palm worried | Grandpa's operation is today. | La operación del abuelo es hoy.
+@ relatives-2
+S! r pointR calm | That man over there is my cousin. | Aquel hombre es mi primo.
+S r both happy | Your earrings are pretty! | ¡Tus pendientes son bonitos!
 S l pointR annoyed | The engine makes a lot of noise. | El motor hace mucho ruido.
 S! r wave calm | My cousin is leaving tomorrow. | Mi primo se va mañana. {ir>irse}{se>}
 Q! r offer ask point warm | Is your aunt inside? | ¿Tu tía está dentro? | No, she's outside. | No, está [fuera].
@@ -841,6 +860,10 @@ S r both warm | There's always hope. | Siempre hay esperanza.
 S l both worried | I'm going to fail the exam! | ¡Voy a suspender el examen!
 S l point happy | The lift is free of charge. | El ascensor es gratuito.
 @ happened
+S! r both shocked | My phone has disappeared! | ¡Mi móvil ha desaparecido!
+S! l stop worried | There was a robbery at the bank. | Hubo un robo en el banco.
+S! r pointR happy | The bus has just arrived. | El autobús acaba de llegar. {acabar>acabar de}
+@ stranger
 S r both shocked | I was about to leave! | ¡Estaba a punto de salir! {estar a punto de}
 S l both happy | We want to adopt a dog. | Queremos adoptar un perro.
 S r both shocked | I'm amazed! | ¡Estoy asombrada!
@@ -1147,6 +1170,10 @@ S l both calm | It's mainly a problem of money. | Es principalmente un problema 
 S r wave calm | See you in a while! | ¡Nos vemos dentro de un rato! {dentro de}
 S l pointR calm | The police are the authority. | La policía es la autoridad.
 @ your-view
+S! r palm sad | What a pity! They are closing the cinema. | ¡Qué lástima! Cierran el cine.
+S! l both calm | Apart from that, I agree. | Aparte de eso, estoy de acuerdo.
+S! r chest warm | This neighbourhood has a soul. | Este barrio tiene alma.
+@ debate
 S r palm calm | I have to sweep the floor. | Tengo que barrer el suelo.
 S l both calm | We need a clear stance. | Necesitamos una postura clara.
 S r pointR shocked | It's a skull! | ¡Es un cráneo!

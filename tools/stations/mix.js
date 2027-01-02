@@ -9,12 +9,15 @@
 //   {word}: a word the finder misses; {a>b}: it is b and not a; {a>}: not a
 // node tools/stations/mix.js <c> [station ...]: every station with its words and the lines of its ride; -w: the words found in the new lines
 const fs = require('fs'), path = require('path'), C = require('./content.js'), K = require('./talks.js'), FIX = require('./talks-words.js');
-const file = n => { const f = path.join(__dirname, n); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/) : null; }, memo = {}, once = (k, f) => memo[k] || (memo[k] = f()), FIRST = 12, RIDE = 10, OTHERS = 12;
+const file = n => { const f = path.join(__dirname, n); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/) : null; }, memo = {}, once = (k, f) => memo[k] || (memo[k] = f()), FIRST = 12, RIDE = 10, OTHERS = 12, SMALL = 8;
+// (the owner) the first station of a level where a game can start (and of B1 and B2) has 8 words: one round of Match meets them all, so Build is only
+// ever about words met. The rest of its words are a station of their own right after it: { that station: the small one before it }
+const FROM = { greetings: 'hello', 'call-back': 'phone', 'relatives-2': 'relatives', stranger: 'happened', debate: 'your-view' }, HALF = id => id in FROM || Object.values(FROM).includes(id);
 const stations = c => once('st' + c, () => {
   const l = file('mix-' + c + '.txt'); if (!l) return null; const out = [], at = {}; let line = '';
   l.forEach(x => { if (!x.trim()) return; if (x[0] === '#') { const m = /^# ([AB]\d\.\d|Essentials)$/.exec(x.trim()); if (m) line = m[1]; return; }
     const k = x.indexOf(':'), id = x.slice(0, k).trim(), [a, b] = x.slice(k + 1).split(' / ').map(y => (y || '').split(',').map(z => z.trim()).filter(Boolean)), all = a.concat(b || []), er = t => { throw Error('mix-' + c + '.txt: ' + id + ': ' + t); };
-    if (!C.LINE[id] || !line) er('no such station'); if (out.some(s => s.id === id)) er('twice'); if (a.length !== FIRST) er(a.length + ' first words');
+    if (!C.LINE[id] || !line) er('no such station'); if (out.some(s => s.id === id)) er('twice'); if (Object.values(FROM).includes(id) ? all.length !== SMALL || b : a.length !== FIRST) er(a.length + ' first words');
     const ids = all.map(z => z.replace(/^\*/, '')); ids.forEach(w => { if (!C.BY[c][w]) er('no such word: ' + w); if (at[w]) er('also at ' + at[w] + ': ' + w); at[w] = id; });
     out.push({ id, line, i: out.length, ids, goal: all.filter(z => z[0] === '*').map(z => z.slice(1)) }); });
   const E = require('../../easy.js').of(c); C.SPINE.forEach(s => s[c].forEach(w => { if (!at[w] && !E[w]) throw Error('mix-' + c + '.txt: at no station: ' + w); })); return out;
@@ -49,7 +52,7 @@ function ride(c, L) {
     if (l.must) { const s = N.find(x => x.id === l.st); if (s && l.ids.filter(w => at[w] && at[w][0] > s.i).length <= 2) { l.n = l.ids.length; (s.may = s.may || []).push(l); return; } }   // (written for it and always asked there: a small word or two of a later station may come in it, as in its talk)
     let i = -1, late = 0, n = 0; l.ids.forEach(w => { const p = at[w]; if (p && p[0] > i) { i = p[0]; } }); l.ids.forEach(w => { const p = at[w]; if (p && p[0] === i) { n++; if (p[1] >= FIRST) late++; } }); if (i >= 0 && (l.must && l.st === N[i].id || late <= (l.ids.length > 4) + (l.st === N[i].id) + 1)) { l.n = n; (N[i].may = N[i].may || []).push(l); } });
   N.forEach(s => { const own = by[s.i], may = (s.may || []).sort((a, b) => (b.st === s.id) - (a.st === s.id) || !!b.nw - !!a.nw || b.n - a.n), seen = {}; delete s.may; const goes = l => { own.push(l); out.set(l, s.id); l.ids.forEach(w => { seen[w] = (seen[w] || 0) + 1; }); }; own.forEach(l => l.ids.forEach(w => { seen[w] = 1; })); for (let k = may.length - 1; k >= 0; k--) if (may[k].must && may[k].st === s.id) goes(may.splice(k, 1)[0]);
-    const want = Math.max(RIDE, own.length, own.filter(l => l.own).length + 2), other = () => s.ids.filter(w => seen[w] && !s.goal.includes(w)).length; while (may.length && (own.length < want || own.length < want + 3 && other() < OTHERS)) { const goal = s.goal, fresh1 = l => l.ids.reduce((a, w) => a + (at[w] && at[w][0] === s.i && !seen[w] ? goal.includes(w) ? .5 : 1.5 : 0), 0), qs = own.filter(l => l.q).length, late = l => l.ids.filter(w => at[w] && at[w][0] < s.i && at[w][1] >= FIRST).length, sc = l => fresh1(l) * 4 - late(l) * 2 + (l.st === s.id ? 2 : 0) + (l.nw ? 1 : 0) + (l.q ? (qs * 3 < own.length ? 3 : -2) : 0); let b = 0; may.forEach((l, k) => { if (sc(l) > sc(may[b])) b = k; }); goes(may.splice(b, 1)[0]); }
+    const want = Math.max(s.ids.length > SMALL ? RIDE : SMALL, own.length, own.filter(l => l.own).length + 2), other = () => s.ids.filter(w => seen[w] && !s.goal.includes(w)).length; while (may.length && (own.length < want || own.length < want + 3 && s.ids.length > SMALL && other() < OTHERS)) { const goal = s.goal, fresh1 = l => l.ids.reduce((a, w) => a + (at[w] && at[w][0] === s.i && !seen[w] ? goal.includes(w) ? .5 : 1.5 : 0), 0), qs = own.filter(l => l.q).length, late = l => l.ids.filter(w => at[w] && at[w][0] < s.i && at[w][1] >= FIRST).length, sc = l => fresh1(l) * 4 - late(l) * 2 + (l.st === s.id ? 2 : 0) + (l.nw ? 1 : 0) + (l.q ? (qs * 3 < own.length ? 3 : -2) : 0); let b = 0; may.forEach((l, k) => { if (sc(l) > sc(may[b])) b = k; }); goes(may.splice(b, 1)[0]); }
     // still under 12: change one of them for a line that says more
     const oth = L => { const h = new Set(L.flatMap(l => l.ids)); return s.ids.filter(w => h.has(w) && !s.goal.includes(w)).length; }; for (let n = oth(own), go = 1; n < OTHERS && go;) { go = 0; let best = n, x, y; own.forEach(a => { if (a.own || a.must) return; const rest = own.filter(l => l !== a); may.forEach(b => { if (a.q && !b.q && own.filter(l => l.q).length < 4) return; const m = oth(rest.concat(b)); if (m > best) { best = m; x = a; y = b; } }); }); if (x) { own[own.indexOf(x)] = y; may[may.indexOf(y)] = x; out.set(x, ''); out.set(y, s.id); n = best; go = 1; } } });
   return out;
@@ -58,9 +61,9 @@ function ride(c, L) {
 // The lines of a ride are still picked from mix-<c>.txt's words (ride): they do not change. Never two alike in a row; the first word stays first
 // (the owner) a station sorted anew (ANEW): about half of its words are its topic (its goal words, *), the other half what people say there anyway,
 // a few of them near the topic (a chair in the café). Before: a third, and every word of the topic's group counted
-const ANEW = { de: /^(Essentials|A1)/, he: /^(Essentials|A1)/, es: /^(Essentials|A1)/ }, topic = (c, s) => w => s.goal.includes(w) || !(ANEW[c] && ANEW[c].test(s.line)) && require('./groups.js').onTopic(c, s.id, w);
+const ANEW = { de: /^(Essentials|A1)/, he: /^(Essentials|A1)/, es: /^(Essentials|A1)/ }, anew = (c, s) => HALF(s.id) || !!ANEW[c] && ANEW[c].test(s.line), topic = (c, s) => w => s.goal.includes(w) || !(anew(c, s)) && require('./groups.js').onTopic(c, s.id, w);
 // two words that should not stand side by side: both of the topic, or of one group; sorted anew: a topic word and one near it may
-const alikes = (c, s) => { const G = require('./groups.js'), T = topic(c, s), A = ANEW[c] && ANEW[c].test(s.line); return (a, b) => { const k = G.group(c, a); return T(a) && T(b) || !!k && k === G.group(c, b) && !(A && T(a) !== T(b)); }; };
+const alikes = (c, s) => { const G = require('./groups.js'), T = topic(c, s), A = anew(c, s); return (a, b) => { const k = G.group(c, a); return T(a) && T(b) || !!k && k === G.group(c, b) && !(A && T(a) !== T(b)); }; };
 function final(c) {
   const fs = require('fs'), E = require('../../easy.js').of(c), mv = {}, gone = {}, f = require('path').join(__dirname, 'moves-' + c + '.txt'), L = stations(c);
   if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(x => x && x[0] !== '#').forEach(x => { const [id, w] = x.split(': '); mv[id] = w.split(',').map(y => y.trim()); mv[id].forEach(y => { if (gone[y] || !L.some(s => s.ids.includes(y)) || E[y]) throw Error('moves-' + c + '.txt: ' + y); gone[y] = 1; }); });
@@ -75,7 +78,7 @@ function final(c) {
     return Object.assign({}, s, { ids: best, add });
   });
 }
-module.exports = { FIRST, ANEW, topic, alikes, stations, final, fresh, voices, ride, found };
+module.exports = { FIRST, SMALL, FROM, ANEW, anew, topic, alikes, stations, final, fresh, voices, ride, found };
 if (require.main === module) {
   const [c, ...q] = process.argv.slice(2);
   if (q[0] === '-w') fresh(c).forEach(s => s.cards.forEach(x => { const d = x.ws.filter(w => w.id && C.LO[c](w.id) !== C.LO[c](w.w)).map(w => w.w + '→' + w.id).join(' '); if (d || x.no.length) console.log(s.id, '|', x.t, x.a || '', '|', d, x.no.length ? '   ??? ' + x.no.join(', ') : ''); }));

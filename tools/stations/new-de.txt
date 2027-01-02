@@ -1,12 +1,21 @@
 # The German sentences and questions written for the mixed stations (mix-de.txt), each a living scene: mix.js says how a line is written
 @ hello
+S! r pointR warm | That is Mrs Becker. | Das ist Frau Becker.
+Q! r offer ask both happy | Is that good? | Ist das gut? | Yes, that is good! | [Ja], das ist [gut]!
+S! l both warm | You are good! | Du bist gut!
+S! r chest happy | Thank you, Tom! | Danke, Tom!
+S! l wave calm | Bye, Mrs Becker! | Tschüss, Frau Becker!
+S l both happy | Good day, Mrs Becker! | Guten Tag, Frau Becker!
+@ greetings
+S! r fist laugh | Of course, very gladly! | Klar, sehr gern!
+S! l offer warm | Here you are, Mia! | Bitte sehr, Mia!
+S! l wave shy | Good night, Mia! | Gute Nacht, Mia!
 S! l wave happy | Good day, Mr Becker! | Guten Tag, Herr Becker!
 S! r pointR warm | The guest is very friendly. | Der Gast ist sehr freundlich.
 S! l both warm | The lady is very nice. | Die Dame ist sehr nett.
 S! l wave calm | Goodbye, Mrs Becker! | Auf Wiedersehen, Frau Becker! {auf>}
 Q! r offer ask both happy | Is the day nice? | Ist der Tag schön? | Of course, it's wonderful! | [Natürlich], er ist [wunderbar]!
-S! r fist laugh | Of course! Cheers, Tom! | Klar! Prost, Tom!
-S l both happy | Good day, Mrs Becker! | Guten Tag, Frau Becker!
+S r fist laugh | Of course! Cheers, Tom! | Klar! Prost, Tom!
 S r wave happy | Good morning, Tom! | Guten Morgen, Tom!
 S l wave warm | Good evening! | Guten Abend!
 S r offer warm | The coffee is very good. | Der Kaffee ist sehr gut.
@@ -251,6 +260,11 @@ Q l offer ask fist happy | Cinema on Friday? | Kino am Freitag? | Yes, with my m
 Q r think ask both laugh | What kind of film is it? | Was für ein Film ist das? | A film for all! | Ein [Film] für [alle]!
 S l point laugh | Dad likes yellow bananas. | Papa mag gelbe Bananen.
 @ phone
+Q! l both ask chest warm | Can you hear me? | Hörst du mich? | Yes, I can hear you. | Ja, ich [höre] [dich].
+S! r chest calm | I am still on the phone. | Ich telefoniere noch.
+S! l offer warm | Call me! | Ruf mich an! {an>}
+S! r offer happy | Tell me your number! | Sag mir deine Nummer!
+@ call-back
 S! l both happy | I'll send you a message. | Ich schicke dir eine Nachricht.
 S! r think calm | I'll call him again later. | Ich rufe ihn später wieder an. {anrufen} {rufen>} {an>}
 S! l stop cheeky | Don't tell him anything! | Erzähl ihm nichts!
@@ -399,20 +413,22 @@ S r pointL laugh | The dog is running in the grass. | Der Hund läuft im Gras.
 S l both happy | We're celebrating at a friend's place. | Wir feiern bei einem Freund.
 S r paper happy | We're hiking, and I'm taking a photo. | Wir wandern, und ich mache ein Foto.
 @ relatives
+S! l both laugh | My grandfather dances, although he is tired. | Mein Großvater tanzt, obwohl er müde ist.
 S! l both happy | We visit our relatives on Sunday. | Wir besuchen am Sonntag unsere Verwandten. {Verwandte}
+S r paper warm | My grandparents live in a small village. | Meine Großeltern leben in einem kleinen Dorf.
+S r chest calm | My grandfather is retired and collects old books. | Mein Großvater ist Rentner und sammelt alte Bücher.
+S r both warm | My grandmother takes care of everyone. | Meine Großmutter kümmert sich um alle.
+S l count happy | On Sunday all the relatives are coming. | Am Sonntag kommen alle Verwandten.
+@ relatives-2
 S! r shrug cheeky | My grandfather isn't slow, he's careful! | Mein Großvater ist nicht langsam, sondern vorsichtig!
 S! l both laugh | Everyone is calm except Grandma! | Alle sind ruhig, außer Oma!
 S! r pointR warm | My husband is happy, although he's tired. | Mein Ehemann ist zufrieden, obwohl er müde ist.
-S r paper warm | My grandparents live in a small village. | Meine Großeltern leben in einem kleinen Dorf.
-S r chest calm | My grandfather is retired and collects old books. | Mein Großvater ist Rentner und sammelt alte Bücher.
 S l both laugh | My siblings often argue. | Meine Geschwister streiten sich oft.
 S r shrug warm | They are never annoyed for long. | Sie ärgern sich nie lange.
 S l think cheeky | Grandma remembers every joke. | Oma erinnert sich an jeden Witz.
-S r both warm | My grandmother takes care of everyone. | Meine Großmutter kümmert sich um alle.
 S l chest sad | I miss my grandma. | Meine Oma fehlt mir.
 S r point happy | My husband is popular, he's a good listener. | Mein Ehemann ist beliebt, er kann gut zuhören.
 S r offer warm | May I introduce myself? I am his wife. | Darf ich mich vorstellen? Ich bin seine Ehefrau.
-S l count happy | On Sunday all the relatives are coming. | Am Sonntag kommen alle Verwandten.
 @ shop-2
 S r both happy | The shop is good value, and the quality is good. | Der Laden ist preiswert, und die Qualität ist gut.
 S r palm shy | I want to save, but I spend too much! | Ich will sparen, aber ich gebe zu viel aus! {geben>ausgeben}{aus>}

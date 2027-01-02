@@ -42,7 +42,8 @@ for (const c of ['de', 'he', 'es']) {
 ${Object.keys(L).map(k => `    { id: '${k.toLowerCase()}', name: '${k}', lvl: '${/^E/.test(k) ? 'A1' : k.slice(0, 2)}', stations: [\n${L[k].join(',\n')}\n    ] }`).join(',\n')}
   ];
 ${MX ? `  LINES.mix = ${wasOf(c).length}; LINES.was = [\n${wasOf(c).map(w => `    '${w}'`).join(',\n')}
-  ].map(function (x) { return x.split(' '); });   // (games of before: the stations there were in mix 0, 1 ..., in their order; path.js moved)\n` : ''}  if (typeof module !== 'undefined' && module.exports) module.exports = LINES;
+  ].map(function (x) { return x.split(' '); });
+  LINES.from = ${J(Object.fromEntries(Object.entries(M.FROM).filter(([k]) => MX.some(s => s.id === k))))};   // (a station made of a part of the one before it)   // (games of before: the stations there were in mix 0, 1 ..., in their order; path.js moved)\n` : ''}  if (typeof module !== 'undefined' && module.exports) module.exports = LINES;
   else root.KW_STATIONS = root.KW_STATIONS || {}, root.KW_STATIONS.${c} = LINES;
 })(typeof self !== 'undefined' ? self : this);
 `);

@@ -1,12 +1,13 @@
 # Essentials
-hello: *hallo, sein, *tschüss, gut, *danke, Tag, *ja, Frau, *nein, sehr, *willkommen, schön / *gern, Herr, *bitte, wunderbar, natürlich, *freundlich, Gast, *prost, Nacht, *klar, nett, *auf Wiedersehen, Morgen, Dame
+hello: *hallo, sein, *danke, gut, *ja, Tag, *tschüss, Frau
+greetings: *willkommen, Herr, *gern, sehr, *bitte, Dame, *nein, schön, *freundlich, Gast, *auf Wiedersehen, wunderbar / *klar, nett, natürlich, Nacht
 name: *du, wer, *ich, fragen, *wie, Freund, *heißen, Freundin, *mein, er, *dein, sie / Mensch, *Sprache, Mädchen, *Alter, Junge, *alt, was, *jung, andere, *kennenlernen, neu, *Person, achtzehn, sympathisch
 from: *kommen, auch, *aus, hier, *woher, wir, *wohnen, nah, *Stadt, kein, *in, dort / *Land, groß, *Ort, klein, *Welt, neben, *Wohnung, Nachbar, *Haus, Leute, *leben, seit, alle
 how-are-you: *müde, dir, *glücklich, warum, *gehen, aber, *okay, es, *traurig, viel, *besser, mir / *toll, nicht, *leider, heute, *schlimm, lustig, *wütend, langweilig, *schlecht, nichts, *lachen, entschuldigen
-cafe: *Kaffee, mit, *Milch, ohne, *Zucker, und, *Kuchen, möchten, *Tee, bekommen, *trinken, Stuhl / *Kellner, etwas, *Tisch, bestellen, *lecker, Löffel, *Wasser, Keks, *Tasse, Bier, *Getränk, *Durst
+cafe: *Kaffee, mit, *Milch, ohne, *Zucker, und, *Kuchen, möchten, *Tee, bekommen, *trinken, Stuhl / *Kellner, etwas, *Tisch, bestellen, *lecker, Löffel, *Wasser, Keks, *Tasse, Bier, *Getränk, *Durst, *prost
 hobbies: *lesen, lieben, *spielen, Buch, *mögen, Lied, *Fußball, kochen, *tanzen, Schwimmbad, *laufen, gefallen / *Freizeit, lieber, *Rad fahren, reisen, *wandern, interessant, *Spaß, Fahrrad, *schwimmen, sehen, *singen, *Gitarre
 family: *Bruder, haben, *Schwester, Hund, *Mutter, euer, *Vater, unser, *Geschwister, ihr, *Eltern, lieb / *Sohn, Katze, *Tochter, Bild, *Papa, übernachten, *Oma, besuchen, *Opa, siebzehn, *Kind, zu
-morning: *aufstehen, dann, Ei, *duschen, Brot, *zuerst, Uhr, *Frühstück, schon, *frühstücken, Spiegel, *anziehen / Brötchen, *putzen, Käse, *waschen, Zahnpasta, *Zahn, wollen, *Kaffeemaschine, machen, *Bad, Schule, *früh, Bett, Mittag
+morning: *aufstehen, dann, Ei, *duschen, Brot, *zuerst, Uhr, *Frühstück, schon, *frühstücken, Spiegel, *anziehen / Brötchen, *putzen, Käse, *waschen, Zahnpasta, *Zahn, wollen, *Kaffeemaschine, machen, *Bad, Schule, *früh, Bett, Mittag, Morgen
 invite: *Zeit, uns, *Kino, Abend, *treffen, sollen, *Idee, Freitag, *morgen, Samstag, *vielleicht, mitbringen / *bald, bringen, *später, vor, *Einladung, vorher, *einladen, Stunde, *frei, neunzehn, *Wochenende, fertig, Platz
 sos: *brauchen, müssen, *Hilfe, sofort, *helfen, passieren, *krank, Vorsicht, *Arzt, jemand, *Apotheke, Kopf / *Polizei, Bauch, *Krankenhaus, Bein, *Unfall, Mund, *Medikament, Nase, *wehtun, Ohr, *Fieber, Körper, *Schmerz, Praxis
 # A1.1
@@ -18,7 +19,8 @@ toilet: *wo, unten, Stock, *links, Tür, *rechts, hinter, *geradeaus, zwischen, 
 bus: *Zug, um, *Fahrkarte, Achtung, *fahren, Fahrer, *einsteigen, Fenster, *wann, Automat, *nach, Auto / *Bahnhof, dauern, *U-Bahn, wie lange, *Haltestelle, halten, *warten, Ampel, *aussteigen, Zentrum, *wohin, fünfzehn, *pünktlich, verboten
 airport: *Flughafen, Meer, *Pass, Balkon, *Flugzeug, Urlaub, *Zimmer, Reise, *Schlüssel, Ausflug, *Ausweis, besichtigen / *Einzelzimmer, bleiben, *Doppelzimmer, Strand, *fliegen, Insel, *Abflug, ans, *Ankunft, dürfen, *ankommen, zurück, *Gepäck, *Koffer
 # A1.2
-phone: *anrufen, sagen, *Nummer, noch, *hören, dich, *telefonieren, mich, *Anruf, ihn, *Telefonnummer, ihm / *Vorwahl, wen, *Nachricht, antworten, *schicken, erzählen, *Handy, wieder, *App, kaputt, *auf Wiederhören, vergessen
+phone: *anrufen, sagen, *hören, dich, *Nummer, mich, *telefonieren, noch
+call-back: *Handy, wieder, *Nachricht, wen, *schicken, ihm, *Anruf, kaputt, *Telefonnummer, ihn, antworten, vergessen / *Vorwahl, erzählen, *App, *auf Wiederhören
 understand: *Wort, kennen, *bedeuten, Lehrer, *wissen, Schüler, *Beispiel, Heft, *Frage, Seite, *erklären, von / *wiederholen, Anfang, *Satz, beginnen, *Antwort, erste, *Fehler, Hausaufgabe, *Übung, Bleistift, *schreiben, Kugelschreiber, Papier
 numbers-3: *zwanzig, viele, *dreißig, wenig, *vierzig, mehr, *sechzig, halb, *siebzig, genug, *achtzig, voll / *neunzig, leer, *hundert, hoch, *tausend, über, *Million, zweite, *fünfzig, dritte, *Zahl, alles, *zählen
 address: *Familienname, wichtig, *buchstabieren, Brief, *Buchstabe, Termin, *Vorname, welche, bei, auf, unter, stehen / Schild, gehören, *Hausnummer, Tasche, dreizehn, *Postleitzahl, vierzehn, *Wohnort, sechzehn, ins, an
@@ -30,7 +32,8 @@ often: *immer, Woche, *oft, rauchen, *nie, gesund, *manchmal, einkaufen, *tägli
 evening: *fernsehen, Nachmittag, *Abendessen, Licht, *schlafen, Wand, *Feierabend, öffnen, *Fernseher, schließen, *aufräumen, stellen / *Wohnzimmer, legen, *Schlafzimmer, allein, *Küche, Flasche, *Dusche, Boden, *Möbel, Regal, *Schrank
 fruit: *Apfel, gelb, *Banane, Stück, *Tomate, Tüte, *Gurke, Salz, *Markt, Wurst, *Obst, Hähnchen / *Gemüse, Reis, *Birne, Nudel, *Zitrone, Mineralwasser, *Kartoffel, *Orangensaft, *Saft
 # A2.1
-relatives: witzig, Geschichte, klug, *sich vorstellen, ruhig, *Verwandte, *Ehemann, schaffen, zufrieden, *Großmutter, obwohl, denken / *Ehefrau, unterwegs sein, *Großvater, vorsichtig, außer, *Großeltern, egal, *Angestellte, sondern, *Ausländer
+relatives: witzig, *Großmutter, klug, *Großvater, ruhig, *Großeltern, obwohl, *Verwandte
+relatives-2: *sich vorstellen, zufrieden, *Ehemann, vorsichtig, *Ehefrau, unterwegs sein, Geschichte, schaffen, denken, außer, egal, sondern / *Angestellte, *Ausländer
 cook: *Zwiebel, ausmachen, fast, weil, *Herd, weinen, riechen, *schneiden, heraus, Grad, kriegen, *scharf / wählen, Ruhe, *probieren, total, dagegen sein, *backen, tun, empfehlen, *Topf, sonnig, *Öl, meinen, liefern, *Rezept, Interesse, eigentlich
 date: *verschieben, ab, stimmen, *Kalender, möglich, sich erinnern, *übermorgen, Gespräch, sich fühlen, Rentner, sammeln, anders / Projekt, damals, froh, versuchen, *gleich, sterben, durch, *dabei sein, fehlen, *Vormittag, beenden, Dorf, gegen, Schloss
 shop-2: *Größe, *Angebot, besonders, eng, *passen, genau, hübsch, wirklich, *wechseln, Paar, sich, *Verkäufer / deutlich, *verkaufen, Eingang, böse, *preiswert, Qualität, Sache, *Laden, Dach, *Kiosk, außerdem, sich bedanken, *aufpassen, echt

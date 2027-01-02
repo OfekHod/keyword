@@ -4,15 +4,13 @@
 S A both happy item | Look, this is my family! | תראי, זאת המשפחה שלי! | Show Maya your family.
 Q B point ask | Who is the woman with the glasses? | מי האישה עם המשקפיים?
 A A chest warm | That's my grandma. She is wise and patient. | זאת [סבתא] שלי. היא [חכמה] וסבלנית. | Your grandma. She is wise and patient.
-Q B think ask | And your grandpa? Is he serious? | וסבא שלך? הוא רציני?
-A A no laugh | No, he tells stories and smiles. | לא, הוא [מספר] [סיפורים] ומחייך. | No, he tells stories and smiles.
-Q B offer ask | Do you miss the village? | את מתגעגעת לכפר?
-A A palm warm | Yes, I grew up there. | כן, [גדלתי] [שם]. | Yes, you grew up there.
+Q B think ask | And who is the man with the moustache? | ומי האיש עם השפם?
+A A chest happy | That's my grandpa! | זה [סבא] שלי! | Your grandpa!
+Q B offer ask | Do you miss him? | את מתגעגעת אליו?
+A A palm warm | Yes, I miss him very much. | כן, אני [מתגעגעת] [מאוד]. | Yes, very much.
 Q B point cheeky item2 | And who is this baby? | ומי התינוקת הזאת?
 A A palm shy | That's me, with chocolate in my hair. | זאת [אני], עם [שוקולד] בשיער. | That's you, with chocolate in your hair.
-S B both laugh | You look like Grandma! | את דומה לסבתא!
 S B chest laugh | I want to meet your grandma! | אני רוצה להכיר את סבתא שלך!
-S A offer cheeky | Come on Saturday, I'll introduce you! | בואי בשבת, אני אציג אותך! | Invite her for Saturday, to introduce her.
 @ cook | cooking | A | D | Pizza is good too
 T A both happy | Today we're cooking for our friends! | היום אנחנו מבשלות לחברים!
 Q D offer ask | What shall I cut? | מה לחתוך? | Ask what to cut.

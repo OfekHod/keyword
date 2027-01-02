@@ -1,8 +1,9 @@
 # A2.1
-relatives|Introduce the whole family
+relatives|Show your grandparents
 de: Großvater, Großmutter, Großeltern, Opa, Oma, Geschwister, Verwandte, Ehemann, Ehefrau, Partner, Partnerin, sich vorstellen
 he: סבא, סבתא, דוד, דודה, בן דוד, בת דוד, בעל, נכד, נכדה, הורה, בן משפחה, קרוב משפחה, להציג
 es: abuelo, abuela, abuelos, nieto, nieta, tío, tía, primo, marido, esposa, pareja, pariente, presentar
+relatives-2|Introduce the whole family
 people-2|Talk about people you know
 de: Person, Gruppe, Bekannte, Erwachsene, Jugendliche, Kontakt, bekannt, fremd, jeder, ein paar, sich unterhalten
 he: גבר, נשים, בחור, בחורה, נער, נערה, מבוגר, זר, אחד, שניים, שתי, קשר, דבר

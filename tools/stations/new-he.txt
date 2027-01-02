@@ -1,13 +1,22 @@
 # The Hebrew sentences and questions written for the mixed stations (mix-he.txt), each a living scene: mix.js says how a line is written
 @ hello
+S! l both happy | This is a good day. | זה יום טוב.
+Q! r offer ask both happy | Is this good? | זה טוב? | Yes, this is very good! | כן, זה [טוב] [מאוד]!
+S! r chest happy | Thank you, Maya! | תודה, מאיה!
+S! l wave warm | Hello, Noa! | שלום, נועה!
+S! r fist laugh | Very good! | טוב מאוד!
+S! l wave calm | Thank you and goodbye! | תודה ולהתראות!
+@ greetings
+S! l offer warm | Here you are, ma'am! | בבקשה, גברת!
+S! r wave happy | Good evening, ma'am! | ערב טוב, גברת!
+S! r chest happy | I am a guest! | אני אורחת!
 S! l both happy | Today is a beautiful day! | היום יום יפה!
 S! r pointR warm | The guest is very nice. | האורח מאוד נחמד.
 S! l wave warm | Good evening, sir! | ערב טוב, אדוני!
-S! r wave happy | Good morning, ma'am! | בוקר טוב, גברת!
+S r wave happy | Good morning, ma'am! | בוקר טוב, גברת!
 S! l pointR calm | That's a good man. | זה איש טוב.
 S! r chest warm | She is a beautiful woman. | היא אישה יפה.
-S! l wave shy | Good night and thank you! | לילה טוב ותודה!
-S l waveup happy | Hi, good morning! | אהלן, בוקר טוב!
+S l wave shy | Good night and thank you! | לילה טוב ותודה!
 S r wave warm | Good evening! | ערב טוב!
 S r palm calm | I'm OK, but it's cold. | בסדר, אבל קר.
 S l pointR warm | This is a good friend. | זאת חברה טובה.
@@ -209,10 +218,14 @@ Q l offer worried palm sad | Why is he sad? | למה הוא עצוב? | He has a
 Q r point ask chest calm | Where are the parents? | איפה ההורים? | Mum is at the pharmacy. | [אמא] ב[בית מרקחת].
 S r pointR worried | The woman is angry. | האישה כועסת. {לכעוס>כועס}
 @ phone
+S! r chest calm | I am calling once more. | אני מתקשרת עוד פעם.
+S! l both happy | You have a new number! | יש לך מספר חדש! {לספר>מספר} {לך}
+S! r offer happy | Tell me the number! | תגידי לי את המספר! {מספר}
+Q! l both ask chest warm | Can you hear me? | את שומעת אותי? {אותי} | Yes, I can hear you. | כן, אני שומעת [אותך]. {אותך}
+@ call-back
 S! l stop annoyed | It's a mistake, bye! | זאת טעות, ביי!
 S! r shrug cheeky | She isn't answering him. | היא לא עונה לו. {עונה>לענות} {לו}
 S! l both shy | I want to tell you something. | אני רוצה לומר לך משהו. {לך}
-Q! l both ask chest warm | Can you hear me? | את שומעת אותי? {אותי} | Yes, I can hear you. | כן, אני שומעת [אותך]. {אותך}
 S! r point calm | I'm calling them from my mobile. | אני מתקשרת להם מהטלפון הנייד. {להם} {טלפון>טלפון נייד}
 S! r palm sad | I love him and he loves her! | אני אוהבת אותו והוא אוהב אותה! {אותו} {אותה}
 S! l chest warm | I'm buying her a phone. | אני קונה לה טלפון. {קונה>לקנות} {לה}
@@ -403,10 +416,15 @@ S r both happy | We're out walking all day. | אנחנו מטיילים כל ה�
 S l chest proud | My bicycle is red. | האופניים שלי אדומים.
 S r offer happy | Pasta and a beer, please! | פסטה ובירה, בבקשה!
 @ relatives
+S! l count happy | They have a grandson and a granddaughter. | יש להם נכד ונכדה.
+S! r pointR proud | Their grandson is very wise. | הנכד שלהם חכם מאוד.
+S! l both warm | Grandpa is a patient man. | סבא הוא איש סבלני.
+S l chest happy | Grandpa loves to live by the sea. | סבא אוהב לחיות ליד הים.
+@ relatives-2
+S! l count warm | I have two aunts. | יש לי שתי דודות. {דוד>דודה}
 S r both laugh | The twins are quarrelling again! | התאומים שוב רבים!
 S l pointR warm | My cousin lives in a village. | בן הדוד שלי גר בכפר. {דוד>בן דוד}{בן>}
 S r both proud | Her husband is patient and wise. | הבעל שלה סבלני וחכם.
-S l chest happy | Grandpa loves to live by the sea. | סבא אוהב לחיות ליד הים.
 S r point laugh | My cousins are twins! | בני הדודים שלי תאומים! {דוד>בן דוד}
 Q l point ask pointR warm | Is this your husband? | זה הבעל שלך? | No, that's my cousin! | לא, זה [בן דוד] שלי!
 Q r offer ask palm cheeky | Who does he look like? | למי הוא דומה? | Like Grandpa, but with no moustache. | לסבא, אבל בלי [שפם].
@@ -846,6 +864,7 @@ Q l offer ask paper warm | What is in the school bag? | מה יש בילקוט? 
 S r both happy | The plum and the peach are tasty. | השזיף והאפרסק טעימים.
 S l pointR calm | The cook is carrying the food. | הטבח סוחב את האוכל.
 @ how-are-you
+Q! l waveup happy chest laugh | Hi, what's up? | אהלן, מה נשמע? | Great, thank you! | [אחלה], תודה!
 S! l fist laugh | What fun, a great day! | איזה כיף, אחלה יום!
 S! r pointR happy | She laughs a lot. | היא צוחקת הרבה.
 Q! l offer ask chest happy | How do you feel today? | איך את מרגישה היום? | I feel great! | אני [מרגישה] [נהדר]!

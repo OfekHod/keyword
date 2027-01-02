@@ -3,14 +3,20 @@
 # station | place | left role(outfit) | right role(outfit) | name | goal
 # S who act mood [set] | en | de | he | es        a sentence
 # Q who act mood [set] | en | de | he | es        a question, the next line its answer (A), [the gap that is typed]
-@ hello | street | B | A | Hello | Be polite to everyone
-S A wave happy | Hi, {B}! | Hallo, {B}! | היי, {B}! | ¡Hola, {B}!
+@ hello | street | B | A | Hello | Say hello and goodbye
+S A wave happy | Hello, {B}! | Hallo, {B}! | שלום, {B}! | ¡Hola, {B}!
+Q B offer ask | Is everything good? | Ist alles gut? | הכול טוב? | ¿Todo va bien?
+A A chest laugh | Yes, thank you! | [Ja], [danke]! | [כן], [תודה]! | ¡[Sí], [gracias]!
+S B both happy | What a good day! | Ein guter Tag! ^ A good day! | איזה יום טוב! | ¡Muy bien! ^ Very good!
+S A wave laugh | Bye, {B}! | Tschüss, {B}! | להתראות, {B}! | ¡Adiós, {B}!
+@ greetings | street | B | A | Greetings | Greet people and answer politely
+S A wave happy | Good day, {B}! | Guten Tag, {B}! | היי, {B}! ^ Hi, {B}! | ¡Buenas tardes, {B}! ^ Good afternoon, {B}!
 S B both happy | Welcome, {A}! | Willkommen, {A}! | ברוכה הבאה, {A}! | ¡Bienvenida, {A}!
 Q B offer ask | Coffee? | Kaffee? | קפה? | ¿Café?
 A A chest laugh | Yes, please! | Ja, [gern]! | [כן], תודה! | ¡Sí, [gracias]!
 Q B offer ask | Water? | Wasser? | מים? | ¿Agua?
 A A no warm | No, thank you. | [Nein], [danke]. | [לא], [תודה]. | [No], [gracias].
-S A wave laugh | Bye, {B}! | Tschüss, {B}! | להתראות, {B}! | ¡Adiós, {B}!
+S A wave laugh | See you, {B}! | Auf Wiedersehen, {B}! ^ Goodbye, {B}! | נתראה, {B}! | ¡Hasta luego, {B}! ^ See you later, {B}!
 @ slow | park | A | B | Slowly, please | Say you don't understand
 T A offer happy | Hello! Are you looking for the train? | Hallo! Suchen Sie den Zug? | שלום! מחפשת את הרכבת? | ¡Hola! ¿Busca el tren?
 S B both puzzled | Sorry, I don't understand. | Entschuldigung, ich verstehe nicht. | סליחה, לא הבנתי. | Perdón, no entiendo.

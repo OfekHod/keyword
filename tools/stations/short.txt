@@ -1,4 +1,5 @@
 hello|Hello|hello
+greetings|Greetings|l_welcome
 name|My name|introduce
 from|Where from|city
 how-are-you|How are you?|happy
@@ -29,6 +30,7 @@ bus|Bus & train|bus
 invite|Let's meet|meet_up
 restaurant|Restaurant|restaurant
 phone|Phone|phone
+call-back|Call back|l_message
 understand|What does it mean?|l_explain
 numbers-3|To a million|o/n1000
 address|Address|street
@@ -68,7 +70,8 @@ rules|The rules|l_forbidden
 all|How much|full
 someone|Them & us|l_group
 story-words|First, then|o/first
-relatives|Relatives|l_grandparents
+relatives|Grandparents|l_grandparents
+relatives-2|Relatives|family
 people-2|People|l_get_to_know
 wedding|Wedding|wedding
 numbers-m|Counting|coin
@@ -174,6 +177,7 @@ countries|Countries|earth
 peoples-es|Nationalities|l_id_card
 tapas|Tapas|tapas
 happened|What happened?|wallet
+stranger|The stranger|uniform
 return|Take it back|hairdryer
 flat|Rent a flat|key
 symptoms|What's wrong?|medicine
@@ -224,6 +228,7 @@ promises|A promise|promise
 amounts|Exact words|measure
 conflict|Calm down|calm_down
 your-view|Your view|l_think
+debate|The debate|speak
 disagree|Disagree politely|quarrel
 convince|Convince a friend|l_idea
 bargain|A good price|l_offer

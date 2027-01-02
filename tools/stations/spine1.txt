@@ -3,6 +3,7 @@ hello|Be polite to everyone
 de: hallo, ja, nein, bitte, danke, tschüss, gern, willkommen
 he: שלום, כן, לא, תודה, בבקשה, להתראות, היי, אהלן
 es: hola, sí, no, por favor, gracias, adiós, hasta luego, bienvenido
+greetings|Greet people and answer politely
 slow|Say you don't understand
 de: ich, Sie, nicht, verstehen, sprechen, langsam, ein bisschen, Entschuldigung, Englisch, Deutsch
 he: אני, להבין, לדבר, לאט, קצת, סליחה, אנגלית, עברית, עכשיו
@@ -140,6 +141,7 @@ phone|Call someone
 de: Telefon, anrufen, telefonieren, Nummer, Telefonnummer, Anruf, auf Wiederhören, sagen, noch
 he: טלפון, להתקשר, טלפון נייד, מספר, הלו, לטלפן, להגיד, לומר, עוד פעם
 es: número, teléfono, llamada, número de teléfono, decir, llamar, todavía
+call-back|Send a message and call back
 understand|Ask what a word means
 de: wissen, wiederholen, bedeuten, Wort, Deutsch~, erklären, noch einmal~
 he: מילה, להסביר, שוב, כלום, מהר

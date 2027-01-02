@@ -23,7 +23,7 @@
     // (its index, pn its name). Only shown so: where a level starts and the train goes on is by the lines themselves
     const parts = [], by = []; st.forEach(function (x) { const k = SPLIT[x.lvl] && /\.\d$/.test(x.sub) ? x.lvl : x.sub, g = by[by.length - 1]; if (g && g.k === k) g.l.push(x); else by.push({ k: k, l: [x] }); });
     by.forEach(function (g) { const n = SPLIT[g.k] && g.l.length >= 2 * SPLIT[g.k] ? SPLIT[g.k] : 1, q = Math.floor(g.l.length / n), e = g.l.length % n; let j = 0; for (let p = 0; p < n; p++) { const name = n > 1 ? g.k + '.' + (p + 1) : g.l[0].sub; parts.push(name); for (let m = q + (p < e ? 1 : 0); m > 0; m--, j++) { g.l[j].part = parts.length - 1; g.l[j].pn = name; } } });
-    return { parts: parts, st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
+    return { parts: parts, st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], from: (lines && lines.from) || {}, lines: (lines || []).map(function (L) { return L.name; }) };
   }
   // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of the Essentials, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2

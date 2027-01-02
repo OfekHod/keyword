@@ -3,16 +3,13 @@
 @ relatives | album | B | A | What a family!
 S A both happy item | Look, this is my family! | Schau, das ist meine Familie! | Show Tom your family.
 Q B point ask | Who is the woman with the glasses? | Wer ist die Frau mit der Brille?
-A A chest warm | That's my grandma. She is very clever. | Das ist meine [Oma]. Sie ist sehr [klug]. | Your grandma. She is very clever.
-Q B think ask | And your grandpa? Is he quiet? | Und dein Opa? Ist er ruhig?
-A A no laugh | No, funny! He tells stories from the old days. | Nein, [witzig]! Er [erzählt] Geschichten von früher. | No, funny! He tells stories from the old days.
-Q B offer ask | And your siblings? | Und deine Geschwister?
-A A palm laugh | They are always loud! | Die sind [immer] [laut]! | They are always loud!
+A A chest warm | That's my grandmother. She is very clever. | Das ist meine [Großmutter]. Sie ist sehr [klug]. | Your grandmother. She is very clever.
+Q B think ask | And your grandfather? Is he quiet? | Und dein Großvater? Ist er ruhig?
+A A no laugh | No, he's very funny! | Nein, er ist sehr [witzig]! | No, he's very funny!
+S B both happy | Your grandparents are great! | Deine Großeltern sind toll!
 Q B point cheeky item2 | And who is this baby? | Und wer ist dieses Baby?
 A A palm shy | That's me, with chocolate in my hair. | Das bin [ich], mit [Schokolade] im Haar. | That's you, with chocolate in your hair.
 S B chest laugh | I want to meet your grandma! | Ich möchte deine Oma kennenlernen!
-S A offer cheeky | Come on Sunday, I'll introduce you! | Komm am Sonntag, ich stelle dich vor! | Invite him for Sunday, to introduce him.
-S B fist happy | Good! I won't forget it! | Gut! Das vergesse ich nicht!
 @ people-2 | party | C | D | You danced all night
 S C both happy | What a nice party! | Was für eine schöne Party!
 Q D offer ask | Do you know many people here? | Kennst du hier viele Leute? | Ask if she knows many people here.

@@ -1,6 +1,7 @@
 # B1.1
 happened|Tell what happened to you
 es: acabar de, menos mal, aparecer, desaparecer, cartera, desconocido, reconocer, asustar, enseguida, afortunadamente, en serio, robo
+stranger|Describe someone you met
 return|Take something back to the shop
 es: garantía, devolución, factura, etiqueta, marca, usado, reparar, secador, pedido, entregar, ganga, cajero, hacer falta
 flat|Rent a flat

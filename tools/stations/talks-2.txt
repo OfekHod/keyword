@@ -54,6 +54,13 @@ S B stop cheeky | A new phone! | Ein neues Telefon! | טלפון חדש! | ¡Un 
 Q A offer ask | Shall I call you later? | Soll ich dich später anrufen? | להתקשר אלייך אחר כך? | ¿Te llamo más tarde? | Offer to call later.
 A B count warm | Yes, call me at eight. | Ja, [ruf] mich um [acht] an. | כן, תתקשרי אליי ב[שמונה]. | Sí, [llámame] a las [ocho].
 T A wave laugh | Until later, goodbye! | Bis später, auf Wiederhören! | אז נדבר, ביי! ^ Talk to you later, bye! | ¡Hasta la noche, {B}! ^ Until tonight, {B}! | Say goodbye.
+@ call-back | park | B | A | Grandma says hello
+Q A offer ask | Who are you calling? | Wen rufst du an? | למי את מתקשרת? | ¿A quién llamas? | Ask who {B} is calling.
+A B chest warm | My grandma, but she isn't answering. | Meine [Oma], aber sie [antwortet] nicht. | לסבתא שלי, אבל היא לא [עונה]. | A mi [abuela], pero no [responde].
+S A offer happy | Then send her a message! | Dann schick ihr eine Nachricht! | אז תתקשרי עוד פעם! ^ Then call once more! | ¡Entonces mándale un mensaje! | Tell {HIM} what to do now.
+S B palm sad | My phone is broken. | Mein Handy ist kaputt. | הטלפון הנייד שלי שבור. | Mi móvil no funciona. ^ My phone doesn't work.
+S A offer warm | Here, take my phone! | Hier, nimm mein Handy! | הנה, קחי את הטלפון שלי! | ¡Toma mi móvil! | Offer your phone.
+S B both laugh | Grandma says thank you! | Oma sagt danke! | סבתא אומרת תודה! | ¡La abuela dice gracias!
 @ understand | meadow | D | C | Now you know the word
 S D waveup aha item | Look, a butterfly! | Oh, ein schöner Schmetterling! ^ Oh, a beautiful butterfly! | תראי, פרפר! | ¡Mira, una mariposa!
 Q C think puzzled | - | Was bedeutet „Schmetterling“? ^ What does "Schmetterling" mean? | מה זה "פרפר"? ^ What is "פרפר"? | ¿Qué significa «mariposa»? ^ What does "mariposa" mean? | Ask what the word means.
@@ -163,12 +170,20 @@ Q B point ask | Who is the woman with the glasses? | Wer ist die Frau mit der Br
 A A chest warm | That's my grandmother, she's ninety. | Das ist meine [Großmutter], sie ist [neunzig]. | זאת [סבתא] שלי, היא בת [תשעים]. | Es mi [abuela], tiene [noventa] años. | Your grandmother, she's ninety.
 S B both shocked | Ninety? She looks so young! | Neunzig? Sie sieht so jung aus! | תשעים? היא נראית צעירה! ^ Ninety? She looks young! | ¿Noventa? ¡Parece muy joven! ^ Ninety? She looks very young!
 Q B think ask | And the man next to her? | Und der Mann neben ihr? | והגבר לידה? | ¿Y el hombre a su lado?
-A A chest happy | My grandfather, her husband. | Mein [Großvater], ihr [Ehemann]. | [סבא] שלי, ה[בעל] שלה. | Mi [abuelo], su [marido]. | Your grandfather, her husband.
+A A chest happy | My grandfather, her husband. | Mein [Großvater], ihr [Ehemann]. | [סבא] שלי, ה[בעל] שלה. | Es mi [abuelo]. ¡Es [cantante]! ^ That's my grandfather. He's a singer! | Your grandfather, her husband.
 S A count proud | They have twelve grandchildren! | Sie haben zwölf Enkel! | יש להם שנים עשר נכדים! | ¡Tienen doce nietos! | They have twelve grandchildren!
 Q B point cheeky item2 | And who is this baby? | Und wer ist dieses Baby? | ומי התינוקת הזאת? | ¿Y quién es este bebé?
 A A palm shy | That's me, with chocolate in my hair. | Das bin [ich], mit [Schokolade] im Haar. | זאת [אני], עם [שוקולד] בשיער. | Soy [yo], con [chocolate] en el pelo. | That's you, with chocolate in your hair.
 S B chest laugh | I want to meet your grandma! | Ich möchte deine Oma kennenlernen! | אני רוצה להכיר את סבתא שלך! | ¡Quiero conocer a tu abuela!
-S A offer cheeky | Come on {FREE}, I'll introduce you! | Komm am Sonntag, ich stelle dich vor! | בואי בשבת, אני אציג אותך! | ¡Ven el domingo y te presento! | Invite {HIM} for {FREE}, to introduce {HIM}.
+@ relatives-2 | garden | B | A | Part of the family
+S A wave happy | There you are! Everyone is here except Grandpa. | Da bist du! Alle sind da, außer Opa. | סוף סוף! כולם פה, רק סבא לא. ^ At last! Everyone is here, only Grandpa isn't. | ¡Por fin! Están todos, menos el abuelo. ^ At last! Everyone is here except Grandpa. | Greet {HIM}. Everyone is here except Grandpa.
+Q B point ask | Who is the man over there? | Wer ist der Mann dort? | מי האיש שם? | ¿Quién es aquel hombre?
+A A chest warm | That's my aunt's husband. | Das ist der [Ehemann] von meiner [Schwester]. ^ That's my sister's husband. | זה ה[בעל] של ה[דודה] שלי. | Es el [marido] de mi [tía]. | Say whose husband he is.
+Q B think ask | Is he always so serious? | Ist er immer so ruhig? ^ Is he always so quiet? | הוא תמיד רציני? | ¿Siempre es tan serio?
+A A no laugh | No, he tells good stories! | Nein, er [erzählt] gute [Geschichten]! | לא, הוא [מספר] [סיפורים] טובים! | ¡No, es muy [popular]! ^ No, he's very popular! | No, he's great fun!
+S A offer cheeky | Come, I'll introduce you! | Komm, ich stelle dich vor! | בואי, אני אציג אותך! | ¡Ven, te presento! | Offer to introduce {HIM}.
+S A both laugh | You can do it! | Du schaffst das! | הכול מושלם! ^ Everything is perfect! | ¡No te preocupes! ^ Don't worry! | Cheer {HIM} up.
+S B fist happy | They all like me! | Alle mögen mich! | כולם מחייכים! ^ They're all smiling! | ¡Ya soy casi de la familia! ^ I'm almost part of the family now!
 @ people-2 | party | C | D | You danced all night
 S C both happy | What a nice party! | Was für eine schöne Party! | איזו מסיבה יפה! | -
 Q D offer ask | Do you know many people here? | Kennst du hier viele Leute? | את מכירה פה הרבה אנשים? | - | Ask if she knows many people here.

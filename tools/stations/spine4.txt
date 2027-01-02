@@ -1,6 +1,7 @@
 # B2.1
 your-view|Give your opinion
 es: punto de vista, postura, plantear, concreto, destacar, convincente, lógico, asunto, debatir, oponerse, en cuanto a, mientras que, alcalde
+debate|Defend your position
 disagree|Disagree politely
 es: desacuerdo, propuesta, enfoque, comentarios, justificar, crítica, criticar, no obstante, en parte, precisamente, ofender, arriesgado, presupuesto
 convince|Convince a friend

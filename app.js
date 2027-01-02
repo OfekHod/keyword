@@ -1961,6 +1961,8 @@
       const p = S.path, ok = p.ok || (p.ok = {});
       PATHD.st.forEach(function (s, i) { if (KW_PATH.known(PATHD, i, pathMet, pathFr)) ok[s.id] = 1; });
       const was = PATHD.olds[p.mix | 0] || PATHD.was; if (p.mix) was.slice(p.start | 0, Math.max(0, was.indexOf(p.id))).forEach(function (id) { ok[id] = 1; });   // (its order of then: the stations its train has left behind stay finished)
+      // (the owner: a level's first station of 8 words) a station that was a part of another: what was done there is done here too
+      Object.keys(PATHD.from).forEach(function (id) { const f = PATHD.from[id]; if (was.indexOf(id) >= 0) return; if (ok[f]) ok[id] = 1; ['match', 'talk', 'tale', 'bonds'].forEach(function (k) { const l = p[k]; if (l && l[f] && !l[id] && (ok[f] || (p.talk || {})[f] || (p.tale || {})[f])) l[id] = l[f]; }); });
       const m = KW_PATH.moved(PATHD, was, p.id, p.start, ok);
       p.at = m.at; p.start = m.start; p.id = PATHD.st[m.at].id; p.mix = PATHD.mix; delete p.rel;
     }
@@ -2196,7 +2198,7 @@
     cls: function () {
       if (!pathOn() || !window.KW_CLASSBOOK || !window.KW_LAB) return null; const D = (window.KW_CLASSDATA || {})[CO.id], G = window.KW_APP.lab; if (!D || ENV || !D.W.length) return 'soon';
       const M = window.KW_CLASSBOOK.make(D), id = window.KW_CLASSBOOK.idOf, c = data.cls || (data.cls = { packs: {} }), one = {}, ok = function (k) { if (one[k] === undefined) one[k] = G.one(k) || 0; return !!one[k]; }, les = {};
-      const basic = function (i) { return PATHD.of[i] !== undefined && PATHD.of[i] < 10; };   // (the owner: "yes", "no", "hello" are not matched for class: they have their own row, Basics)
+      const basic = function (i) { return PATHD.of[i] !== undefined && PATHD.st[PATHD.of[i]].line === 0; };   // (the owner: "yes", "no", "hello" are not matched for class: they have their own row, Basics)
       const now = pathS().at, known = function (i) { return pathFr(i) || PATHD.of[i] !== undefined && PATHD.of[i] < now; };   // (a friend, or a word of a station already passed: not one to learn for class)
       const pack = function (p) { const o = c.packs[p = M.near(p)], x0 = M.pack(p, ok, function (i) { return basic(i) || known(i); }), x = x0.ids.length < 16 ? M.pack(p, ok, known) : x0, q = o && o.v === 2 && o.ids.filter(ok); return q && q.length ? { ids: q, from: o.a, to: o.b, pages: M.pages.filter(function (y) { return y >= o.a && y <= o.b; }) } : x; };
       return {

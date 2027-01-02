@@ -8,13 +8,22 @@ Q C offer ask | Tell me, what happened? | Cuéntame, ¿qué ha pasado?
 A A both worried | My wallet disappeared on the metro. | Mi [cartera] ha [desaparecido] en el metro. | Your wallet disappeared on the metro.
 Q C chest shocked | A robbery? | ¿Un robo?
 A A shrug puzzled | I don't know, I saw nothing. | No lo [sé], no vi [nada]. | You don't know, you saw nothing.
-S A waveup aha | But suddenly a stranger appeared. | Pero de repente apareció un desconocido. | Suddenly a stranger appeared.
+S A waveup aha | But suddenly a guy appeared. | Pero de repente apareció un chico. | Suddenly a guy appeared.
 S A both happy | He had my wallet in his hand! | ¡Tenía mi cartera en la mano! | He had your wallet in his hand!
 Q C chest shocked | Seriously? | ¿En serio?
 A A fist laugh | Yes, he gave it back to me right away! | ¡Sí, me la [devolvió] [enseguida]! | Yes, he gave it back right away!
 S C both laugh | Thank goodness! What luck! | ¡Menos mal! ¡Qué suerte!
 T A chest cheeky | And he was very handsome too. | Y además era muy guapo. | And he was very handsome too.
 T C chest laugh | Now I understand that smile! | ¡Ahora entiendo esa sonrisa!
+@ stranger | view | C | A | Love at first sight?
+Q C offer cheeky | So, who was the stranger? | Entonces, ¿quién era el desconocido?
+A A chest shy | I recognised him: a friend from my childhood! | Lo [reconocí]: ¡un amigo de la [infancia]! | You recognised him: a childhood friend!
+Q C think ask | Was he wearing a uniform? | ¿Llevaba uniforme?
+A A fist laugh | Yes, now he's a firefighter! | ¡Sí, ahora es [bombero]! | Yes, now he's a firefighter!
+S C both shocked | What a curious story! | ¡Qué historia más curiosa!
+S A both happy | We had an aperitif and a lemonade. | Tomamos un aperitivo y una limonada. | You had an aperitif and a lemonade.
+S C stop laugh | Calm down, you're all red! | ¡Cálmate, estás roja!
+S A chest happy | At dawn we were still talking! | ¡Al amanecer todavía hablábamos! | At dawn you were still talking!
 @ return | store | D/shop | C | Better than new
 T D wave happy | Good afternoon! How can I help you? | ¡Buenas tardes! ¿En qué puedo ayudarle?
 S C offer annoyed item | I bought this hairdryer and it doesn't work. | Compré este secador y no funciona. | The hairdryer you bought doesn't work.
@@ -151,6 +160,16 @@ Q D think ask | And the older people? | ¿Y las personas mayores?
 A A waveup aha | They would need more buses. | [Necesitarían] más [autobuses]. | They would need more buses.
 S D fist happy | Then we agree! | ¡Entonces estamos de acuerdo!
 T A offer laugh | Shall we tell the mayor? | ¿Se lo decimos al alcalde? | Shall you tell the mayor?
+@ debate | quiz | D/suit | A | You won the debate
+T D wave happy | Welcome to the debate! | ¡Bienvenidos al debate!
+Q D offer ask | What is your position? | ¿Cuál es tu postura?
+A A chest proud | It's a necessity: fewer cars! | Es una [necesidad]: ¡[menos] coches! | It's a necessity: fewer cars!
+S D stop cheeky | But you can't impose that. | Pero eso no se puede imponer.
+Q A think ask | May I raise a question? | ¿Puedo plantear una pregunta? | Ask to raise a question.
+A D offer warm | Of course, that's why we're debating. | Claro, para eso [debatimos].
+S A chest warm | I want to highlight one idea. | Quiero destacar una idea. | You want to highlight one idea.
+S D palm shy | That's very logical. I have no answer! | Es muy lógico. ¡No tengo respuesta!
+T A fist laugh | Then I've won! | ¡Entonces he ganado! | You've won!
 @ disagree | office | E/suit | C/suit | Politely done
 T E both happy | My proposal: we start tomorrow. | Mi propuesta: empezamos mañana.
 S C chest warm | I understand your approach, but I see it differently. | Entiendo tu enfoque, pero lo veo diferente. | You understand, but you see it differently.
