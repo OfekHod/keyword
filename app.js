@@ -4351,8 +4351,8 @@
   }
   function sentenceReplay() {
     const c = current.sent;
-    if (current.qa) { sayText(mode === 'feedback' || mode === 'sorted' || current.qa.p.sent ? current.qa.p.a : current.qa.p.q, 'de'); return; }   // a question card: its question (once answered, the answer)
-    if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) { if (!(c.kind === 'order' && ordWhole(c.de))) sayText(c.de, 'de'); }   // an ordering card: its recording, already fetched
+    if (current.qa) { sayText(mode === 'feedback' || mode === 'sorted' || current.qa.p.sent ? current.qa.p.a : current.qa.p.q, 'de'); return true; }   // a question card: its question (once answered, the answer). true: there was something to hear
+    if (mode === 'feedback' || mode === 'sorted' || c.kind === 'read' || c.kind === 'listen' || c.ear) { if (!(c.kind === 'order' && ordWhole(c.de))) sayText(c.de, 'de'); return true; }   // an ordering card: its recording, already fetched
   }
 
   // ---- [wask] one word of the sentence (the owner: "more like a word game", on every sentence and question card), as a story asks its
@@ -15851,16 +15851,16 @@ body.phone .card.is-pier .big-go{display:none}
   if (PHONE) {
   }
   $('touchHear').addEventListener('click', function () {
-    if (current && current.sent) { if (mode !== 'idle') sentenceReplay(); return; }
+    const no = function () { const k = document.querySelector('#gkb button[data-k="hear"]'); if (k) shake(k); };
+    if (current && current.sent) { if (mode !== 'idle' && !sentenceReplay()) no(); return; }
     if (mode === 'history') { const w = past[pastAt] && past[pastAt].word; if (w) sayNow(w); return; }   // the card being looked at
     if (mode === 'story' && current && current.story && current.story.phase === 'read' && current.story.ask && !current.story.ask.done) { storyAskSay(current.story.ask); return; }   // the word asked in a story
-    if (current && mode !== 'idle' && germanVisible()) {
+    if (current && mode !== 'idle' && (germanVisible() || mode === 'question' && current.listen)) {   // (the owner: the key at the keyboard's corner did nothing where a word is heard and written: it is never a secret there)
       if (sayWait) { clearInterval(sayWait); sayWait = null; }
       sayNow(current.word);   // asked for by hand: at once, over whatever is still sounding
     } else {
       // the German word is the answer here: nothing to hear before it is given
-      const k = document.querySelector('#gkb button[data-k="hear"]');
-      if (k) shake(k);
+      no();
     }
   });
 
