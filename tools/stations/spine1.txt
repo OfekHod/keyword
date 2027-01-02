@@ -119,7 +119,7 @@ colours|Name the colours
 de: Farbe, rot, blau, grün, gelb, schwarz, weiß, braun, grau
 he: צבע, אדום, כחול, ירוק, צהוב, שחור, לבן, חום~chum, אפור, כתום, ורוד, סגול
 es: color, rojo, azul, verde, amarillo, negro, blanco, gris, marrón, rosa, morado
-clothes|Say what you wear
+clothes|Buy something to wear
 de: Kleidung, Hose, Hemd, T-Shirt, Kleid, Jacke, Schuh, tragen, neu, was für ein
 he: בגדים, מכנסיים, חולצה, טי שרט, שמלה, מעיל, נעל, נעליים, ללבוש, חדש
 es: ropa, camisa, camiseta, pantalones, pantalones cortos, vestido, chaqueta, zapatos, pijama, nuevo
@@ -216,7 +216,7 @@ doctor|Go to the doctor
 de: wehtun, Schmerz, Fieber, Termin, Medikament, Praxis, gesund, zum
 he: כואב, כאב, חום~, תור, תרופה, בריא, רפואה שלמה, בית חולים
 es: enfermero, sano, dolor, doler, fiebre, medicamento, cita, dolor de cabeza, tirita, mejorar, cola, que te mejores
-job|Say what you do for a living
+job|Say what you do
 de: Beruf, Arbeit, Job, Firma, Büro, Chef, Kollege, verdienen, Koch
 he: מקצוע, עבודה, משרד, בוס, עובד, חברה~chevra, מנהל, חייל, שוטר, שף
 es: compañero, cocinero, oficina, empresa, jefe, profesión, jubilado, dependiente, mecánico, taxista, puesto de trabajo
@@ -264,7 +264,7 @@ drive|Get around by car and bike
 de: Auto, Fahrrad, Taxi, Fahrer, zu, halten, schnell, Ampel, parken, von
 he: מכונית, אוטו, מונית, נהג, לנהוג, לעצור, מהיר, רמזור, חניה, כביש
 es: semáforo, aparcamiento, transporte, coche, bicicleta, moto, taxi, conductor, carretera, conducir, velocidad, rápido, lento, a, después de
-airport|Fly somewhere
+airport|Check in and check out
 de: Flughafen, Flugzeug, fliegen, Pass, Koffer, Gepäck, Abflug, Ankunft, ankommen
 he: שדה תעופה, מטוס, לטוס, דרכון, מזוודה, טיסה, להגיע, נסיעה טובה, חוץ לארץ
 es: avión, aeropuerto, llegada, maleta, equipaje, pasaporte, llegar, volar, buen viaje
@@ -276,7 +276,7 @@ hotel|Check in at a hotel
 de: Rezeption, Einzelzimmer, Doppelzimmer, übernachten, reservieren, Dusche, Ausweis, Stock, Aufzug, wie lange
 he: הזמנה, קומה, מעלית, כניסה, יציאה, לילה, אכסניה, שמיכה, מגבת
 es: reserva, suelo, manta, carné de identidad, recepción, cuánto tiempo
-animals|Talk about animals
+animals|Talk about nature and animals
 de: Tier, Hund, Katze, Vogel, Pferd, Zoo, Maus~, füttern~, lieb, Natur
 he: חיה, כלב, חתול, ציפור, סוס, פרה, גן חיות, פיל, אריה, קוף
 es: naturaleza, granja, animal, perro, gato, pájaro, caballo, vaca, toro, león, elefante, mono

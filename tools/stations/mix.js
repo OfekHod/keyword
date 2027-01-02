@@ -17,7 +17,7 @@ const stations = c => once('st' + c, () => {
     if (!C.LINE[id] || !line) er('no such station'); if (out.some(s => s.id === id)) er('twice'); if (a.length !== FIRST) er(a.length + ' first words');
     const ids = all.map(z => z.replace(/^\*/, '')); ids.forEach(w => { if (!C.BY[c][w]) er('no such word: ' + w); if (at[w]) er('also at ' + at[w] + ': ' + w); at[w] = id; });
     out.push({ id, line, i: out.length, ids, goal: all.filter(z => z[0] === '*').map(z => z.slice(1)) }); });
-  C.SPINE.forEach(s => s[c].forEach(w => { if (!at[w]) throw Error('mix-' + c + '.txt: at no station: ' + w); })); return out;
+  const E = require('../../easy.js').of(c); C.SPINE.forEach(s => s[c].forEach(w => { if (!at[w] && !E[w]) throw Error('mix-' + c + '.txt: at no station: ' + w); })); return out;
 });
 const name = c => { const m = {}; Object.values(K.NAMES[c]).forEach(n => { m[n] = ''; }); return m; };
 function found(c, text) {   // its words, the finder's mistakes put right
@@ -46,6 +46,7 @@ const voices = c => { const h = {}, o = []; K.of(c).forEach(s => s.cards.forEach
 function ride(c, L) {
   const at = {}, out = new Map(), N = stations(c); N.forEach(s => s.ids.forEach((w, k) => { at[w] = [s.i, k]; })); const by = N.map(() => []); L.forEach(l => out.set(l, ''));
   L.forEach(l => { if (l.own) { const s = N.find(x => x.id === l.own); if (!s) throw Error('a talk at no station: ' + l.own); by[s.i].push(l); out.set(l, l.own); return; }
+    if (l.must) { const s = N.find(x => x.id === l.st); if (s && l.ids.filter(w => at[w] && at[w][0] > s.i).length <= 2) { l.n = l.ids.length; (s.may = s.may || []).push(l); return; } }   // (written for it and always asked there: a small word or two of a later station may come in it, as in its talk)
     let i = -1, late = 0, n = 0; l.ids.forEach(w => { const p = at[w]; if (p && p[0] > i) { i = p[0]; } }); l.ids.forEach(w => { const p = at[w]; if (p && p[0] === i) { n++; if (p[1] >= FIRST) late++; } }); if (i >= 0 && (l.must && l.st === N[i].id || late <= (l.ids.length > 4) + (l.st === N[i].id) + 1)) { l.n = n; (N[i].may = N[i].may || []).push(l); } });
   N.forEach(s => { const own = by[s.i], may = (s.may || []).sort((a, b) => (b.st === s.id) - (a.st === s.id) || !!b.nw - !!a.nw || b.n - a.n), seen = {}; delete s.may; const goes = l => { own.push(l); out.set(l, s.id); l.ids.forEach(w => { seen[w] = (seen[w] || 0) + 1; }); }; own.forEach(l => l.ids.forEach(w => { seen[w] = 1; })); for (let k = may.length - 1; k >= 0; k--) if (may[k].must && may[k].st === s.id) goes(may.splice(k, 1)[0]);
     const want = Math.max(RIDE, own.length, own.filter(l => l.own).length + 2), other = () => s.ids.filter(w => seen[w] && !s.goal.includes(w)).length; while (may.length && (own.length < want || own.length < want + 3 && other() < OTHERS)) { const goal = s.goal, fresh1 = l => l.ids.reduce((a, w) => a + (at[w] && at[w][0] === s.i && !seen[w] ? goal.includes(w) ? .5 : 1.5 : 0), 0), qs = own.filter(l => l.q).length, late = l => l.ids.filter(w => at[w] && at[w][0] < s.i && at[w][1] >= FIRST).length, sc = l => fresh1(l) * 4 - late(l) * 2 + (l.st === s.id ? 2 : 0) + (l.nw ? 1 : 0) + (l.q ? (qs * 3 < own.length ? 3 : -2) : 0); let b = 0; may.forEach((l, k) => { if (sc(l) > sc(may[b])) b = k; }); goes(may.splice(b, 1)[0]); }
@@ -55,18 +56,26 @@ function ride(c, L) {
 }
 // (the owner) what a station teaches in the end: without the super easy words (easy.js), in A1 basic words of later stations in their places (moves-<c>.txt).
 // The lines of a ride are still picked from mix-<c>.txt's words (ride): they do not change. Never two alike in a row; the first word stays first
+// (the owner) a station sorted anew (ANEW): about half of its words are its topic (its goal words, *), the other half what people say there anyway,
+// a few of them near the topic (a chair in the café). Before: a third, and every word of the topic's group counted
+const ANEW = { de: /^(Essentials|A1)/ }, topic = (c, s) => w => s.goal.includes(w) || !(ANEW[c] && ANEW[c].test(s.line)) && require('./groups.js').onTopic(c, s.id, w);
+// two words that should not stand side by side: both of the topic, or of one group; sorted anew: a topic word and one near it may
+const alikes = (c, s) => { const G = require('./groups.js'), T = topic(c, s), A = ANEW[c] && ANEW[c].test(s.line); return (a, b) => { const k = G.group(c, a); return T(a) && T(b) || !!k && k === G.group(c, b) && !(A && T(a) !== T(b)); }; };
 function final(c) {
-  const fs = require('fs'), G = require('./groups.js'), E = require('../../easy.js').of(c), mv = {}, gone = {}, f = require('path').join(__dirname, 'moves-' + c + '.txt'), L = stations(c);
+  const fs = require('fs'), E = require('../../easy.js').of(c), mv = {}, gone = {}, f = require('path').join(__dirname, 'moves-' + c + '.txt'), L = stations(c);
   if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split(/\r?\n/).filter(x => x && x[0] !== '#').forEach(x => { const [id, w] = x.split(': '); mv[id] = w.split(',').map(y => y.trim()); mv[id].forEach(y => { if (gone[y] || !L.some(s => s.ids.includes(y)) || E[y]) throw Error('moves-' + c + '.txt: ' + y); gone[y] = 1; }); });
   return L.map(s => {
-    const T = w => s.goal.includes(w) || G.onTopic(c, s.id, w), alike = (a, b) => { const k = G.group(c, a); return k && k === G.group(c, b) || T(a) && T(b); };
+    const alike = alikes(c, s);
     const own = s.ids.filter(w => !E[w] && !gone[w]); if (own[0] !== s.ids[0]) { const g = own.find(w => s.goal.includes(w)); if (g) own.unshift(...own.splice(own.indexOf(g), 1)); }   // (its first word easy: another of its goal first)
     const add = mv[s.id] || [], all = own.slice(); add.forEach((w, i) => all.splice(Math.round((i + 1) * all.length / (add.length + 1)), 0, w));
     let best = null, tries = 0; const go = (out, left) => { if (best || tries++ > 20000) return; if (!left.length) { best = out; return; } left.forEach((w, i) => { if (!best && !(out.length && alike(out[out.length - 1], w))) go(out.concat(w), left.filter((x, j) => j !== i)); }); };
-    go([all[0]], all.slice(1)); return Object.assign({}, s, { ids: best || all, add, mixed: !!best });
+    go([all[0]], all.slice(1)); if (!best) {   // (no way without two alike side by side: as few as can be)
+      const cost = a => a.reduce((n, w, i) => n + (i && alike(a[i - 1], w) ? 1 : 0), 0); best = all.slice(); for (let n = cost(best), go = 1; n && go;) { go = 0; for (let i = 1; i < best.length; i++) for (let j = i + 1; j < best.length; j++) { const b = best.slice(); [b[i], b[j]] = [b[j], b[i]]; const m = cost(b); if (m < n) { n = m; best = b; go = 1; } } }
+    }
+    return Object.assign({}, s, { ids: best, add });
   });
 }
-module.exports = { FIRST, stations, final, fresh, voices, ride, found };
+module.exports = { FIRST, ANEW, topic, alikes, stations, final, fresh, voices, ride, found };
 if (require.main === module) {
   const [c, ...q] = process.argv.slice(2);
   if (q[0] === '-w') fresh(c).forEach(s => s.cards.forEach(x => { const d = x.ws.filter(w => w.id && C.LO[c](w.id) !== C.LO[c](w.w)).map(w => w.w + '→' + w.id).join(' '); if (d || x.no.length) console.log(s.id, '|', x.t, x.a || '', '|', d, x.no.length ? '   ??? ' + x.no.join(', ') : ''); }));

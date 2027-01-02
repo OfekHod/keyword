@@ -23,7 +23,7 @@ whose|Whose?|bag
 feel|Feelings|cry
 weather|Weather|weather
 colours|Colours|l_colour
-clothes|Clothes|clothes
+clothes|Clothes & colours|clothes
 way|The way|left
 bus|Bus & train|bus
 invite|Let's meet|meet_up
@@ -59,10 +59,10 @@ rooms|Furniture|sofa
 where-exactly|Exactly where|o/behind
 town|In town|church
 drive|Driving|car
-airport|Airport|airport
+airport|Airport & hotel|airport
 holiday|Holiday|beach
 hotel|Hotel|hotel
-animals|Animals|dog
+animals|Outside|forest
 help|It is broken|broken
 rules|The rules|l_forbidden
 all|How much|full
