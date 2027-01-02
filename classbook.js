@@ -17,10 +17,10 @@
       });
       return { ids: g, from: Math.min.apply(null, u.concat(u.length ? [] : [p])), to: Math.max.apply(null, u.concat(u.length ? [] : [p])), pages: u };
     }
-    // a lesson in parts of about 30, in the order of its pages; basic(id): a word of the very first stations, in the lesson but in none of its parts
+    // a lesson in parts of about 30, in the order of its pages; basic(id): a word of the very first stations: in the last parts (the owner: the parts add up to the lesson's words)
     function lesson(i, ok, basic) {
-      const l = D.L[i], has = {}, all = [], parts = [], q = []; if (!l) return null;
-      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; all.push(k); if (!basic || !basic(idOf(k))) q.push(k); } }));
+      const l = D.L[i], has = {}, all = [], parts = [], q = [], z0 = []; if (!l) return null;
+      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; all.push(k); (basic && basic(idOf(k)) ? z0 : q).push(k); } })); q.push.apply(q, z0);
       for (let j = 0; j < q.length; j += PACK) parts.push(q.slice(j, j + PACK)); if (parts.length > 1 && parts[parts.length - 1].length < 16) { const z = parts.pop(); parts[parts.length - 1] = parts[parts.length - 1].concat(z); }   // (16: what Match the words takes)
       return { n: l[0], from: l[1], to: l[2], all: all, parts: parts };
     }
