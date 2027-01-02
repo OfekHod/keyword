@@ -3126,12 +3126,32 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
   const rest = { 'keyword.v1': 'D', 'keyword.rides.de': 'd', 'keyword.days.de': 'd', 'keyword.eh.v1': 'E', 'keyword.rides.eh': 'e', 'keyword.el.v1': 'G', 'kw.call.de': '1', kwMajor: '2' };
   const gone = {}; ['es', 'he'].forEach(function (c) { ['keyword.' + c + '.v1', 'keyword.rides.' + c, 'keyword.round.' + c, 'keyword.round.' + c + '.early', 'keyword.days.' + c, 'keyword.active.' + c, 'keyword.welcome.' + c, 'keyword.intro.' + c, 'keyword.tab.' + c, 'kw.call.' + c, 'kw.storyTap.' + c, 'kw.ordTap.' + c].forEach(function (k) { gone[k] = 'S' + c; }); });
   const after = Object.assign({}, rest, { 'keyword.tab.es': 'fresh' + V, 'keyword.tab.he': 'fresh' + V, kwFresh: V });
-  const same = function (a, b) { const f = function (o) { return Object.keys(o).sort().map(function (k) { return k + '=' + o[k]; }).join(); }; check('fresh: ' + b[0], f(a), f(b[1])); };
+  const same = function (a, b) { const f = function (o) { return Object.keys(o).filter(function (k) { return !/^kwOver/.test(k); }).sort().map(function (k) { return k + '=' + o[k]; }).join(); }; check('fresh: ' + b[0], f(a), f(b[1])); };
   same(run(Object.assign({ 'keyword.course': 'es', 'keyword.reset': '3' }, rest, gone)), ['a Spanish player: Spanish and Hebrew gone, every other course as it was, the language asked again', after]);
   same(run(Object.assign({ 'keyword.course': 'de', 'keyword.reset': '3' }, rest, gone)), ['a German player stays in German', Object.assign({ 'keyword.course': 'de', 'keyword.reset': '3' }, after)]);
   same(run(Object.assign({ 'keyword.course': 'es', kwFresh: V, 'kwOld.es': 'x', 'kwOld.he': 'x' }, gone)), ['only once: the new game is never touched, and the copies of the first day go', Object.assign({ 'keyword.course': 'es', kwFresh: V }, gone)]);
   same(run(Object.assign({ 'keyword.course': 'he', 'keyword.reset': '3', kwFresh: String(V - 1) }, rest, gone)), ['raised again: Spanish and Hebrew gone again, German as it was', after]);
   same(run({}), ['a first visit: only the mark', { kwFresh: V }]);
+})();
+const soonChecks = [];   // (the checks that take a moment: waited for at the end)
+// ---- [keep] the second copy and the backup code (keep.js); Start over erases one language only (index.html KW_OWNKEY)
+(function () {
+  const K = require('./keep.js'), h = require('fs').readFileSync('index.html', 'utf8'), W = {}; new Function('window', /window\.KW_OWNKEY = .*;/.exec(h)[0])(W);
+  const store = function (o) { const S = { getItem: function (k) { return k in o ? o[k] : null; }, setItem: function (k, v) { if (S.full && String(v).length > S.full) throw Error('full'); o[k] = String(v); }, removeItem: function (k) { delete o[k]; }, key: function (n) { return Object.keys(o)[n]; } }; Object.defineProperty(S, 'length', { get: function () { return Object.keys(o).length; } }); return S; };
+  const game = function (n, f) { const S = { words: { leicht: { from: 'known' } }, items: {} }; for (let i = 0; i < n; i++) { S.words['w' + i] = { at: 0 }; ['d2e', 'e2d'].forEach(function (d) { S.items['w' + i + '|' + d] = { step: i < f ? 5 : 2 }; }); } return JSON.stringify({ lad: S }); };
+  const keys = ['keyword.v1', 'keyword.rides.de', 'keyword.round.de.early', 'keyword.lab.de', 'kw.ordTap.de', 'kw.call.de', 'keyword.card.keyword.v1', 'keyword.he.v1', 'keyword.rides.he', 'keyword.es.v1', 'keyword.course', 'kw.swipeHand', 'kwMajor'];
+  check('keep: the keys of one language, the same rule in index.html', ['de', 'he'].map(function (c) { return keys.filter(function (k) { return W.KW_OWNKEY(c, k); }).join() + (keys.every(function (k) { return W.KW_OWNKEY(c, k) === K.mine(c, k); }) ? '' : ' differ'); }), ['keyword.v1,keyword.rides.de,keyword.round.de.early,keyword.lab.de,kw.ordTap.de,kw.call.de', 'keyword.he.v1,keyword.rides.he']);
+  check('keep: what a save holds', [K.count(game(40, 12)), K.count('{"lad":{"wor'), K.count(null)], [{ n: 40, met: 40, fr: 12 }, null, null]);
+  const o = { 'keyword.v1': game(500, 300), 'keyword.rides.de': 'r', 'keyword.tab.de': 't', 'keyword.he.v1': game(9, 0), 'keyword.course': 'de' }, big = K.take(store(o), 'de', 100);
+  check('keep: a copy of one language', [big.n, big.fr, Object.keys(big.k).join()], [500, 300, 'keyword.v1,keyword.rides.de']);
+  check('keep: it comes back where the save is gone, empty or cannot be read; not over a game, not once erased on purpose', [K.back(null, big, 0), K.back(game(0, 0), big, 0), K.back('{"lad', big, 50), K.back(game(36, 0), big, 0), K.back(null, big, 100), K.back(null, null, 0)], [true, true, true, false, false, false]);
+  check('keep: a much smaller save never takes the place of a big copy', [K.step(big, { n: 36 }), K.step(big, { n: 510 }), K.step(big, { n: 480 }), K.step(null, { n: 3 }), K.step({ n: 8 }, { n: 1 })], ['aside', 'put', 'put', 'put', 'put']);
+  const n = { 'keyword.v1': game(36, 0), 'keyword.lab.de': 'new', 'keyword.he.v1': 'H', 'kwOver.de': '1' }, S = store(n); const ok = K.write(S, 'de', big, 'm');
+  check('keep: written back: the save and its keys, a new mark, the other language untouched', [ok, K.count(n['keyword.v1']).n, n['keyword.rides.de'], n['keyword.lab.de'], n['keyword.he.v1'], n['keyword.tab.de'], n['kwOver.de']], [true, 500, 'r', undefined, 'H', 'm', undefined]);
+  const s = { 'keyword.v1': game(5, 0) }, F = store(s); F.full = 2000; check('keep: no room: what was there stays', [K.write(F, 'de', big, 'm'), K.count(s['keyword.v1']).n], [false, 5]);
+  const a = require('fs').readFileSync('app.js', 'utf8'), so = a.slice(a.indexOf('  function startOver() {'), a.indexOf('  function startOverInPlace() {'));
+  check('Start over: this language only, and never its copy by itself again', [/KW_OWNKEY\(CO\.id, k\)/.test(so), /\^\(keyword\|kw/.test(so), /kwOver\.' \+ CO\.id/.test(so)], [true, false, true]);
+  soonChecks.push(K.pack(store(o), 7).then(function (t) { const cut = function (x) { return K.unpack(x).then(function () { return 'read'; }, function () { return 'no'; }); }; return Promise.all([K.unpack('my code:\n' + t.slice(0, 30) + '\n' + t.slice(30)), cut(t.slice(0, -30)), cut('hello')]); }).then(function (r) { check('keep: the backup code: every language back, also with line breaks; a part of one or another text is refused', [r[0].c, r[0].at, Object.keys(r[0].of).join(), r[0].of.de.met, r[0].of.de.fr, r[0].of.he.met, r[1], r[2]], ['de', 7, 'de,he', 500, 300, 9, 'no', 'no']); }));
 })();
 // ---- [pictures] the other courses take the German pictures by meaning (icons.js KW_ICONS_BY_MEANING, course.js)
 (function () {
@@ -3205,5 +3225,7 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
   check('no map: neither its button nor its script', [/id="mapBtn"/.test(H), /src="map\.js/.test(H)], [false, false]);
 })();
 
-console.log(failed ? failed + ' FAILED' : 'all passed');
-process.exit(failed ? 1 : 0);
+Promise.all(soonChecks).catch(function (e) { check('a check that takes a moment: ' + e.message, 1, 0); }).then(function () {
+  console.log(failed ? failed + ' FAILED' : 'all passed');
+  process.exit(failed ? 1 : 0);
+});

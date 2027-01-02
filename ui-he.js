@@ -541,7 +541,7 @@
     'This browser has no speech recognition, so voice mode is not available here. Chrome, Edge and Safari have it.': 'לדפדפן הזה אין זיהוי דיבור, ולכן אין כאן מצב קולי. יש את זה ב־Chrome, ב־Edge וב־Safari.',
     'No German voice was found in this browser, so words are not spoken. Adding German under Windows Settings → Time & language → Speech installs one.': 'לא נמצא בדפדפן קול ב{L}, ולכן המילים לא מוקראות. אפשר להתקין קול בהגדרות של Windows ← זמן ושפה ← דיבור.',
     // menu, word list, reset
-    'Language: {l} · switch': 'שפה: {l} · החלפה', 'Start over': 'להתחיל מחדש', 'Tap again to erase all progress': 'הקישו שוב כדי למחוק את כל ההתקדמות',
+    'Language: {l} · switch': 'שפה: {l} · החלפה', 'Start over': 'להתחיל מחדש', 'Tap again to erase your {l} words': 'הקישו שוב כדי למחוק את המילים שלכם ב{l}', 'Backup': 'גיבוי', 'Your progress': 'ההתקדמות שלך', '{n} met': '{n} הכרת', 'Save a backup': 'שמירת גיבוי', 'Copy it as a code': 'העתקה כקוד', 'Copied ✓': 'הועתק ✓', 'Bring back a backup': 'שחזור מגיבוי', 'Bring it back': 'לשחזר', 'An earlier copy, kept on this phone:': 'עותק קודם ששמור בטלפון הזה:', 'Paste the code here': 'הדביקו כאן את הקוד', 'Choose the file': 'בחירת קובץ', 'There is no room for it on this phone.': 'אין לזה מקום בטלפון הזה.', 'It takes the place of what is here now.': 'הוא יחליף את מה שיש כאן עכשיו.', 'This code is not whole. Copy all of it, from KW to its end.': 'הקוד לא שלם. העתיקו את כולו, מ־KW ועד הסוף.', 'I have a backup': 'יש לי גיבוי',
     'Swipe up for a hint': 'החליקו למעלה לרמז', 'Close friends': 'חברים קרובים', 'Class words': 'מילים מהשיעור', 'In play': 'במשחק', 'Ignored': 'מדולגות',
     'No close friends yet. A word becomes one when both directions reach {p}.': 'עוד אין חברים קרובים. מילה הופכת לחבר קרוב כששני הכיוונים מגיעים ל־{p}.',
     'No one is drifting apart right now.': 'כרגע אף מילה לא מתרחקת.', 'No class words yet. Paste some above.': 'עוד אין מילים מהשיעור. הדביקו כמה למעלה.',
@@ -549,7 +549,7 @@
     'No words in play yet.': 'עוד אין מילים במשחק.', 'Ignored: not asked': 'מדולגת: לא נשאלת', 'On the way': 'בדרך',
     'to English ': 'ל{N} ', ' · to German ': ' · ל{L} ', ' · function word': ' · מילת קישור', 'not introduced yet': 'עוד לא הוצגה',
     'Ask this word again': 'לשאול שוב את המילה', 'Remove this word': 'להסיר את המילה', 'Stop prioritising this word': 'להפסיק להעדיף את המילה',
-    'Click again to erase all progress': 'לחצו שוב כדי למחוק את כל ההתקדמות', 'click again to erase all progress': 'לחצו שוב כדי למחוק את כל ההתקדמות', 'Copied': 'הועתק',
+    'Copied': 'הועתק',
     // map
     'Map of your {l}': 'המפה שלכם: {l}', '{l} map': 'מפה: {l}', 'Close the map': 'לסגור את המפה', 'Zoom in': 'הגדלה', 'Zoom out': 'הקטנה', 'Back home': 'חזרה הביתה',
     'opens with {n} verbs · {h} so far': 'נפתח עם {n} פעלים · עד עכשיו {h}', '{p} known · {g} of {n} gold': '{p} ידוע · {g} מתוך {n} בזהב', '{w} words · {g} of {n} gold': '{w} מילים · {g} מתוך {n} בזהב', '{p} known': '{p} ידוע', 'Close the card': 'לסגור את הכרטיס',
