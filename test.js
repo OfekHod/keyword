@@ -2173,6 +2173,10 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     const src = fs.readFileSync('matchlab.js', 'utf8'), T = {}; M.KINDS.forEach(function (k) { T[k.name] = T[k.hint] = 1; });
     (src.match(/sub\('[^']+'|(?:end\([^,;]+, '[^']+')|, [01], '[A-Z][^']+'\]/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('word games: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
+    (function () {   // (the owner: "even with 0 stations it's there, so you can always play it") no game gray, the button there from the tutorial on, the new words met at its end
+      const ap = fs.readFileSync('app.js', 'utf8'), rd = fs.readFileSync('rides.js', 'utf8'), lab = ap.slice(ap.indexOf('function labOf()'), ap.indexOf('function groupOpenCards'));
+      check('side trips: always there and always to be played, the words that filled one up met at its end', [/trips: side,/.test(rd), /L\.can\(NEED\[k\]\)/.test(src), /L\.round\(NEED\[k\]\)/.test(src), /fresh = L\.done\(\)/.test(src), /exploreIds\(\)/.test(lab) && /metByGame\(/.test(lab), /if \(host\.opts && host\.opts\.fill\) metByGame\(host\.opts\.fill\)/.test(ap), /\|\| MAP && A\(\)\.shopOk\(\)\) add\('market'\)/.test(rd)], [true, true, true, true, true, true, true]);
+    })();
     check('word games: they write nothing of the player', /\.save\(|lad\.words\s*\[|data\(\)\.\w+\s*=[^=]/.test(src), false);
   })();
   check('rides: side trips: every Time Traveller unlocked, the open one first and once, 3 at most',

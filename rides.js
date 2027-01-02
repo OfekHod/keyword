@@ -580,19 +580,20 @@
     // [path] (the owner) a course with stations, the first rides done: no choosing. The map shows the station and its steps, a tap rides the
     // next one (mapPick); beside it only the side trips (Speed Dating and the market always, a story, each Time Traveller unlocked, Today's
     // special). Never Small Talk Express: it is a step of every station (the owner)
-    if (!TP) REG.forEach(function (k) { if (!has(FEATURE[k]) || (SC && k !== 'swipe')) return; if (op.indexOf(k) >= 0) add(k); else add(k, offWhy(k)); });
+    if (!TP) REG.forEach(function (k) { if (!has(FEATURE[k]) || (SC && k !== 'swipe')) return; if (op.indexOf(k) >= 0 || MAP && k === 'swipe' && A().swipeOk()) add(k);   // (the owner: the side trips always there, always to be played, from the tutorial on)
+       else add(k, offWhy(k)); });
     if (SC) picked.push(SC.r);
     if (TP) { /* (its station's own ride only) */ }
     else if ((ob === 'mystery' || ob === 'tales') && op.indexOf(ob) >= 0) { add(ob); stationRide(picked[picked.length - 1]); }   // (the owner) a new game's 4th ride, and its 5th: a story
     else if (SC) {
-      if (op.indexOf('market') >= 0) add('market'); else add('market', T('Opens after a few more words'));   // (the owner) the market always, under Speed Dating
+      if (op.indexOf('market') >= 0 || MAP && A().shopOk()) add('market'); else add('market', T('Opens after a few more words'));   // (the owner) the market always, under Speed Dating
       if (!(MAP && MAIN === 'passport' && a.books) && op.indexOf('tales') >= 0 && a.storyOk() && (SC.r.kind !== 'tales' || SC.r.arg === 'talk') && a.storyTitle()) add('tales');   // (the station's next step a story: no second one)
       if (has(FEATURE.time) && !(MAP && MAIN === 'passport')) LOGIC.times(op.indexOf('time') >= 0 ? s.unlocked.time.arg : '', A().tenseParts()).forEach(function (p) { add('time', false, false, p); });
     }
     else if (talk && !ob) add(talk); else add(has(FEATURE.mystery) ? 'mystery' : 'tales', LOGIC.obLocked(s, 'mystery') ? T('Opens after Speed Dating') : T('Opens after a few more words'));
     if (spec) add(spec, false, true);
     if (seenNow) keep();
-    // (the owner: "add them as POCs") the word games without a keyboard (matchlab.js): no rides, they open over the passport and count nothing
+    // (the owner: "add them as POCs") the word games without a keyboard (matchlab.js): no rides, they open over the passport
     if (MAP && root.KW_LAB) { const ok = root.KW_LAB.ready(); root.KW_LAB.KINDS.forEach(function (x) { side.push({ key: 'lab-' + x.k, lab: x.k, kind: 'lab-' + x.k, fresh: false, name: T(x.name), hint: T(x.hint), off: ok[x.k] ? '' : T('Opens after a few more words'), isNew: false, at: -1 }); }); }
     if (MAP) { mapPick(s, SC, side); return; }
     const r2 = session > 0, nm = name(), news = picked.filter(r => LOGIC.isNew(s, r.kind)).length;
@@ -657,11 +658,11 @@
     s.stamps = s.stamps || {};   // (the stations opened in the passport: in colour from then on)
     mainScreen().show(el, {
       opened: function (i) { return !!s.stamps[ST[i].id]; }, open: function (i) { if (!s.stamps[ST[i].id]) { s.stamps[ST[i].id] = 1; keep(); } }, say: function (id) { a.sayIt(id); }, face: function (id) { return a.face(id); }, lang: { de: 'de', he: 'he', es: 'es' }[CO.id] || '',
-      V: V, P: P, AU: AU, later: function (ms, f) { later(ms, f); }, trips: tut ? [] : side, tut: tut, under: function () { return document.documentElement.classList.contains('kw-dawn') || !!document.querySelector('.kw-intro-full, .kw-level, .course-pick, #land-bg:not(.off)'); }, gift: s.giftAt ? ST.findIndex(function (x) { return x.id === s.giftAt; }) : -1, gifted: function () { (s.gifts = s.gifts || {})[s.giftAt] = 1; delete s.giftAt; keep(); }, seen: s.mapSeen || null, was: was, focus: foc, land: !!(root.KW_PATHMAP && root.KW_PATHMAP.on()), wait: root.KW_PATHMAP && root.KW_PATHMAP.on() ? 720 : 420,
+      V: V, P: P, AU: AU, later: function (ms, f) { later(ms, f); }, trips: side, tut: tut, under: function () { return document.documentElement.classList.contains('kw-dawn') || !!document.querySelector('.kw-intro-full, .kw-level, .course-pick, #land-bg:not(.off)'); }, gift: s.giftAt ? ST.findIndex(function (x) { return x.id === s.giftAt; }) : -1, gifted: function () { (s.gifts = s.gifts || {})[s.giftAt] = 1; delete s.giftAt; keep(); }, seen: s.mapSeen || null, was: was, focus: foc, land: !!(root.KW_PATHMAP && root.KW_PATHMAP.on()), wait: root.KW_PATHMAP && root.KW_PATHMAP.on() ? 720 : 420,
       pic: function (i) { const p = root.KW_STATION_PICS && root.KW_STATION_PICS.of(ST[i].id, CO.id); return p && p[0] ? '<img src="' + esc(p[0]) + '" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.remove()">' : ''; },
       info: function (i, k) { const r = ride(i, k); return { name: r.name, hint: r.hint }; },
       ride: function (i, k) { const r = ride(i, k); if (!s.unlocked[k]) s.unlocked[k] = { at: 0 }; note(i, true); openRide(el, r, -1); },
-      trip: function (j) { if (side[j].lab) { root.KW_LAB.open(side[j].lab); return; } note(V.at, false); openRide(el, picked[side[j].at], -1); },
+      trip: function (j, met) { if (side[j].lab) { root.KW_LAB.open(side[j].lab, function (n) { if (n) { if (tut) pick(); else met(); } }); return; } const k = side[j].kind; if (!s.unlocked[k]) s.unlocked[k] = { at: 0 }; note(V.at, false); openRide(el, picked[side[j].at], -1); },
       // (the owner) a stamp's game: gray until all its words are met; opened in front of the player it breathes until it is played
       game: P.game ? function (i) { const g = P.game(i), id = ST[i].id; return g && { k: g.k, name: R(g.k).name, fresh: !!(s.gmNew && s.gmNew[id]), gift: !!(s.gifts && s.gifts[id]) }; } : null,
       gameOpened: function (i) { (s.gmNew = s.gmNew || {})[ST[i].id] = 1; keep(); },

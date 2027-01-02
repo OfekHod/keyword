@@ -1,7 +1,8 @@
 // KeyWord: the word games without a keyboard, among the side trips (the owner: "add them as POCs, we develop them later"). Six: Match the words (tap or
 // drag a word to its meaning: 16 of them, then eight by ear, from the player's language among look-alikes, and put together from
 // parts), One word (harder each time, to letter by letter), Five words at once, Non-stop, One part, many words, and a Sentence from parts. They only
-// play: nothing is counted for a word (no step, no friend, no goal), only words met are asked (One part: met ones first). Opened over the passport
+// play: nothing is counted for a word (no step, no friend, no goal). Words met are asked; a player with too few gets new ones of the level in between,
+// written small under their meaning, met once the game is played to its end (the owner: "so you can always play it"). Opened over the passport
 // by rides.js (labTrips), closed by its X or by itself at the end. What they need of the game: app.js KW_APP.lab. Styles: css() below.
 (function (root) {
   const T = function (s, v) { return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
@@ -59,9 +60,10 @@
   const A = () => root.KW_APP && root.KW_APP.lab;
   // which can be played now: { k: true }
   function ready() {
-    const L = A(), out = {}; if (!L) return out; const n = L.words().length;
-    out.match = n >= 8; out.one = n >= 6; out.five = n >= 5; out.flow = n >= 10; out.hub = n >= 6 && !!L.family(); out.sent = n >= 6 && L.sents(2).length > 1; return out;
+    const L = A(), out = {}; if (!L) return out; Object.keys(NEED).forEach(k => { out[k] = L.can(NEED[k]); });
+    out.hub = out.hub && !!L.family(); out.sent = out.sent && L.sents(2).length > 1; return out;
   }
+  const NEED = { match: 8, one: 6, five: 5, flow: 10, hub: 6, sent: 6 };   // the words each needs
   // ---- sound: the game's one sound clock (sound.js), silent when the game is
   function tone(hz, len, vol, at) {
     const S = root.KW_SND, D = root.KW_APP && root.KW_APP.data(); if (!S || D && D.muted || document.hidden) return; const a = S.ctx(); if (!a || !S.live()) return;
@@ -73,13 +75,13 @@
 
   let box = null;
   function open(k, done) {
-    const L = A(); if (!L || box) return false; css(); L.round();
+    const L = A(); if (!L || box) return false; css(); L.round(NEED[k]);
     const DIR = L.rtl ? 'rtl' : 'ltr', KD = KINDS.filter(x => x.k === k)[0], from = document.activeElement;
     const me = box = document.createElement('div'); me.className = 'ml ml-' + k; me.setAttribute('role', 'dialog'); me.setAttribute('aria-label', T(KD.name)); me.tabIndex = -1;
     me.innerHTML = '<div class="ml-in"><header><button type="button" class="ml-x" aria-label="' + esc(T('Close')) + '">✕</button><div class="ml-pg"><i></i></div><b class="ml-n"></b></header><h3>' + esc(T(KD.name)) + '</h3><p class="ml-s">' + esc(T(KD.hint)) + '</p><div class="ml-w"></div><div class="ml-t" dir="' + DIR + '"></div></div>';
     document.body.appendChild(me); me.focus({ preventScroll: true });
     const $ = (s, e) => (e || me).querySelector(s), $$ = (s, e) => Array.from((e || me).querySelectorAll(s)), w = $('.ml-w'), t = $('.ml-t');
-    let over = false, st = {}; const EAR = L.ear();   // (muted, or "Can't listen": the word written where it would only be heard)
+    let over = false, st = {}, fresh = 0; const EAR = L.ear();   // (muted, or "Can't listen": the word written where it would only be heard)
     // ---- motion: one soft curve for all of it. glide(f): what f moves on the screen slides to its new place; scene(f): what is there leaves, f's comes
     const E1 = 'cubic-bezier(.22,1,.36,1)', an = (e, k, ms, o) => e && e.animate && !still() ? e.animate(k, Object.assign({ duration: ms, easing: E1, fill: 'backwards' }, o || {})) : null;
     const glide = (els, f) => { const a = els.map(e => [e, e.getBoundingClientRect()]); f(); a.forEach(x => { if (!x[0].isConnected) return; const b = x[0].getBoundingClientRect(), dx = x[1].left - b.left, dy = x[1].top - b.top; if (Math.abs(dx) + Math.abs(dy) > 1) an(x[0], [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], 460); }); };
@@ -105,20 +107,23 @@
         }
       }, wait);
     }
-    function shut() { if (over === 'shut') return; over = 'shut'; L.hush(); me.classList.add('out'); setTimeout(() => { me.remove(); if (box === me) box = null; if (from && from.isConnected && from.focus) from.focus({ preventScroll: true }); if (done) done(); }, 380); }
+    function shut() { if (over === 'shut') return; over = 'shut'; L.hush(); me.classList.add('out'); setTimeout(() => { me.remove(); if (box === me) box = null; if (from && from.isConnected && from.focus) from.focus({ preventScroll: true }); if (done) done(fresh); }, 380); }
     $('.ml-x').onclick = shut;
     ['keydown', 'keyup', 'keypress'].forEach(v => me.addEventListener(v, e => { e.stopPropagation(); if (v === 'keydown' && e.key === 'Escape') { e.preventDefault(); shut(); } }));
     // (the owner) no button at the end: the count, then back by itself
     function end(n, l) {
       later(() => scene(() => {
-        over = true; t.innerHTML = ''; me.classList.add('ml-done'); w.style.justifyContent = 'center'; me.classList.remove('ml-two');
-        w.innerHTML = '<div class="ml-fn"><div><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="70"/><circle class="r" cx="80" cy="80" r="70" pathLength="100"/></svg><b>0</b></div><p>' + esc(T(l)) + '</p></div>'; fan();
+        over = true; fresh = L.done(); t.innerHTML = ''; me.classList.add('ml-done'); w.style.justifyContent = 'center'; me.classList.remove('ml-two');
+        w.innerHTML = '<div class="ml-fn"><div><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="70"/><circle class="r" cx="80" cy="80" r="70" pathLength="100"/></svg><b>0</b></div><p>' + esc(T(l)) + '</p>' + (fresh ? '<p class="ml-fr">' + esc(fresh === 1 ? T('1 new word met') : T('{n} new words met', { n: fresh })) + '</p>' : '') + '</div>'; fan();
         an($('.r'), [{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], 1100, { delay: 120 }); const b = $('.ml-fn b'), t0 = performance.now(); if (still()) b.textContent = n; else (function f() { const k = Math.min(1, (performance.now() - t0 - 120) / 850); b.textContent = Math.round(n * (1 - Math.pow(1 - Math.max(0, k), 3))); if (k < 1 && me.isConnected) requestAnimationFrame(f); })();
         setTimeout(shut, 2500);
       }), 900);
     }
     // ---- tiles and slots
     const size = s => { const n = String(s).length; return n > 26 ? ' xs' : n > 15 ? ' sm' : ''; };
+    // what a word means; a new one: how it is written, small under it (nothing to guess before it was ever seen)
+    const ghost = (s, r) => '<small class="ml-nw"><span dir="' + DIR + '">' + esc(s) + '</span>' + (r ? ' <span dir="ltr">' + esc(r) + '</span>' : '') + '</small>';
+    const means = x => '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + (x.nw ? ghost(x.t, x.r) : '') + '</b>';
     const slots = (p, k) => '<span class="ml-sl' + (p.length > 3 ? ' lt' : '') + '" dir="' + DIR + '">' + p.map((x, i) => (x.g ? '<u></u>' : '') + '<i' + (i === k ? ' class="nx"' : '') + '></i>').join('') + '</span>';
     const tile = (s, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ml-ti'; b.textContent = s; b._p = s; b.style.animationDelay = d + 'ms'; return b; };
     const tiles = a => { t.innerHTML = ''; a.forEach((s, i) => t.appendChild(tile(s, i * 35))); };
@@ -141,8 +146,8 @@
 
     // one word on a big card: its parts tapped in order. ear: heard, not shown
     function build(x, p, extra, ear, k0, after) {
-      let k = 0; ear = ear && EAR; w.style.justifyContent = 'center';
-      w.innerHTML = '<div class="ml-ro ac big">' + (ear ? '<button type="button" class="ml-sp" aria-label="' + esc(T('Hear it again')) + '" data-say="' + esc(x.id) + '">' + SPK + '</button>' : '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>') + slots(p, 0) + '</div>';
+      let k = 0; ear = ear && EAR && !x.nw; w.style.justifyContent = 'center';
+      w.innerHTML = '<div class="ml-ro ac big">' + (ear ? '<button type="button" class="ml-sp" aria-label="' + esc(T('Hear it again')) + '" data-say="' + esc(x.id) + '">' + SPK + '</button>' : !x.seen ? means(x) : '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>') + slots(p, 0) + '</div>';
       tiles(mix(S(p).concat(extra))); if (ear) later(() => L.say(x.id), 250); st.bad = 0; st.need = () => (p[k] || {}).s;
       st.tap = b => {
         if (b._p !== p[k].s) { bad(b); return; } good(); note(k0 + k); const s = $$('.ml-sl i', w), c = k; k++; fly(b, s[c], () => { if (s[k]) s[k].classList.add('nx'); });
@@ -160,7 +165,7 @@
       },
       five: function () {   // five rows, any order: a part goes to the lit row, or finds its own
         const X = words(5); X.forEach(x => L.played(x.id)); const P = X.map(parts2), K = X.map(() => 0), N = X.length; let a = 0, d = 0; head(0, N);
-        w.innerHTML = X.map((x, i) => '<button type="button" class="ml-ro" data-r="' + i + '"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>' + slots(P[i], -1) + '</button>').join(''); const R = $$('.ml-ro', w), full = i => K[i] === P[i].length; R.forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 50 }));
+        w.innerHTML = X.map((x, i) => '<button type="button" class="ml-ro" data-r="' + i + '">' + means(x) + slots(P[i], -1) + '</button>').join(''); const R = $$('.ml-ro', w), full = i => K[i] === P[i].length; R.forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 50 }));
         const act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a && !full(j)); $$('.ml-sl i', r).forEach((s, q) => s.classList.toggle('nx', j === a && q === K[j] && !s.textContent)); }); };
         act(0); tiles(mix(P.reduce((o, p) => o.concat(S(p)), []))); st.row = i => { if (!full(i)) act(i); }; st.need = () => (P[a][K[a]] || {}).s;
         st.tap = b => {
@@ -172,7 +177,7 @@
       },
       flow: function () {   // three rows come down, the lowest is built; the parts of the next ones are already there
         const X = words(10); X.forEach(x => L.played(x.id)); const P = X.map(parts2), N = X.length; let i = 0, k = 0, nx = 3; head(0, N); w.style.justifyContent = 'flex-end';
-        const row = j => '<div class="ml-ro' + (j === i ? ' ac' : '') + '" data-j="' + j + '"><b dir="auto" class="' + size(X[j].e) + '">' + esc(X[j].e) + '</b>' + slots(P[j], j === i ? 0 : -1) + '</div>';
+        const row = j => '<div class="ml-ro' + (j === i ? ' ac' : '') + '" data-j="' + j + '">' + means(X[j]) + slots(P[j], j === i ? 0 : -1) + '</div>';
         w.innerHTML = [2, 1, 0].map(row).join(''); $$('.ml-ro', w).forEach((e, q) => an(e, [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], 560, { delay: 60 + (2 - q) * 70 })); tiles(mix([0, 1, 2].reduce((o, j) => o.concat(S(P[j])), []))); st.need = () => (P[i][k] || {}).s;
         st.tap = b => {
           if (b._p !== P[i][k].s) { bad(b); return; } good(); note(i + k); const me1 = i, r = $('[data-j="' + i + '"]', w), s = $$('.ml-sl i', r), c = k; k++; const f = k === P[i].length;
@@ -190,7 +195,7 @@
       },
       hub: function () {   // a part that stands in many words (בית: café, school; -zeit): what goes with it
         const F = L.family(), X = F.words; L.load(X.map(x => x.id)); L.played('+' + F.hub); X.forEach(x => L.played(x.id)); const N = X.length, D = []; let d = 0, a = 0; head(0, N);
-        w.innerHTML = '<div class="ml-hu" dir="' + DIR + '">' + esc(F.hub) + '</div>' + X.map((x, i) => { const h = '<i class="fx">' + esc(F.hub) + '</i>', g = F.gap ? '<u></u>' : ''; return '<button type="button" class="ml-ro" data-r="' + i + '"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b><span class="ml-sl" dir="' + DIR + '">' + (F.first ? h + g + '<i class="wd"></i>' : '<i class="wd"></i>' + g + h) + '</span></button>'; }).join('');
+        w.innerHTML = '<div class="ml-hu" dir="' + DIR + '">' + esc(F.hub) + '</div>' + X.map((x, i) => { const h = '<i class="fx">' + esc(F.hub) + '</i>', g = F.gap ? '<u></u>' : ''; return '<button type="button" class="ml-ro" data-r="' + i + '">' + means(x) + '<span class="ml-sl" dir="' + DIR + '">' + (F.first ? h + g + '<i class="wd"></i>' : '<i class="wd"></i>' + g + h) + '</span></button>'; }).join('');
         const R = $$('.ml-ro', w), act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a); $('.wd', r).classList.toggle('nx', j === a && !D[j]); }); }; act(0); Array.from(w.children).forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 55 })); tiles(mix(X.map(x => x.rest))); st.row = i => { if (!D[i]) act(i); }; st.need = () => D[a] ? '' : X[a].rest;
         st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(N, 'words with the same part'); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
       },
@@ -198,7 +203,7 @@
         const Q = L.sents(3), N = Q.length; Q.forEach(x => L.played('=' + x.t)); let i = 0;
         const next = () => scene(() => {
           const x = Q[i], F = []; x.w.forEach((q, n) => q.p.forEach(s => F.push([s, n]))); let k = 0; head(i, N); w.style.justifyContent = 'center';
-          w.innerHTML = '<div class="ml-ro ac se"><b dir="auto">' + esc(x.e) + '</b><div class="ml-sl" dir="' + DIR + '">' + x.w.map(q => '<span>' + q.p.map(() => '<i></i>').join('') + '</span>').join('') + '</div></div>';
+          w.innerHTML = '<div class="ml-ro ac se"><b dir="auto">' + esc(x.e) + '</b>' + (x.nw ? ghost(x.t) : '') + '<div class="ml-sl" dir="' + DIR + '">' + x.w.map(q => '<span>' + q.p.map(() => '<i></i>').join('') + '</span>').join('') + '</div></div>';
           const s = $$('.ml-sl i', w), m = $('b', w), mark = n => { const r = x.w[n] && x.w[n].at; m.innerHTML = r ? esc(x.e.slice(0, r[0])) + '<em>' + esc(x.e.slice(r[0], r[1])) + '</em>' + esc(x.e.slice(r[1])) : esc(x.e); };
           s[0].classList.add('nx'); mark(0); const need = F.map(f => f[0]), ex = []; mix(L.words()).some(o => { const p = units(o.t).length < 5 ? o.t : parts2(o)[0].s; if (need.indexOf(p) < 0 && ex.indexOf(p) < 0 && !/\s/.test(p)) ex.push(p); return ex.length > 1; });
           tiles(mix(need.concat(ex))); st.bad = 0; st.need = () => (F[k] || [])[0];
@@ -257,7 +262,7 @@
       }
       // and put together from its parts
       function last() {
-        const O = mix(G); let i = 0;
+        const O = mix(G); let i = 0; O.forEach(x => { x.seen = 1; });   // (matched twice by now: no help under a new one)
         const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) end(X.length, 'words, nothing typed'); else later(next, 1100); }); });
         next();
       }
@@ -281,6 +286,7 @@
       '.ml-w{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;justify-content:center}' +
       '.ml-ro{position:relative;display:flex!important;align-items:center;gap:10px;width:100%;flex:0 1 64px;min-height:44px;padding:0 16px!important;border-radius:18px;background:#ffffff0b!important;box-shadow:inset 0 0 0 1px #ffffff0d;color:#cfcbdc!important;text-align:start;transition:background .35s var(--e),box-shadow .35s var(--e),color .35s}' +
       '.ml-ro.ac{background:#322c4e!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px #8d75ef,0 10px 30px #0000003d}.ml-ro.ok{background:#f3c65a1c!important;color:var(--go)!important;box-shadow:inset 0 0 0 1.5px #f3c65a8c,0 0 34px #f3c65a1f}' +
+      '.ml-nw{display:block;margin-top:3px;font-size:14px;line-height:1.2;font-weight:500;color:#a79fc9}.big .ml-nw{font-size:19px;margin-top:10px}.se .ml-nw{font-size:16px;margin:-14px 0 20px}.ml-fn .ml-fr{font-size:16px;color:var(--go);margin-top:6px}'+
       '.ml-ro b{flex:1;font-size:18px;line-height:1.15;font-weight:600;overflow-wrap:anywhere}.ml-ro b.sm{font-size:16px}.ml-ro b.xs{font-size:14px}' +
       '.ml-sl{display:flex;gap:4px;font-size:22px;line-height:1;font-weight:650;flex:none}.ml-sl i{font-style:normal;display:grid;place-items:center;min-width:46px;height:42px;padding:0 5px;border-radius:11px;background:#ffffff12;white-space:nowrap;transition:background .3s,box-shadow .3s}' +
       '.ac .ml-sl i.nx{background:#a48cff33;box-shadow:inset 0 0 0 1.5px var(--vi)}.ml-sl i.in{background:none!important;box-shadow:none!important;min-width:0!important;padding:0!important}.ml-sl i.in+i.in{margin-inline-start:-4px}.ml-sl u{width:6px}.ml-sl i.fx{background:none!important;min-width:0;padding:0}.ml-sl i.wd{min-width:78px}.ml-hub .ml-sl{gap:0}' +

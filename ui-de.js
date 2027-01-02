@@ -369,6 +369,7 @@
     // the cards
     'el or la?': 'el oder la?', 'ο, η or το?': 'ο, η oder το?', 'der, die or das?': 'der, die oder das?',
     'Tap its article': 'Tippe den Artikel an', 'Tap its article, or press 1 or 2': 'Tippe den Artikel an oder drück 1 oder 2', 'Tap its article, or press 1, 2 or 3': 'Tippe den Artikel an oder drück 1, 2 oder 3',
+    '1 new word met': '1 neues Wort kennengelernt', '{n} new words met': '{n} neue Wörter kennengelernt',
     '{n} new words added.': '{n} neue Wörter dazu.', 'No words to practice': 'Keine Wörter zum Üben',
     'New function word': 'Neues kleines Wort', 'New word · ': 'Neues Wort · ', 'Intro word · ': 'Kennenlernen · ', 'General': 'Allgemein', '✓ New friend': '✓ Neuer Freund',
     'Type your guess': 'Rate mal', 'Now type it in GERMAN · or Enter to skip': 'Jetzt auf {LU} tippen · oder Enter zum Überspringen',

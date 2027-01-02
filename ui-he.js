@@ -365,6 +365,7 @@
     // the cards
     'el or la?': 'el או la?', 'ο, η or το?': 'ο, η או το?', 'der, die or das?': 'der, die או das?',
     'Tap its article': 'בחרו את התווית', 'Tap its article, or press 1 or 2': 'בחרו את התווית, או לחצו 1 או 2', 'Tap its article, or press 1, 2 or 3': 'בחרו את התווית, או לחצו 1, 2 או 3',
+    '1 new word met': 'הכרתם מילה חדשה אחת', '{n} new words met': 'הכרתם {n} מילים חדשות',
     '{n} new words added.': 'נוספו {n} מילים חדשות.', 'No words to practice': 'אין מילים לתרגול',
     'New function word': 'מילת קישור חדשה', 'New word · ': 'מילה חדשה · ', 'Intro word · ': 'היכרות · ', 'General': 'כללי', '✓ New friend': '✓ חבר חדש',
     'Type your guess': 'הקלידו ניחוש', 'Now type it in GERMAN · or Enter to skip': 'עכשיו הקלידו ב{L} · או Enter לדלג',

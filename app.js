@@ -2017,6 +2017,20 @@
     for (let k = lvs.indexOf(lv); k < lvs.length && out.length < EXPLORE_N; k++) PATHD.st.forEach(function (s, i) { if (s.lvl === lvs[k]) out = out.concat(s.ids.filter(function (id) { return PATHD.of[id] === i && pathNewOk(id) && !byId[id].fn && Array.from(E.display(byId[id])).length <= 22; })); });
     return out;
   }
+  // (the owner: "if not enough met words, pull random words from the level; they count as met after the game, so you can always play it") a side
+  // trip's filler words: these became met by playing it to its end. Shown under "Just met" like Explore's. Returns how many were new
+  function metByGame(ids) {
+    const q = ids.filter(function (id, i) { return ids.indexOf(id) === i && byId[id] && pathNewOk(id) && L.explore(data.lad, [{ id: id }]).length; }); if (!q.length) return 0;
+    const day = new Date().toDateString(), j = data.just, old = j && j.day === day && Array.isArray(j.ids) ? j.ids : [];
+    data.just = { day: day, ids: q.map(function (id) { return [id, 0]; }).concat(old).slice(0, 30) }; courseC = null; save(); renderStats(); return q.length;
+  }
+  // Station Market's stall when the player's own words are too few for it: those, then things of the level never met
+  function shopFill(n) {
+    if (!pathOn()) return null;
+    const own = (shopStock(n, true) || {}).words || [], only = {}, ids = exploreIds(), things = ids.filter(function (id) { return isThing(byId[id]); }); (things.length >= n * 2 ? things : ids).forEach(function (id) { only[id] = true; });
+    const ws = own.concat(gameWords(n * 2, { pic: true, only: only }).filter(function (x) { return !own.some(function (y) { return y.id === x.id || y.pic === x.pic || y.en === x.en; }); })).slice(0, n);
+    return ws.length >= n ? { topic: null, words: ws } : null;
+  }
   function tabTenses() { return has('tenses') || FL === 'es'; }   // (Spanish: its verb table is ready, its tense cards come only from the Verbs tab)
   function pathVerbs() {   // { 'essen#1': times ridden }; a game from before it: every part its forms were opened of
     const p = pathS(); if (p.verbs) return p.verbs;
@@ -9531,23 +9545,31 @@ body.phone .card.is-pier .big-go{display:none}
     bookTitle: function (id) { const x = storyList().find(function (y) { return y.id === id; }); return x ? x.t[0] : ''; },
     storyOk: function () { return !voiceOn() && storyCan(); }, storyTitle: function () { return storyNext && storyNext.t ? storyNext.t[0] : ''; },
     story: function (id) { if (/^t-/.test(id || '')) return talkGo(id.slice(2)); const own = id && storyOk() && !data.group && storyList().find(function (x) { return x.id === id; }); return own ? storyGo(own) : storyCan() && storyGo(storyNext); },   // id: a station's own story (rides.js, its last step)
-    shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && pierCan(); },
-    shop: function (st) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); return openGame('shop', st ? { bonus: true, stock: { topic: null, words: stationItems(st, 8, true) } } : { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
+    shopOk: function () { return !voiceOn() && !!(window.KW_GAMES && window.KW_GAMES.shop) && (pierCan() || !data.group && !preview && !!shopFill(8)); },
+    shop: function (st) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; ladCard = { type: 'shop', why: 'ride' }; ladAnswer('played'); save(); if (st) return openGame('shop', { bonus: true, stock: { topic: null, words: stationItems(st, 8, true) } }); const fill = pierCan() ? null : shopFill(8); return openGame('shop', fill ? { bonus: true, stock: fill, fill: fill.words.map(function (x) { return x.id; }) } : { bonus: true }); },   // [rides] no Market Pier card first: the ticket said it
     susOk: function () { return has('suspect') && !voiceOn() && susCan(); },
     suspect: function (n, st) { susNext = null; const cs = suspectRideCase(n || 0, st ? stationWords(st) : null); return !!cs && suspectGo(cs, false, n || 0); },   // [rides] n: the ride's case before this one (its 2nd, 3rd: the short cover)
     swipeOk: lagoonOk, swipe: function (st) { ['artPick', 'groupCard', 'verbSort', 'picCard'].forEach(function (k) { $(k).hidden = true; }); slideCard(); setCard(''); $('feedback').hidden = true; swipeStraight(st); return true; },   // (the owner) straight into the swipes
     partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.kw-party'); },
     lab: labOf()
   };
-  // (the owner) the word games without a keyboard among the side trips (matchlab.js): what they ask of the game. They write nothing: no step, no friend
+  // (the owner) the word games without a keyboard among the side trips (matchlab.js): what they ask of the game. They write nothing of a word
+  // (no step, no friend), but the level's words that filled a game up for a player with too few met (plan) are met once it is played to its end (done)
   function labOf() {
     const HUBS = { he: ['יום +', 'בית +', 'בן +', 'כל +', 'שם +', '+ עשרה', '+ עשר', '+ טוב'], de: ['-zimmer', '-zeit', '-nummer', '-zehn', '-steigen', '-machen', '-kommen', '-sehen', 'Haus-', 'unter-', 'über-', 'sich +', '+ sein', 'wie +'],
       es: ['tener +', 'por +', '+ de', 'de +', 'en +', '-mente', '-ería', '-ista'], en: ['-teen', 'take +', 'get +', 'how +', 'be +', '+ machine', '+ up', '+ off', 'grand-'], eh: ['get +', 'be +', 'good +', 'two +', '-room', '-teen', '-ness', '+ up'] };
     const NOT = { mushroom: 1, business: 1 };   // (no room, no -ness in them)
     const txt = function (w) { return lettersText(w); }, low = function (x) { return String(x).toLowerCase(); }, shuf = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
-    const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), cut: c } : null; };
+    const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null; };
     const apart = function (a) { const k = {}; return a.filter(function (x) { if (!x || k['e' + low(x.e)] || k['t' + low(x.t)]) return false; k['e' + low(x.e)] = k['t' + low(x.t)] = 1; return true; }); };
-    const words = function () { return apart(shuf(mixIds()).map(one)); };   // the words met, no two of one meaning or one spelling
+    // the words met, no two of one meaning or one spelling; under 16 of them: new ones of the level too, as many as the game needs at most (plan)
+    const POOL = 16; let fill = [], got = [], sentNew = {};
+    const words = function () { return apart(shuf(mixIds()).map(one).concat(fill.map(one))); };
+    const plan = function (need) {
+      fill = []; got = []; sentNew = {}; const n = words().length; if (n >= POOL) return; const k = Math.min(POOL - n, Math.max(need, need - n)), q = shuf(exploreIds());
+      const have = words(); while (fill.length < k && q.length) { const id = q.pop(), x = one(id); if (x && apart(have.concat([x])).length > have.length) { have.push(x); fill.push(id); } }
+    };
+    const inLevel = function (id) { const lv = function (i) { return PATHD.st.findIndex(function (s) { return s.lvl === PATHD.st[i].lvl; }); }; return PATHD && PATHD.of[id] !== undefined && pathNewOk(id) && lv(PATHD.of[id]) <= lv(pathS().at); };
     // (the owner: "I don't always hear it immediately") the words of a round are fetched and decoded as it opens and rung from memory by the one
     // sound engine, from where the voice begins (a recording has about .1 s of silence before it); not there yet, or the engine asleep: as everywhere
     const BUF = {}; let src = null; const quiet = function () { sureRun++; sayOwed = null; if (src) { try { src.stop(); } catch (e) { /* over */ } src = null; } hush(); };
@@ -9567,31 +9589,40 @@ body.phone .card.is-pier .big-go{display:none}
     // what was played in these games, and in which round of them (all six share it): { n: the round, w: { id | '+part' | '=sentence': round } }, on this
     // device only; it decides what comes next here and nothing else
     const PK = 'keyword.lab.' + CO.id; let past = null; const was = function () { if (!past) { try { past = JSON.parse(localStorage.getItem(PK)); } catch (e) { /* none */ } if (!past || !past.w) past = { n: 0, w: {} }; } return past; };
-    const age = function (k) { return was().w[k] || 0; }, played = function (k) { const p = was(); if (p.w[k] === p.n) return; p.w[k] = p.n; try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) { /* full: by chance then */ } };
+    const age = function (k) { return was().w[k] || (fill.indexOf(k) >= 0 ? Math.max(0, was().n - 3) + .5 : 0); },   // (a new word: after the ones met and never played here, before those of the last rounds)
+      played = function (k) { const p = was(); got.push.apply(got, sentNew[k] || [k]); if (p.w[k] === p.n) return; p.w[k] = p.n; try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) { /* full: by chance then */ } };
     return {
-      age: age, played: played, round: function () { was().n++; },
+      age: age, played: played, round: function (need) { was().n++; plan(need || 0); },
+      can: function (n) { return mixIds().length >= n + 4 || words().length >= n || pathOn() && exploreIds().length >= n + 8; },   // enough words for a game of n, the level's among them
+      done: function () { const k = pathOn() ? metByGame(got.filter(function (id) { return byId[id] && (fill.indexOf(id) >= 0 || inLevel(id)); })) : 0; fill = []; got = []; return k; },   // played to its end: how many words were new
       get rtl() { return FL === 'he'; }, load: load, fast: function () { return Object.keys(BUF).filter(function (k) { return BUF[k].b; }).length; },
       ear: function () { return !data.muted && !(window.KW_NOEAR && window.KW_NOEAR()); },
       words: words, hush: quiet, say: function (id) { if (!byId[id] || data.muted) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
       // n other words met that look like this one
       alike: function (id, n) { const me = one(id), t = low(me.t); return words().filter(function (x) { return x.id !== id && low(x.e) !== low(me.e) && low(x.d) !== low(me.d); }).map(function (x) { const u = low(x.t); return [LZ.edits(t, u) / Math.max(t.length, u.length) - (t[0] === u[0] ? .15 : 0), x.d]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; }); },
-      // a part that stands in three or four words of the course, at least one of them met: the ones met first
+      // a part that stands in three or four words of the course: the ones met first, then new ones of the player's level, then others (none met yet: the level's only)
       family: function () {
         const met = {}; mixIds().forEach(function (id) { met[id] = 1; });
         const all = WORDS.map(function (w) { return [w, low(txt(w))]; }), F = (HUBS[CO.id] || []).map(function (h) {
           const first = /[+-]$/.test(h), gap = h.indexOf('+') >= 0, hub = h.replace(/[+ -]/g, ''), k = low(hub), q = first ? k + (gap ? ' ' : '') : (gap ? ' ' : '') + k;
           const a = apart(all.filter(function (x) { const t = x[1]; return t.length > q.length + 1 && !NOT[t] && (gap || t.indexOf(' ') < 0) && (first ? t.slice(0, q.length) === q : t.slice(-q.length) === q); }).map(function (x) { const o = one(x[0].id); if (o) o.rest = first ? o.t.slice(q.length) : o.t.slice(0, -q.length); return o; }));
-          const m = shuf(a.filter(function (x) { return met[x.id]; })).sort(function (x, y) { return age(x.id) - age(y.id); }); return { hub: hub, first: first, gap: gap, m: m.length, words: m.concat(shuf(a.filter(function (x) { return !met[x.id]; }))).slice(0, 4) };
-        }).filter(function (x) { return x.m > 0 && x.words.length > 2; });
-        const top = F.filter(function (x) { return x.m > 2; }); return F.length ? shuf(top.length ? top : F.sort(function (a, b) { return b.m - a.m; }).slice(0, 3)).sort(function (a, b) { return age('+' + a.hub) - age('+' + b.hub); })[0] : null;
+          const m = shuf(a.filter(function (x) { return met[x.id]; })).sort(function (x, y) { return age(x.id) - age(y.id); }), r = shuf(a.filter(function (x) { return !met[x.id]; })), lv = r.filter(function (x) { return inLevel(x.id); }); return { hub: hub, first: first, gap: gap, m: m.length, k: m.length + lv.length, words: m.concat(lv, r.filter(function (x) { return lv.indexOf(x) < 0; })).slice(0, 4) };
+        }).filter(function (x) { return (x.m > 0 || x.k > 2) && x.words.length > 2; });
+        const top = F.filter(function (x) { return x.m > 2 || !F.some(function (y) { return y.m; }); }); return F.length ? shuf(top.length ? top : F.sort(function (a, b) { return b.m - a.m; }).slice(0, 3)).sort(function (a, b) { return age('+' + a.hub) - age('+' + b.hub); })[0] : null;
       },
-      // n short sentences, every word of them met: { t, e, w: [{ p: its parts, at: where its meaning stands in the sentence's }] }
+      // n short sentences, every word of them met (too few such: then those with the fewest new words, all of the level; nw): { t, e, w: [{ p: its parts, at: where its meaning stands in the sentence's }] }
       sents: function (n) {
         const met = {}; mixIds().forEach(function (id) { met[id] = 1; });
         const bare = function (x) { return x.replace(/^["'„“”¿¡(…–-]+|[.,!?;:)"“”…–-]+$/g, ''); }, toks = function (t) { return String(t).split(/\s+/).map(bare).filter(Boolean); }, seen = {};
-        return shuf(SENTENCES.concat(LINESC ? LINESC.S : [])).filter(function (x) { if (seen[x[0]] || !x[2] || !x[2].length || !x[2].every(function (id) { return met[id]; })) return false; seen[x[0]] = 1; const k = toks(x[0]).length; return k > 2 && k < 7; }).sort(function (a, b) { return age('=' + a[0]) - age('=' + b[0]); }).slice(0, n).sort(function (a, b) { return a[0].length - b[0].length; }).map(function (x) {
+        const ALL = shuf(SENTENCES.concat(LINESC ? LINESC.S : [])).filter(function (x) { if (seen[x[0]] || !x[2] || !x[2].length) return false; seen[x[0]] = 1; const k = toks(x[0]).length; return k > 2 && k < 7; });
+        let Q = ALL.filter(function (x) { return x[2].every(function (id) { return met[id]; }); });
+        if (Q.length < Math.max(n, 3) && pathOn()) {
+          const nw = function (x) { return x[2].filter(function (id, i) { return !met[id] && !data.lad.words[id] && !data.ignored[id] && x[2].indexOf(id) === i; }); };
+          Q = Q.concat(ALL.filter(function (x) { return Q.indexOf(x) < 0; }).map(function (x) { return [x, nw(x)]; }).filter(function (o) { return o[1].every(inLevel); }).sort(function (a, b) { return a[1].length - b[1].length; }).slice(0, 12).map(function (o) { sentNew['=' + o[0][0]] = o[1]; return o[0]; }));
+        }
+        return Q.sort(function (a, b) { return age('=' + a[0]) - age('=' + b[0]); }).slice(0, n).sort(function (a, b) { return a[0].length - b[0].length; }).map(function (x) {
           const used = [], e = x[1];
-          return { t: x[0], e: e, w: toks(x[0]).map(function (q) {
+          return { t: x[0], e: e, nw: (sentNew['=' + x[0]] || []).length, w: toks(x[0]).map(function (q) {
             const c = Array.from(q).length > 4 ? LZ.twoParts(q, FL) : null, m = meanOf(q, x[2]); let at = null;
             String(m && m.en || '').split(/[,\/]/).some(function (v) { v = v.trim().replace(/^(to|a|an|the) /i, ''); if (v.length < 2 && !/^[ia]$/i.test(v)) return false; const r = new RegExp('(^|[^\\p{L}])(' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|ed|ing)?)(?![\\p{L}])', 'iu').exec(e); if (!r) return false; const i = r.index + r[1].length; if (used.indexOf(i) >= 0) return false; used.push(i); at = [i, i + r[2].length]; return true; });
             return { p: c ? [c.a, c.b] : [q], at: at };
@@ -12887,6 +12918,7 @@ body.phone .card.is-pier .big-go{display:none}
         g.plays = (g.plays || 0) + 1;
         g.best = Math.max(was, stars);
         data.games[key] = g;
+        if (host.opts && host.opts.fill) metByGame(host.opts.fill);   // (a side trip's words of the level: met now)
         let lazy = null;
         if (round) {   // what the round did: the words that passed their word check (with their pictures) and how many went up
           data.lazy.rounds++;   // the words it brought in (with their pictures), and how many rose
