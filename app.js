@@ -2480,7 +2480,14 @@
   }
   // A newer version found when the game is come back to (index.html): the page reopens at the next card, not mid-screen
   let newVersion = '';
-  window.KW_NEW_VERSION = function (url) { if (performance.now() < 8000) return false; newVersion = url; return true; };   // (a page just opened: at once)
+  window.KW_NEW_VERSION = function (url) { if (performance.now() < 8000) return false; newVersion = url; menuNew(); return true; };   // (a page just opened: at once)
+  // ... and on the stations' screen, which has no next card (the owner: "I don't see the tab yet"): there at once, when nothing lies over it and no finger was on it just now
+  let menuT = 0, menuTap = 0; document.addEventListener('pointerdown', function () { menuTap = Date.now(); }, true);
+  function menuNew() {
+    clearTimeout(menuT); if (!newVersion) return; const at = document.elementFromPoint(innerWidth / 2, innerHeight / 2), box = at && at.closest('.pp');
+    if (box && !document.hidden && !document.querySelector('.ml, .kwg, .kr-arrive, .kr-pop, .kw-intro-full, .kw-level') && Date.now() - menuTap > 3000 && !anyDialogOpen() && !(window.KW_PASSPORT && window.KW_PASSPORT.busy())) { saveNow(); location.replace(newVersion); return; }
+    menuT = setTimeout(menuNew, 1500);
+  }
   function next() {
     if (picHeld(next)) return;   // the word's picture under the keys: its full 2 s first
     const was = current;   // the card being left

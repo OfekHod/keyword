@@ -282,7 +282,7 @@
     if (moved && !o.opened(at) && P.prog(at).fr < GRAY) (over[at] || (over[at] = {})).gray = 1;
     [w0, at].forEach(i => { if (i >= 0 && over[i]) redo(i); });
     see(moved ? i0 : back || w0 >= 0 && o.was.g ? w0 : at); if (i0 < 0 && w0 < 0) $$('.pp-rw').forEach((e, n) => { const d = e.offsetTop - pg.scrollTop; if (d > -200 && d < pg.clientHeight) { e.classList.add('come'); e.style.setProperty('--w', Math.round(Math.max(0, d) / 95)); } });
-    live = { host: host, disc: id => { const i = ST.findIndex(s => s.id === id); return i >= 0 ? disc(i) : null; } };
+    live = { host: host, busy: () => busy, disc: id => { const i = ST.findIndex(s => s.id === id); return i >= 0 ? disc(i) : null; } };
     const wv = o.was && o.was.v && VB ? VB.findIndex(v => v.id === o.was.v) : -1;
     (async () => {
       if (wv >= 0) { await vback(wv, o.was); return; }
@@ -305,7 +305,7 @@
   // A word's circle with both languages under it: the words' page, an open station, the day's goal (rides.js goalScene). pic: its picture's HTML
   function css() { if (!document.getElementById('ppCss')) { const s = document.createElement('style'); s.id = 'ppCss'; s.textContent = CSS; document.head.appendChild(s); } }
   function wordBtn(w, lang, c, pic) { css(); return '<button type="button" class="pp-wd ' + w.s + (c || '') + '" data-id="' + esc(w.id) + '"><i>' + (pic || '') + '</i><b lang="' + esc(lang || '') + '" dir="auto">' + esc(w.t) + '</b><span dir="auto">' + esc(w.en) + '</span>' + (w.f ? '<small dir="auto">' + esc(w.f) + '</small>' : '') + '</button>'; }
-  root.KW_PASSPORT = { wordBtn: wordBtn, show: show, GRAY: GRAY, disc: function (id) { return live && live.host.isConnected ? live.disc(id) : null; } };
+  root.KW_PASSPORT = { wordBtn: wordBtn, show: show, GRAY: GRAY, busy: function () { return !!(live && live.host.isConnected && live.busy()); }, disc: function (id) { return live && live.host.isConnected ? live.disc(id) : null; } };
   const CSS = `
 .pp{--tx:#1c1840;--dm:#565080;--gy:#77738f;--fr:#e79a00;--mt:#7a55ee;--tr:#1c184022;--pn:#ffffffd6;--nx:#5b34d6;position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;color:var(--tx);background:linear-gradient(165deg,#dcebff,#ebe2ff 38%,#ffe1ee 70%,#dcf7ee);font:500 16px/1.3 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
 .pp *{box-sizing:border-box}.pp button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.pp button:focus-visible{outline:3px solid var(--nx);outline-offset:3px}.pp q{quotes:none}.pp i{font-style:normal}
