@@ -1,7 +1,7 @@
 // KeyWord: the main screen, the passport (the owner's pick: Paper), three pages side by side (a tap on the bar below, or a swipe).
 // Stations (the owner's pick: "calm rows is perfect, but the grayed ones really pale gray"): every station of the path a row: its picture in a ring (gold
 // friends, violet the words met) and its name, nothing more; the one the train is at on a white card with its count and a play button; its own
-// game at the end of a row once all its words are met. Pale gray until its Match and Build are done, a full gold ring once its Write is too (path.js
+// game at the end of a row once all its words are met. Pale gray until all its words are met; its ring fills purple with the met, gold over it with the friends (path.js
 // steps); any of them can be opened at any time.
 // A tap: the picture slides to the top, the page falls back, the station's steps come in under it, the next one filled; closed, it slides back.
 // Verbs: every verb a round picture with a ring in three parts, past, now and future, each lit by its Time Traveller ride.
@@ -42,7 +42,7 @@
     // ---- a station's numbers and steps (over: as they were before the ride, until the change is played)
     const over = {}, num = i => { const p = P.prog(i), z = over[i] && over[i].num; return { f: z ? z[0] : p.fr, m: z ? z[0] + z[1] : p.met, t: Math.max(1, p.tot) }; };   // (the owner) met: the friends among them too
     const steps = i => { const l = P.steps(i), z = over[i]; return l.map(x => ({ k: x.k, done: z && z.steps ? z.steps.indexOf(x.k) >= 0 : x.done })); };   // (over.steps: the ones done before)
-    const colour = i => (i === at || P.passed(i)) && !(over[i] && over[i].gray), gold = i => { const l = steps(i); return l.length > 0 && l.every(x => x.done); };   // (the owner) in colour once Match and Build are done; gold: Write too
+    const all = (i, k) => { const c = num(i); return c.t > 0 && c[k] >= c.t; }, colour = i => (i === at || P.passed(i) || all(i, 'm')) && !(over[i] && over[i].gray), gold = i => all(i, 'f');   // (the owner: "a filling purple circle with gold in it as number of friends") in colour once all its words are met; the whole ring gold only when all are friends
     const game = i => (o.game ? o.game(i) : null), full = i => { const c = num(i), g = c.m < c.t && game(i); return c.m >= c.t || !!(g && g.gift); };
     const lineOf = l => ST.map((s, i) => i).filter(i => ST[i].line === l), does = k => T({ match: 'Match', mystery: 'Build', friends: 'Write' }[k]);
     // where the train stands: at the stamp it was last seen at, until it has driven on
@@ -300,7 +300,7 @@
         await grow(w0, e); if (o.was.g && !over[w0]) await shine(e);
         if (over[w0] && over[w0].steps) {
           const old = over[w0].steps, l = P.steps(w0); await wait(200); delete over[w0]; $('.pp-fd', e).innerHTML = menu(w0); l.forEach((y, j) => { if (!y.done || old.indexOf(y.k) >= 0) return; const x = $$('.pp-pa i', e)[j]; hit(x); sparks(x, 14); }); chime(.045);
-          if (gold(w0) && !$('.pp-br', e).classList.contains('gold')) { await wait(420); $('.pp-br', e).classList.add('gold'); hit($('.fly', e)); sparks($('.fly', e), 26); chime(.05, 1.12); }   // (the owner) Write done: the whole ring gold
+          if (gold(w0) && !$('.pp-br', e).classList.contains('gold')) { await wait(420); $('.pp-br', e).classList.add('gold'); hit($('.fly', e)); sparks($('.fly', e), 26); chime(.05, 1.12); }   // (every word a friend: the whole ring gold)
           if (o.tut) await wait(450);
         }
         delete over[w0]; busy = false; guide(w0); return;

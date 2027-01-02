@@ -2385,7 +2385,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
       check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(16, 0, { match: 1 }), say(16, 0, { match: 1, talk: 1, tale: 1 }), PA.passed(P, big, on(16), on(0), function () { return { lite: true, match: 1, talk: 1, tale: 1 }; })],
         ['0/1 0/2 0/1', '0/1 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 2/2+ 0/1', true]);
-      check('path: every other station: two rounds of Match, one if every word is met by then', [say(16, 0, { lite: false, match: 1 }), say(99, 0, { lite: false, match: 1 }), say(99, 0, { lite: false })], ['1/2 0/2 0/1', '1/1+ 0/2 0/1', '0/2 0/2 0/1']);
+      check('path: every other station: two rounds of Match, one if every word is met by then, none if they are met already', [say(16, 0, { lite: false, match: 1 }), say(99, 0, { lite: false, match: 1 }), say(99, 0, { lite: false })], ['1/2 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 0/2 0/1']);
       check('path: a station finished before stays finished, its gold is for writing', PA.steps(P, big, on(3), on(0), function () { return { ok: true }; }).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '), 'match+ mystery+ friends-');
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);

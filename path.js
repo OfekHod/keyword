@@ -44,10 +44,10 @@
     const add = function (k, a, b, x) { out.push(Object.assign({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }, x)); };
     if (!p.tot) return out;
     const n = m.match || 0;
-    add('match', n, m.lite || (n && p.met >= p.tot) ? 1 : ROUNDS);   // (every word met after one: no second round of it)
+    const all = p.met >= p.tot; add('match', all ? 1 : n, m.lite || all ? 1 : ROUNDS);   // (the owner: a station is finished when all its words are met) met after one round, or elsewhere: no more of it
     const parts = [].concat(m.noTalk ? [] : [['mystery', m.talk | 0]], m.noTale ? [] : [['tales', m.tale | 0]]);   // (talk, tale: how often ridden; the talk comes right after the sentences, each time)
     if (parts.length) add('mystery', parts.filter(function (x) { return x[1]; }).length, parts.length, { ride: parts.length > 1 && parts[0][1] > parts[1][1] ? 'tales' : parts[0][0] });
-    out.push({ k: 'friends', a: m.bond ? 1 : 0, b: 1, done: !!m.bond, opt: true });   // (never by having passed: its gold is for writing)
+    out.push({ k: 'friends', a: m.bond ? 1 : 0, b: 1, done: !!m.bond, opt: true });   // (never by having passed)
     return out;
   }
   function passed(P, i, met, fr, more) { const s = steps(P, i, met, fr, more); return s.length > 0 && s.every(function (x) { return x.done || x.opt; }); }
