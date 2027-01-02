@@ -68,7 +68,7 @@
     const t = a.currentTime + (at || 0), o = a.createOscillator(), g = a.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + len + .05);
   }
-  const NOTE = [0, 2, 4, 7, 9, 12, 14, 16], note = k => tone(523.25 * Math.pow(2, NOTE[k % 8] / 12), .3, .07), nope = () => tone(185, .2, .06), fan = () => [523, 659, 784, 1047].forEach((h, i) => tone(h, .6, .06, i * .09));
+  const NOTE = [0, 2, 4, 7, 9, 12, 14, 16], note = k => tone(523.25 * Math.pow(2, NOTE[k % 8] / 12), .3, .07), chime = k => { const f = 523.25 * Math.pow(2, NOTE[k < 8 ? k : 4 + k % 4] / 12); tone(f, .5, .055); tone(f * 1.5, .6, .028, .1); }, land = k => tone(1046.5 * Math.pow(2, NOTE[k < 8 ? k : 4 + k % 4] / 12), .3, .016), nope = () => tone(185, .2, .06), fan = () => [523, 659, 784, 1047].forEach((h, i) => tone(h, .6, .06, i * .09));
   const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg>';
 
   let box = null;
@@ -90,6 +90,21 @@
     };
     const later = (f, d) => setTimeout(() => { if (!over) f(); }, d);
     const head = (a, n) => { $('.ml-pg i').style.width = a / n * 100 + '%'; $('.ml-n').textContent = n - a || ''; }, sub = s => { const e = $('.ml-s'), x = T(s); if (e.textContent === x) return; e.textContent = x; an(e, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 380); };
+    // (the owner: golden matches "more rewarding and smooth but still elegant") a word got right: a small light leaves it and flies to the bar, which grows
+    // as it lands. els: what was right; a of n: where the bar goes; wait: ms before it leaves; k: how many in a row (only the sound climbs with it)
+    function gain(els, a, n, wait, k) {
+      const done = () => { head(a, n); const g = $('.ml-pg'); an(g, [{ transform: 'none' }, { transform: 'scaleY(1.7)', offset: .3 }, { transform: 'none' }], 620); an($('i', g), [{ filter: 'brightness(1)' }, { filter: 'brightness(1.45)', offset: .25 }, { filter: 'brightness(1)' }], 700); if (k != null) land(k); };
+      if (still()) { head(a, n); return; }
+      later(() => {
+        const q = me.getBoundingClientRect(), r = els.map(e => e.getBoundingClientRect()), b = $('.ml-pg').getBoundingClientRect(), x = r.reduce((o, e) => o + e.left + e.width / 2, 0) / r.length, y = r.reduce((o, e) => o + e.top + e.height / 2, 0) / r.length, f = a / n * b.width;
+        const X = (getComputedStyle(me).direction === 'rtl' ? b.right - f : b.left + f) - x, Y = b.top + b.height / 2 - y;
+        for (let i = 0; i < 5; i++) {   // one light and its tail: across evenly, up faster and faster, so it flies a curve
+          const o = document.createElement('i'), c = document.createElement('i'), z = 13 - i * 2; o.className = 'ml-li'; o.setAttribute('aria-hidden', 'true'); Object.assign(o.style, { left: x - q.left + 'px', top: y - q.top + 'px', opacity: 1 - i * .18 }); c.style.cssText = 'width:' + z + 'px;height:' + z + 'px;margin:' + -z / 2 + 'px'; o.appendChild(c); me.appendChild(o);
+          const T0 = { duration: 520, delay: i * 26, fill: 'both' }; o.animate([{ transform: 'none' }, { transform: 'translateX(' + X + 'px)' }], Object.assign({ easing: 'cubic-bezier(.3,.1,.5,1)' }, T0));
+          c.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'translateY(' + Y * .06 + 'px) scale(1.15)', opacity: 1, offset: .22 }, { transform: 'translateY(' + Y + 'px) scale(.7)', opacity: 1 }], Object.assign({ easing: 'cubic-bezier(.55,.05,.6,.95)' }, T0)).onfinish = () => { o.remove(); if (!i && me.isConnected) done(); };
+        }
+      }, wait);
+    }
     function shut() { if (over === 'shut') return; over = 'shut'; L.hush(); me.classList.add('out'); setTimeout(() => { me.remove(); if (box === me) box = null; if (from && from.isConnected && from.focus) from.focus({ preventScroll: true }); if (done) done(); }, 380); }
     $('.ml-x').onclick = shut;
     ['keydown', 'keyup', 'keypress'].forEach(v => me.addEventListener(v, e => { e.stopPropagation(); if (v === 'keydown' && e.key === 'Escape') { e.preventDefault(); shut(); } }));
@@ -140,7 +155,7 @@
       one: function () {   // six words: two parts and one of another word; by ear; look-alikes; three parts; by ear; letter by letter
         const all = mix(L.words()).sort((a, b) => L.age(a.id) - L.age(b.id)), q = [], take = f => { const fr = q.length === 1 || q.length === 4, i = [x => f(x) && !!x.f === fr, f, () => true].map(t => all.findIndex(t)).filter(i => i >= 0)[0]; return i >= 0 ? all.splice(i, 1)[0] : null; }, n = x => units(x.t).length;
         [[x => n(x) <= 6, 2, 1, 0, 0, 'Two parts, one extra'], [x => n(x) <= 6, 2, 1, 0, 1, 'Now by ear'], [x => n(x) >= 4, 2, 2, 1, 0, 'Extras that look alike'], [x => n(x) >= 6, 3, 2, 1, 0, 'Three parts'], [x => n(x) >= 6, 3, 2, 1, 1, 'Three parts, by ear'], [x => n(x) >= 3 && n(x) <= 6 && !/\s/.test(x.t), 0, 2, 1, 0, 'Letter by letter']].forEach(d => { const x = take(d[0]); if (x) q.push([x].concat(d.slice(1))); });
-        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0]; L.played(x.id); const p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { head(++i, q.length); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
+        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0]; L.played(x.id); const p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { gain([$('.ml-ro', w)], ++i, q.length, 120, 7); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
         next();
       },
       five: function () {   // five rows, any order: a part goes to the lit row, or finds its own
@@ -152,7 +167,7 @@
           const fit = i => !full(i) && P[i][K[i]].s === b._p, i = fit(a) ? a : X.findIndex((x, j) => fit(j)); if (i < 0) { bad(b); return; }
           good(); if (i !== a) act(i); const s = $$('.ml-sl i', R[i])[K[i]]; note(K[i] + d); K[i]++; const f = full(i);
           fly(b, s, () => { if (f) { R[i].classList.remove('ac'); R[i].classList.add('ok'); L.say(X[i].id); } });
-          if (f) { head(++d, N); if (d === N) { st.tap = null; end(N, 'words in one go, nothing typed'); } else later(() => { if (full(a)) act(K.findIndex((q, j) => !full(j))); }, 300); } else later(() => { if (a === i && !full(i)) act(i); }, 280);
+          if (f) { gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(N, 'words in one go, nothing typed'); } else later(() => { if (full(a)) act(K.findIndex((q, j) => !full(j))); }, 300); } else later(() => { if (a === i && !full(i)) act(i); }, 280);
         };
       },
       flow: function () {   // three rows come down, the lowest is built; the parts of the next ones are already there
@@ -162,7 +177,7 @@
         st.tap = b => {
           if (b._p !== P[i][k].s) { bad(b); return; } good(); note(i + k); const me1 = i, r = $('[data-j="' + i + '"]', w), s = $$('.ml-sl i', r), c = k; k++; const f = k === P[i].length;
           fly(b, s[c], () => { if (!f) { if (s[c + 1] && !s[c + 1].textContent) s[c + 1].classList.add('nx'); return; } r.classList.add('ok'); L.say(X[me1].id); }); if (!f) return;
-          i++; k = 0; head(i, N); if (i === N) { st.tap = null; end(N, 'words in a row, nothing typed'); return; }
+          i++; k = 0; gain([r], i, N, 260, i - 1); if (i === N) { st.tap = null; end(N, 'words in a row, nothing typed'); return; }
           if (nx < N) { const gone = $$('.ml-ti.off', t); mix(S(P[nx])).forEach((p, q) => { const e = tile(p, 260); if (gone[q]) gone[q].replaceWith(e); else t.appendChild(e); }); }
           const add = nx < N ? nx++ : -1, cur = i;
           later(() => {
@@ -177,7 +192,7 @@
         const F = L.family(), X = F.words; L.load(X.map(x => x.id)); L.played('+' + F.hub); X.forEach(x => L.played(x.id)); const N = X.length, D = []; let d = 0, a = 0; head(0, N);
         w.innerHTML = '<div class="ml-hu" dir="' + DIR + '">' + esc(F.hub) + '</div>' + X.map((x, i) => { const h = '<i class="fx">' + esc(F.hub) + '</i>', g = F.gap ? '<u></u>' : ''; return '<button type="button" class="ml-ro" data-r="' + i + '"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b><span class="ml-sl" dir="' + DIR + '">' + (F.first ? h + g + '<i class="wd"></i>' : '<i class="wd"></i>' + g + h) + '</span></button>'; }).join('');
         const R = $$('.ml-ro', w), act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a); $('.wd', r).classList.toggle('nx', j === a && !D[j]); }); }; act(0); Array.from(w.children).forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 55 })); tiles(mix(X.map(x => x.rest))); st.row = i => { if (!D[i]) act(i); }; st.need = () => D[a] ? '' : X[a].rest;
-        st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); head(++d, N); if (d === N) { st.tap = null; end(N, 'words with the same part'); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
+        st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(N, 'words with the same part'); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
       },
       sent: function () {   // a sentence: its words in parts, two that are not in it; the word to build marked in the meaning where it is found there
         const Q = L.sents(3), N = Q.length; Q.forEach(x => L.played('=' + x.t)); let i = 0;
@@ -189,7 +204,7 @@
           tiles(mix(need.concat(ex))); st.bad = 0; st.need = () => (F[k] || [])[0];
           st.tap = b => {
             if (b._p !== F[k][0]) { bad(b); return; } good(); note(k); const c = k; k++; fly(b, s[c], () => { if (s[k] && c === k - 1) { s[k].classList.add('nx'); mark(F[k][1]); } }); if (k < F.length) return;
-            st.tap = null; later(() => { $('.ml-ro', w).classList.add('ok'); mark(-1); $('.ml-sl', w).innerHTML = '<span class="ml-all">' + esc(x.t) + '</span>'; head(++i, N); const go = () => { if (i === N) end(N, 'sentences built, nothing typed'); else next(); }; let on = false; const on1 = () => { if (on || over) return; on = true; later(go, 700); }; setTimeout(on1, 5500); Promise.all([L.saySent(x.t), new Promise(r => setTimeout(r, 1300))]).then(on1, on1); }, 330);
+            st.tap = null; later(() => { $('.ml-ro', w).classList.add('ok'); mark(-1); $('.ml-sl', w).innerHTML = '<span class="ml-all">' + esc(x.t) + '</span>'; gain([$('.ml-ro', w)], ++i, N, 120, 7); const go = () => { if (i === N) end(N, 'sentences built, nothing typed'); else next(); }; let on = false; const on1 = () => { if (on || over) return; on = true; later(go, 700); }; setTimeout(on1, 5500); Promise.all([L.saySent(x.t), new Promise(r => setTimeout(r, 1300))]).then(on1, on1); }, 330);
           };
         });
         next();
@@ -201,19 +216,25 @@
     // eight met go on: by ear, from the player's language, built from parts. 40 answers. (Too few friends, or none: more of the others, the same eight go on)
     function matching() {
       const X = words(16, 8).sort((a, b) => !!a.f - !!b.f), G = X.slice(0, 8), M = X.length + G.length, Q = mix(X.map((_, i) => [i, 1])).concat(mix(G.map((_, i) => [i, EAR ? 2 : 1])));
-      const N = M + 2 * G.length; let n = 0, sel = null, drag = null, off = false; me.classList.add('ml-two');
-      w.innerHTML = '<svg class="ml-ln" aria-hidden="true"><line visibility="hidden"/><path pathLength="100"/></svg>'; const ln = $('line', w), Lf = Array(4).fill(null), Rt = Array(4).fill(null);
-      const say = () => { head(n, N); sub(Lf.some(a => a && a.s !== 2) || !EAR ? 'Tap or drag a word to its meaning' : 'Listen and match'); };
+      const N = M + 2 * G.length; let n = 0, run = 0, sel = null, drag = null, off = false; me.classList.add('ml-two');
+      w.innerHTML = '<svg class="ml-ln" aria-hidden="true"><line visibility="hidden"/></svg>'; const ln = $('line', w), Lf = Array(4).fill(null), Rt = Array(4).fill(null);
+      const say = () => { sub(Lf.some(a => a && a.s !== 2) || !EAR ? 'Tap or drag a word to its meaning' : 'Listen and match'); };
       const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; if (!side) L.played(x.id); b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.textContent = x.e; b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
       const fill = () => { const fl = Lf.map((a, i) => a ? -1 : i).filter(i => i >= 0), fr = mix(Rt.map((a, i) => a ? -1 : i).filter(i => i >= 0)); fl.forEach((i, k) => { const j = Q.findIndex(q => !Lf.some(a => a && a.w === q[0])); if (j < 0) return; const q = Q.splice(j, 1)[0]; Lf[i] = { w: q[0], s: q[1] }; Rt[fr[k]] = { w: q[0], s: q[1] }; put(0, i, Lf[i]); put(1, fr[k], Rt[fr[k]]); }); say(); };
       const pick = it => { if (sel) sel.el.classList.remove('se'); $$('.gw', w).forEach(b => b.classList.remove('gw')); sel = it; if (!it) return; it.el.classList.add('se'); if (!it.side) L.say(X[it.w].id); if (it.s === 0) { const p = (it.side ? Lf : Rt).filter(a => a && a.w === it.w)[0]; if (p) p.el.classList.add('gw'); } };
-        const join = (a, b) => { const l = (a.side ? b : a).el, r = (a.side ? a : b).el, x = l.offsetLeft + l.offsetWidth - 4, y = l.offsetTop + l.offsetHeight / 2, X2 = r.offsetLeft + 4, Y = r.offsetTop + r.offsetHeight / 2, q = $('.ml-ln path', w), c = (X2 - x) / 2; if (!q) return; q.setAttribute('d', 'M' + x + ' ' + y + 'C' + (x + c) + ' ' + y + ' ' + (X2 - c) + ' ' + Y + ' ' + X2 + ' ' + Y); an(q, [{ strokeDashoffset: 100, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: .45 }, { strokeDashoffset: 0, opacity: 1, offset: .7 }, { strokeDashoffset: 0, opacity: 0 }], 640); };
+      // the line runs from one to the other and on into it; gold comes in where it leaves and where it arrives
+      const join = (a, b) => {
+        const z = [a.el, b.el].sort((p, q) => p.offsetLeft - q.offsetLeft), l = z[0], r = z[1], g = $('.ml-ln', w); l.classList.add('pl'); r.classList.add('pr'); b.el.style.setProperty('--d', '.13s'); if (!g || still()) return;
+        const x = l.offsetLeft + l.offsetWidth - 4, y = l.offsetTop + l.offsetHeight / 2, X2 = r.offsetLeft + 4, Y = r.offsetTop + r.offsetHeight / 2, c = (X2 - x) / 2, q = document.createElementNS('http://www.w3.org/2000/svg', 'path'), back = a.el === r ? -1 : 1;
+        q.setAttribute('pathLength', 100); q.setAttribute('d', 'M' + x + ' ' + y + 'C' + (x + c) + ' ' + y + ' ' + (X2 - c) + ' ' + Y + ' ' + X2 + ' ' + Y); g.appendChild(q);
+        an(q, [{ strokeDashoffset: 100 * back, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: .42 }, { strokeDashoffset: 0, opacity: 1, offset: .6 }, { strokeDashoffset: -100 * back, opacity: 0 }], 620, { easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => q.remove();
+      };
       const tryIt = (a, b) => {
         if (a.w === b.w) {
-          pick(null); join(a, b); [a, b].forEach(q => { q.el.classList.add('ok'); q.off = 1; }); if (a.side || a.s === 2 || b.s === 2) L.say(X[a.w].id); note(n); n++; say();
-          later(() => { [a, b].forEach(q => q.el.classList.add('go')); later(() => { [a, b].forEach(q => { q.el.remove(); const Z = q.side ? Rt : Lf; Z[Z.indexOf(q)] = null; }); if (n === M) { off = true; flip(); } else if (Lf.filter(Boolean).length <= 2 || !Q.length) fill(); }, 300); }, 460);
+          pick(null); join(a, b); [a, b].forEach(q => { q.el.classList.add('ok'); q.off = 1; }); if (a.side || a.s === 2 || b.s === 2) L.say(X[a.w].id); chime(run++); n++; say(); gain([a.el, b.el], n, N, 430, run - 1);
+          later(() => { [a, b].forEach(q => q.el.classList.add('go')); later(() => { [a, b].forEach(q => { q.el.remove(); const Z = q.side ? Rt : Lf; Z[Z.indexOf(q)] = null; }); if (n === M) { off = true; flip(); } else if (Lf.filter(Boolean).length <= 2 || !Q.length) fill(); }, 340); }, 470);
         } else {
-          [a, b].forEach(q => { q.el.classList.remove('no'); void q.el.offsetWidth; q.el.classList.add('no'); }); nope(); const l = a.side ? b : a; pick(null); l.s = l.s === 2 ? 2 : 0; const p = Rt.filter(q => q && q.w === l.w)[0]; if (p) { p.s = l.s; if (l.s === 2) { p.el.classList.add('gw'); setTimeout(() => p.el.classList.remove('gw'), 1200); } }
+          [a, b].forEach(q => { q.el.classList.remove('no'); void q.el.offsetWidth; q.el.classList.add('no'); }); nope(); run = 0; const l = a.side ? b : a; pick(null); l.s = l.s === 2 ? 2 : 0; const p = Rt.filter(q => q && q.w === l.w)[0]; if (p) { p.s = l.s; if (l.s === 2) { p.el.classList.add('gw'); setTimeout(() => p.el.classList.remove('gw'), 1200); } }
         }
       };
       const hit = e => { const b = document.elementFromPoint(e.clientX, e.clientY), q = b && b.closest('.ml-tl'); return q && q._i && !q._i.off ? q._i : null; };
@@ -229,17 +250,17 @@
         const next = () => scene(() => {
           const x = O[i]; head(n, N); sub('Now the other way'); me.classList.remove('ml-two'); t.classList.add('ml-4'); w.style.justifyContent = 'center'; w.innerHTML = '<div class="ml-ro ac big ml-q"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b></div>';
           tiles(mix([x.d].concat(L.alike(x.id, 3)))); st.bad = 0; st.need = () => x.d;
-          st.tap = b => { if (b._p !== x.d) { bad(b); return; } good(); st.tap = null; b.classList.add('ok'); $('.ml-ro', w).classList.add('ok'); L.say(x.id); note(n); n++; head(n, N); i++; later(i === O.length ? last : next, 950); };
+          st.tap = b => { if (b._p !== x.d) { bad(b); run = 0; return; } good(); st.tap = null; b.classList.add('ok'); $('.ml-ro', w).classList.add('ok'); L.say(x.id); chime(run++); n++; gain([b], n, N, 160, run - 1); i++; later(i === O.length ? last : next, 950); };
         });
         next();
       }
       // and put together from its parts
       function last() {
         const O = mix(G); let i = 0;
-        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; head(n, N); i++; if (i === O.length) end(X.length, 'words, nothing typed'); else later(next, 1100); }); });
+        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) end(X.length, 'words, nothing typed'); else later(next, 1100); }); });
         next();
       }
-      fill();
+      head(0, N); fill();
     }
     GO[k](); return true;
   }
@@ -267,7 +288,7 @@
       '.ml-t{flex:none;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px;padding:18px 0 4px;min-height:158px}.ml-five .ml-t,.ml-sent .ml-t{min-height:224px}' +
       '.ml .ml-ti{min-width:68px;height:56px;padding:0 15px;border-radius:16px;background:var(--tl);color:var(--ink);font-weight:650;font-size:23px;line-height:1;box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 #ffffff12,0 6px 16px #00000040;transition:transform .22s var(--e),background .25s,box-shadow .25s;animation:mlPop .46s var(--e) both}@keyframes mlPop{from{transform:translateY(14px) scale(.94);opacity:0}}' +
       '.ml-ti:active{transform:scale(.94);background:#34323f}.ml-ti.off{visibility:hidden}.ml .ml-ti.no,.ml .ml-tl.no{animation:mlNo .42s ease-out;box-shadow:inset 0 0 0 1.5px #e9838c,0 6px 16px #00000040}@keyframes mlNo{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}' +
-      '.ml .ml-ti.hi{box-shadow:inset 0 0 0 1.5px var(--go),0 0 22px #f3c65a33}.ml .ml-ti.ok{background:var(--go);color:#2a1d00}.ml .ml-fl{position:absolute;z-index:9;display:grid;place-items:center;pointer-events:none;animation:none;background:#3a3654}' +
+      '.ml .ml-ti.hi{box-shadow:inset 0 0 0 1.5px var(--go),0 0 22px #f3c65a33}.ml .ml-ti.ok{background:var(--go);color:#2a1d00;animation:mlUp .56s var(--e),mlRi .7s ease-out}.ml .ml-fl{position:absolute;z-index:9;display:grid;place-items:center;pointer-events:none;animation:none;background:#3a3654}' +
       '.ml-4{display:grid!important;grid-template-columns:1fr 1fr;min-height:190px}.ml .ml-4 .ml-ti{width:100%;height:78px;padding:0 8px;font-size:25px;overflow-wrap:anywhere}' +
       '.ml-hu{align-self:center;display:grid;place-items:center;flex:0 1 80px;min-height:50px;padding:0 32px;border-radius:24px;background:#a48cff24;box-shadow:inset 0 0 0 1.5px #a48cff80;color:#e4dcff;font-size:34px;font-weight:700;line-height:1;margin-bottom:10px}' +
       '.ml-two .ml-t{display:none}.ml-two .ml-w{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:12px 36px;max-height:620px}' +
@@ -276,7 +297,9 @@
       '.ml .ml-tl.sm{font-size:16px}.ml .ml-tl.xs{font-size:14px}.ml .ml-tl.fo{font-size:25px}.ml .ml-tl.fo.sm{font-size:19px}.ml .ml-tl.fo.xs{font-size:16px}.ml-tl small{font-size:14px;font-weight:500;color:var(--dm);margin-top:4px;transition:color .28s}.ml .ml-tl:active{transform:scale(.97)}' +
       '.ml .ml-tl.se{display:grid!important;background:#3d3464;box-shadow:inset 0 0 0 1.5px var(--vi),0 10px 28px #0000004d}.ml-tl.se small{color:#cdbfff}.ml .ml-tl.hv{box-shadow:inset 0 0 0 1.5px var(--go)}' +
       '.ml .ml-tl.gw{color:var(--go);box-shadow:inset 0 0 0 1.5px var(--go),0 0 26px #f3c65a2e;animation:mlBr 1s ease-in-out infinite alternate}@keyframes mlBr{to{background:#3a3326;box-shadow:inset 0 0 0 1.5px var(--go),0 0 38px #f3c65a4d}}' +
-      '.ml .ml-tl.ok{background:var(--go);color:#2a1d00;box-shadow:0 0 34px #f3c65a47;animation:none}.ml-tl.ok small{color:#5b4300}.ml .ml-tl.go{opacity:0;transform:scale(.92)}.ml-tl svg{width:34px;height:34px}' +
+      '.ml .ml-tl.ok{--d:0s;background:var(--tl) no-repeat 100% 0/145% 100% linear-gradient(90deg,#f3c65a00,#f3c65a 30%);color:#2a1d00;transition:transform .34s cubic-bezier(.5,0,.75,.4),opacity .34s ease-in,color .16s calc(var(--d) + .07s);box-shadow:inset 0 1px 0 #ffe9b0,0 0 34px #f3c65a47;animation:mlGl .34s cubic-bezier(.15,.55,.3,1) var(--d) backwards,mlUp .56s var(--e) var(--d),mlRi .7s ease-out var(--d) backwards}' +
+      '.ml .ml-tl.ok.pr{background-image:linear-gradient(90deg,#f3c65a 70%,#f3c65a00);background-position:0 0;animation-name:mlGr,mlUp,mlRi}@keyframes mlGl{from{background-position:-222% 0}}@keyframes mlGr{from{background-position:322% 0}}@keyframes mlUp{35%{scale:1.045}}@keyframes mlRi{from{box-shadow:inset 0 1px 0 #ffe9b0,0 0 0 0 #f3c65a8c,0 0 0 #f3c65a00}to{box-shadow:inset 0 1px 0 #ffe9b0,0 0 0 11px #f3c65a00,0 0 34px #f3c65a47}}' +
+      '.ml-tl.ok small{color:#5b4300}.ml .ml-tl.go{opacity:0;transform:scale(.9)}.ml .ml-tl.pl.go{transform:translateX(18px) scale(.9)}.ml .ml-tl.pr.go{transform:translateX(-18px) scale(.9)}.ml-li{position:absolute;z-index:12;width:0;height:0;pointer-events:none}.ml-li i{display:block;border-radius:50%;background:#ffe3a1;box-shadow:0 0 10px 2px #f3c65ab0}.ml-tl svg{width:34px;height:34px}' +
       '.ml-fn{text-align:center}.ml-fn div{position:relative;width:168px;height:168px;margin:0 auto 22px;display:grid;place-items:center}.ml-fn svg{position:absolute;inset:0;transform:rotate(-90deg)}.ml-fn circle{fill:none;stroke:#ffffff14;stroke-width:5}.ml-fn .r{stroke:var(--go);stroke-linecap:round;stroke-dasharray:100;filter:drop-shadow(0 0 8px #f3c65a66)}.ml-fn b{font-size:62px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ml-fn p{font-size:18px;font-weight:500;color:var(--dm);margin:0}.ml h3,.ml-s{transition:opacity .35s}.ml-done h3,.ml-done .ml-s{opacity:0}' +
       '@media(max-height:690px){.ml h3{font-size:22px;margin-top:4px}.ml .ml-s{margin-bottom:9px}.ml-t{min-height:126px;gap:8px;padding-top:10px}.ml-five .ml-t,.ml-sent .ml-t{min-height:166px}.ml .ml-ti{height:46px;min-width:60px;font-size:20px;border-radius:14px}.ml-w{gap:6px}.ml-sl i{height:36px}.ml-ro.big{padding:24px 12px!important;gap:16px}.ml-ro.se{padding:18px 10px!important}.se b{font-size:19px!important;margin-bottom:12px}.se .ml-sl i{height:42px}.ml-4{min-height:150px}.ml .ml-4 .ml-ti{height:62px}.ml-hu{font-size:28px;margin-bottom:4px}}' +
       '@media(prefers-reduced-motion:reduce){.ml,.ml *{animation:none!important;transition:none!important}}';
