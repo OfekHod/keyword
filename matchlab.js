@@ -17,6 +17,9 @@
     w.forEach((x, i) => { const u = units(x), k = n ? i === big ? Math.max(1, Math.min(n - w.length + 1, u.length)) : 1 : u.length; even(u, k).forEach((s, j) => out.push({ s: s, g: i > 0 && j === 0 })); });
     return out;
   }
+  // (the owner: "der/die/das for nouns as first word") a noun's article stands before its parts, all of them to choose from: [the right one, all in their order]
+  const ARTS = [['der', 'die', 'das'], ['el', 'la'], ['los', 'las']];
+  const artOf = x => { const a = String(x.d).split(' ')[0], l = ARTS.find(q => q.indexOf(a) >= 0); return l && x.d === a + ' ' + x.t && ARTS.some(q => q.indexOf(x.t.split(' ')[0]) >= 0) === false ? [a, l] : null; };
   const two = c => [{ s: c.a, g: false }, { s: c.b, g: !!c.gap }];
   const LIKE = { 'ק': 'כ', 'כ': 'ק', 'ט': 'ת', 'ת': 'ט', 'ס': 'ש', 'ש': 'ס', 'א': 'ע', 'ע': 'א', 'ח': 'ה', 'ה': 'ח', 'ו': 'ב', 'ב': 'ו', 'ר': 'ד', 'ד': 'ר', 'ז': 'צ', 'צ': 'ז', 'ג': 'נ', 'נ': 'ג', 'מ': 'נ', 'פ': 'ב', 'ל': 'ר', 'י': 'ו', 'ם': 'ן', 'ן': 'ם', 'ף': 'ך', 'ך': 'ף',
     a: 'e', e: 'i', i: 'e', o: 'u', u: 'o', 'ä': 'a', 'ö': 'o', 'ü': 'u', 'ß': 's', b: 'p', p: 'b', d: 't', t: 'd', g: 'k', k: 'g', v: 'f', f: 'v', w: 'v', s: 'z', z: 's', m: 'n', n: 'm', r: 'l', l: 'r', c: 'k', h: 'n', 'é': 'e', 'á': 'a', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n' };
@@ -148,16 +151,19 @@
     const parts2 = x => two(x.cut), S = p => p.map(x => x.s);
 
     // one word on a big card: its parts tapped in order. ear: heard, not shown
-    function build(x, p, extra, ear, k0, after) {
+    function build(x, p, extra, ear, k0, after, art) {   // art: artOf, its article first
+      if (art) p = [{ s: art[0], g: false }].concat(p.map((y, j) => (j ? y : { s: y.s, g: true })));
       let k = 0; ear = ear && EAR && !x.nw; w.style.justifyContent = 'center';
       w.innerHTML = '<div class="ml-ro ac big">' + (ear ? '<button type="button" class="ml-sp" aria-label="' + esc(T('Hear it again')) + '" data-say="' + esc(x.id) + '">' + SPK + '</button>' : !x.seen ? means(x) : '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + '</b>') + slots(p, 0) + '</div>';
-      tiles(mix(S(p).concat(extra))); if (ear) later(() => L.say(x.id), 250); st.bad = 0; st.need = () => (p[k] || {}).s;
+      tiles((art ? art[1] : []).concat(mix(S(art ? p.slice(1) : p).concat(extra)))); const A = art ? $$('.ml-ti', t).slice(0, art[1].length) : []; A.forEach(b => { b._a = 1; b.classList.add('at'); }); if (art) A[A.length - 1].insertAdjacentHTML('afterend', '<u class="ml-br"></u>');
+      if (art) { const l = units(x.t).length, z = $('.ml-sl', w); if (l > 9) z.style.fontSize = (l > 15 ? 21 : l > 12 ? 24 : 29) + 'px'; }   // (a long word with its article stays on one line)
+      if (ear) later(() => L.say(x.id), 250); st.bad = 0; st.need = () => (p[k] || {}).s;
       st.tap = b => {
-        if (b._p !== p[k].s) { bad(b); return; } good(); note(k0 + k); const s = $$('.ml-sl i', w), c = k; k++; fly(b, s[c], () => { if (s[k]) s[k].classList.add('nx'); });
+        if (b._p !== p[k].s || art && !b._a !== !!k) { bad(b); return; } good(); note(k0 + k); if (b._a) A.forEach(q => { if (q !== b) an(q, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], 260, { fill: 'both' }).onfinish = () => q.classList.add('off'); }); const s = $$('.ml-sl i', w), c = k; k++; fly(b, s[c], () => { if (s[k]) s[k].classList.add('nx'); });
         if (k === p.length) { st.tap = null; later(() => { const r = $('.ml-ro', w), q = $('.ml-sp', r); r.classList.add('ok'); if (q) q.outerHTML = '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + '</b>'; L.say(x.id); note(5); after(); }, 330); }
       };
     }
-    const extras = (x, p, n, like) => near(x, p, n, like, L.words().filter(o => o.id !== x.id).map(o => [o.t, parts2(o).map(y => y.s)]));
+    const extras = (x, p, n, like) => near(x, p, n, like, L.words().filter(o => o.id !== x.id && o.cut).map(o => [o.t, parts2(o).map(y => y.s)]));
 
     const GO = {
       one: function () {   // six words: two parts and one of another word; by ear; look-alikes; three parts; by ear; letter by letter
@@ -262,7 +268,7 @@
         if (pulled) heard(b);
         if (a.w === b.w) {
           pick(null); join(a, b); const ear = (a.side ? b : a).s === 2; [a, b].forEach(q => { q.el.classList.add('ok'); q.off = 1; }); if (ear) written(a.side ? b : a); chime(run++); n++; say(); gain([a.el, b.el], n, N, 430, run - 1);
-          later(() => { [a, b].forEach(q => q.el.classList.add('go')); later(() => { [a, b].forEach(q => { q.el.remove(); const Z = q.side ? Rt : Lf; Z[Z.indexOf(q)] = null; }); if (n === M) { off = true; flip(); } else if (Lf.filter(Boolean).length <= 2 || !Q.length) fill(); }, 340); }, ear ? 1150 : 470);   // (a word just uncovered: time to read it)
+          later(() => { [a, b].forEach(q => q.el.classList.add('go')); later(() => { [a, b].forEach(q => { q.el.remove(); const Z = q.side ? Rt : Lf; Z[Z.indexOf(q)] = null; }); if (n === M) { if (!off) { off = true; flip(); } } else if (Lf.filter(Boolean).length <= 2 || !Q.length) fill(); }, 340); }, ear ? 1150 : 470);   // (a word just uncovered: time to read it)
         } else {
           [a, b].forEach(q => { q.el.classList.remove('no'); void q.el.offsetWidth; q.el.classList.add('no'); }); nope(); run = 0; const l = a.side ? b : a; if (L.miss) L.miss(X[l.w].id); pick(null); l.s = l.s === 2 ? 2 : 0; const p = Rt.filter(q => q && q.w === l.w)[0]; if (p) { p.s = l.s; if (l.s === 2) { p.el.classList.add('gw'); setTimeout(() => p.el.classList.remove('gw'), 1200); } }
         }
@@ -287,7 +293,7 @@
       // and put together from its parts
       function last() {
         const O = mix(G); let i = 0; O.forEach(x => { x.seen = 1; });   // (matched twice by now: no help under a new one)
-        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) end(); else later(next, 1100); }); });
+        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) end(); else later(next, 1100); }, artOf(x)); });
         next();
       }
       head(0, N); fill();
@@ -321,6 +327,7 @@
       '.se .ml-sl{flex-wrap:wrap;justify-content:center;gap:10px 14px;font-size:26px;line-height:1.25}.se .ml-sl span{display:flex;gap:4px}.se .ml-sl i{height:46px;min-width:44px}.se .ml-sl .ml-all{display:block}' +
       '.ml-t{flex:none;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px;padding:18px 0 4px;min-height:158px}.ml-five .ml-t,.ml-sent .ml-t{min-height:224px}' +
       '.ml .ml-ti{min-width:68px;height:56px;padding:0 15px;border-radius:16px;background:var(--tl);color:var(--ink);font-weight:650;font-size:23px;line-height:1;box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 #ffffff12,0 6px 16px #00000040;transition:transform .22s var(--e),background .25s,box-shadow .25s;animation:mlPop .46s var(--e) both}@keyframes mlPop{from{transform:translateY(14px) scale(.94);opacity:0}}' +
+      '.ml-br{flex-basis:100%;height:0}.ml .ml-ti.at{min-width:84px;background:#322c4e}' +
       '.ml-ti:active{transform:scale(.94);background:#34323f}.ml-ti.off{visibility:hidden}.ml .ml-ti.no,.ml .ml-tl.no{animation:mlNo .56s linear,mlRd .9s ease-in-out}' + SWING + '@keyframes mlRd{18%,45%{box-shadow:inset 0 0 0 1.5px #e9838c,0 0 22px #e9838c26}}' +
       '.ml .ml-ti.hi{box-shadow:inset 0 0 0 1.5px var(--go),0 0 22px #f3c65a33}.ml .ml-ti.ok{background:var(--go);color:#2a1d00;animation:mlUp .56s linear,mlRi .7s ease-out}.ml .ml-fl{position:absolute;z-index:9;display:grid;place-items:center;pointer-events:none;animation:none;background:#3a3654}' +
       '.ml-4{display:grid!important;grid-template-columns:1fr 1fr;min-height:190px}.ml .ml-4 .ml-ti{width:100%;height:78px;padding:0 8px;font-size:25px;overflow-wrap:anywhere}' +
@@ -339,6 +346,6 @@
       '@media(prefers-reduced-motion:reduce){.ml,.ml *{animation:none!important;transition:none!important}}';
     document.head.appendChild(e);
   }
-  const api = { KINDS: KINDS, ART: ART, ready: ready, open: open, on: () => !!box, split: split, alike: alike, near: near, pick: pick };
+  const api = { KINDS: KINDS, ART: ART, ready: ready, open: open, on: () => !!box, split: split, alike: alike, near: near, pick: pick, artOf: artOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KW_LAB = api;
 })(typeof self !== 'undefined' ? self : this);
