@@ -15767,10 +15767,11 @@ body.phone .card.is-pier .big-go{display:none}
       else if (mode === 'history') offerGo();
       else if (offer && mode !== 'preview') openPreview();
     }
-    // (the owner) to the left: the last card again, one more: the one before it (as the keyboard's left arrow)
-    else if (dx < 0) { const at = pastAt, was = mode; historyBack(); return mode !== was || pastAt !== at; }
-    else if (mode === 'history') historyForward();      // to the right: forward again
-    else { slideFromX = dx; const went = skipCard(); slideFromX = 0; return went ? 'skip' : false; }   // to the right on the live card: skip it
+    // (the owner: to the left "is going the opposite direction") the finger to the right: the last card comes in from the left, one more: the one before
+    // it; to the left: on, forward again or this card skipped. Mirrored where the page is read from the right
+    else if ((dx > 0) !== (document.documentElement.dir === 'rtl')) { const at = pastAt, was = mode; historyBack(); return mode !== was || pastAt !== at; }
+    else if (mode === 'history') historyForward();      // forward again
+    else { slideFromX = dx; const went = skipCard(); slideFromX = 0; return went ? 'skip' : false; }   // on the live card: skip it
     return true;
   }
   window.kwSwipe = swipe;   // for tests

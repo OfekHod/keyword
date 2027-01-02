@@ -3144,11 +3144,11 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
   const f = new Function('HEKB', 'lo', src + '; return heEnd;'), fin = { 'ם': 'מ', 'ן': 'נ', 'ץ': 'צ', 'ף': 'פ', 'ך': 'כ' }, lo = function (x) { return fin[x] || x; }, h = f(true, lo);
   check('Hebrew finals: either shape taken, another letter not', [h('מ', 'ם'), h('ם', 'מ'), h('פ', 'ף'), h('ם', 'ם'), h('נ', 'ם'), f(false, lo)('מ', 'ם')], [true, true, true, false, false, false]);
 })();
-// (the owner) a ride can be left at any card; a finger to the left brings the last card back; no map
+// (the owner) a ride can be left at any card; a finger to the right brings the last card back; no map
 (function () {
   const rd = function (f) { return require('fs').readFileSync(__dirname + '/' + f, 'utf8'); }, app = rd('app.js'), R = rd('rides.js'), H = rd('index.html');
   check('rides: each kind of bar has the title and the way out', [(R.match(/barEl\.innerHTML = wayHTML\(\)/g) || []).length, (R.match(/wayOn\(barEl\)/g) || []).length, /leave: leave, title: rideTitle/.test(R), /KW_RIDES\.title\(\)/.test(rd('live.js')), /root\.KW_RIDES\.leave\(\)/.test(rd('intro.js'))], [3, 3, true, true, true]);
-  check('swipe: to the left the card before, to the right on', [/else if \(dx < 0\) \{[^\n]*historyBack\(\)/.test(app), /slideFromX = dx; const went = skipCard\(\)/.test(app)], [true, true]);
+  check('swipe: to the right the card before, to the left on', [/else if \(\(dx > 0\) !== \(document\.documentElement\.dir === 'rtl'\)\) \{[^\n]*historyBack\(\)/.test(app), /slideFromX = dx; const went = skipCard\(\)/.test(app)], [true, true]);
   check('swipe back: the cards of several words are among the last ones', [/pc\.build \? pc\.ids\.map/.test(app), /c\.sort\.match \? c\.sort\.items/.test(app)], [true, true]);
   check('no map: neither its button nor its script', [/id="mapBtn"/.test(H), /src="map\.js/.test(H)], [false, false]);
 })();
