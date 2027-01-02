@@ -7,6 +7,7 @@
   const FIRST = 12;   // of a station of about 30 words: so many met make it one known well (known)
   const STEPS = ['match', 'mystery', 'friends'];   // Match, Build, Write (rides.js: the ride of each; Match is no ride, matchlab.js)
   const ROUNDS = 2;   // Match: 16 words a round, a station has about 30
+  const SPLIT = { A1: 5, A2: 5 };
   const LITE = { words: 8 };   // (the owner) the tutorial, the first station: one short round of Match, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
@@ -18,7 +19,11 @@
         x.ids.forEach(function (id) { if (!(id in of)) of[id] = x.i; });
       });
     });
-    return { st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
+    // (the owner: "split to A1.1-5 and A2.1-5, so there are less per part and more are collapsed") as the player sees them: each station's part
+    // (its index, pn its name). Only shown so: where a level starts and the train goes on is by the lines themselves
+    const parts = [], by = []; st.forEach(function (x) { const k = SPLIT[x.lvl] && /\.\d$/.test(x.sub) ? x.lvl : x.sub, g = by[by.length - 1]; if (g && g.k === k) g.l.push(x); else by.push({ k: k, l: [x] }); });
+    by.forEach(function (g) { const n = SPLIT[g.k] && g.l.length >= 2 * SPLIT[g.k] ? SPLIT[g.k] : 1, q = Math.floor(g.l.length / n), e = g.l.length % n; let j = 0; for (let p = 0; p < n; p++) { const name = n > 1 ? g.k + '.' + (p + 1) : g.l[0].sub; parts.push(name); for (let m = q + (p < e ? 1 : 0); m > 0; m--, j++) { g.l[j].part = parts.length - 1; g.l[j].pn = name; } } });
+    return { parts: parts, st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
   }
   // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of the Essentials, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2
@@ -38,16 +43,19 @@
   }
   // its steps: [{ k: the step, a: done so far, b: of how many, done, ride: what is ridden next in it, opt: the train does not wait for it }].
   // more(i): what the words cannot say: { ok: passed before the steps were (Match and Build done), match: its rounds played, talk, tale: ridden here, noTalk,
-  // noTale: the station has none (yet), lite: the tutorial's station (one round), bond: Write ridden to its end }
+  // left(): its words not met that Match can bring, noTale: the station has none (yet), lite: the tutorial's station (one round), bond: Write ridden to its end }
   function steps(P, i, met, fr, more) {
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
     const add = function (k, a, b, x) { out.push(Object.assign({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }, x)); };
     if (!p.tot) return out;
     const n = m.match || 0;
-    const all = p.met >= p.tot; add('match', all ? 1 : n, m.lite || all ? 1 : ROUNDS);   // (the owner: a station is finished when all its words are met) met after one round, or elsewhere: no more of it
+    const all = p.met >= p.tot || n > 0 && !!m.left && !m.left(); add('match', all || m.lite && n ? 1 : 0, 1);   // (the owner: a station is finished when all its words are met) met in Match, or elsewhere (left: how many of them Match can still bring)
     const parts = [].concat(m.noTalk ? [] : [['mystery', m.talk | 0]], m.noTale ? [] : [['tales', m.tale | 0]]);   // (talk, tale: how often ridden; the talk comes right after the sentences, each time)
     if (parts.length) add('mystery', parts.filter(function (x) { return x[1]; }).length, parts.length, { ride: parts.length > 1 && parts[0][1] > parts[1][1] ? 'tales' : parts[0][0] });
     out.push({ k: 'friends', a: m.bond ? 1 : 0, b: 1, done: !!m.bond, opt: true });   // (never by having passed)
+    // (the owner: "only match should be available at the start, build only after meeting all the station, write only after doing the build") lock: not yet
+    const met1 = out[0].done, built = ok || !parts.length || parts.some(function (x) { return x[1]; });
+    out.forEach(function (x) { x.lock = !x.done && (x.k === 'mystery' ? !met1 : x.k === 'friends' && !(met1 && built)); });
     return out;
   }
   function passed(P, i, met, fr, more) { const s = steps(P, i, met, fr, more); return s.length > 0 && s.every(function (x) { return x.done || x.opt; }); }

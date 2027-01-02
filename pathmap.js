@@ -48,11 +48,11 @@ body.ui-rtl .kp-ftag{letter-spacing:0;font-size:15px}
     const F = root.KW_APP && root.KW_APP.face, all = root.KW_PATHV.friends ? root.KW_PATHV.friends(gi) : [], noPic = function (id) { return F && /kr-lt/.test(F(id)) ? 1 : 0; };
     const fr = all.slice().sort(function (a, b) { return noPic(a) - noPic(b); }).slice(0, 6), n = fr.length, fin = document.createElement('div'), el = document.createElement('div');   // (the words with a picture first)
     fin.className = 'kp-fin';
-    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('STATION COMPLETE')) + '</div><div class="kp-fnm">' + esc(T('You can now:')) + '<br>' + esc(V.st[gi].goal) + '</div><div class="kp-fp"><span>' + picOf(V, gi, true) + '</span><div class="kp-orb"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg>' +
+    fin.innerHTML = '<i class="kp-fr"></i><div class="kp-ftag">' + esc(T('LESSON COMPLETE')) + '</div><div class="kp-fnm">' + esc(T('You can now:')) + '<br>' + esc(V.st[gi].goal) + '</div><div class="kp-fp"><span>' + picOf(V, gi, true) + '</span><div class="kp-orb"><svg viewBox="0 0 206 206" aria-hidden="true"><circle cx="103" cy="103" r="99" pathLength="100"/></svg>' +
       fr.map(function (id, q) { const a = -Math.PI / 2 + q * 2 * Math.PI / Math.max(1, n); return '<div class="kp-fa" style="--x:' + Math.round(Math.cos(a) * 118) + 'px;--y:' + Math.round(Math.sin(a) * 118) + 'px"><div class="kp-fu"><div class="kp-ff">' + (F ? F(id) : '') + '</div></div></div>'; }).join('') + '</div></div>';
     if (!document.getElementById('kpCss')) { const s = document.createElement('style'); s.id = 'kpCss'; s.textContent = CSS; document.head.appendChild(s); }
     if (ov) { timers.forEach(clearTimeout); timers = []; ov.remove(); }
-    el.className = 'kp-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('STATION COMPLETE')); el.appendChild(fin); document.body.appendChild(el); ov = el;
+    el.className = 'kp-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T('LESSON COMPLETE')); el.appendChild(fin); document.body.appendChild(el); ov = el;
     snd([[98, 0], [196, .02, .6], [392, .05, .5]], 'triangle', .11, 1);
     const ring = fin.querySelector('circle'), T0 = 850, GAP = 170;
     fin.querySelectorAll('.kp-ff').forEach(function (f, q) {

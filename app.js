@@ -1974,8 +1974,10 @@
   function talkOf(id) { return window.KW_LIVE && KW_LIVE.talkOf(id) ? 't-' + id : ''; }
   function pathMore(i) {
     const id = PATHD.st[i].id, p = data.lad.path || {};
-    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, match: (p.match && p.match[id]) || 0, bond: !!(p.bonds && p.bonds[id]), talk: (p.talk && p.talk[id]) | 0, tale: (p.tale && p.tale[id]) | 0, noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
+    return { left: function () { return matchLeft(id); }, ok: !!(p.ok && p.ok[id]), lite: p.lite === id, match: (p.match && p.match[id]) || 0, bond: !!(p.bonds && p.bonds[id]), talk: (p.talk && p.talk[id]) | 0, tale: (p.tale && p.tale[id]) | 0, noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
   }
+  // a station's words not met yet that its Match can bring (a word no game can show never keeps Build shut)
+  function matchLeft(id) { const G = window.KW_APP && window.KW_APP.lab; return G ? stationWords(id).filter(function (x) { return !pathMet(x) && pathNewOk(x) && G.one(x); }).length : 1; }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
     let n = 0;
@@ -2140,7 +2142,7 @@
     view: function () {
       if (!pathOn()) return null;
       const p = pathS();
-      return { at: p.at, start: p.start, lines: PATHD.lines, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.sub, line: s.line, goal: s.goal, n: s.ids.length, add: s.add }; }) };
+      return { at: p.at, start: p.start, lines: PATHD.parts, st: PATHD.st.map(function (s) { return { id: s.id, name: s.name, sub: s.pn, line: s.part, goal: s.goal, n: s.ids.length, add: s.add }; }) };
     },
     // a station's words and friends (path.js prog); its small dots: on of dots, its steps done
     prog: function (i) { const r = KW_PATH.prog(PATHD, i, pathMet, pathFr), x = KW_PATH.steps(PATHD, i, pathMet, pathFr, pathMore); r.dots = x.length; r.on = x.filter(function (q) { return q.done; }).length; return r; },
@@ -2176,7 +2178,7 @@
       const V = pathVerbs(), out = [];
       PATHD.st.forEach(function (s, i) { s.ids.forEach(function (id) {
         const w = byId[id]; if (!w || !VERBS[id] || data.ignored[id] || PATHD.of[id] !== i || !verbForms(id)) return;
-        out.push({ id: id, i: i, line: s.line, t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n',
+        out.push({ id: id, i: i, line: s.part, t: E.display(w), en: String((w.en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (w.en || [])[0] || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n',
           d: [0, 1, 2].map(function (p) { return V[id + '#' + p] || vslots(p).length && vslots(p).every(function (k) { return tenseV(id, k) >= 1; }) ? 1 : 0; }) });
       }); });
       return out;
@@ -2196,7 +2198,7 @@
         word: function (k) { const i = id(k); return ok(k) ? { id: k, t: one[k].d, en: one[k].e, f: one[k].fm, s: pathFr(i) ? 'f' : pathMet(i) ? 'm' : 'n', h: pathMet(i) && !pathFr(i) && !wordDeep(i) } : { id: k, t: '', en: '', f: '', s: 'n' }; },
         say: function (k) { G.sayOne(k); },
         // (the owner: Match, Build, Write, "either for a class part or a station") key: a page ('p130') or a lesson's part ('2.0'); what of its steps is done
-        steps: function (key, ids) { const q = c.done && c.done[key] || {}, n = q.m || 0; return [{ k: 'match', done: n >= window.KW_PATH.ROUNDS || n > 0 && ids.every(function (k) { return pathMet(id(k)); }) }, { k: 'mystery', done: !!q.b }, { k: 'friends', done: !!q.w, opt: true }]; },
+        steps: function (key, ids) { const q = c.done && c.done[key] || {}, n = q.m || 0; const m = n >= window.KW_PATH.ROUNDS || n > 0 && ids.every(function (k) { return pathMet(id(k)); }); return [{ k: 'match', done: m }, { k: 'mystery', done: !!q.b, lock: !m && !q.b }, { k: 'friends', done: !!q.w, opt: true, lock: !(m && q.b) && !q.w }]; },
         mark: clsMark,
         before: function (ids, p, done) { if (p && !c.packs[p]) { const x = pack(p); c.packs[p] = { v: 2, ids: x.ids, a: x.from, b: x.to }; save(); } G.cls({ round: matchOrder(mixed(ids)), n: 16 }); if (!window.KW_LAB.open('match', done)) G.cls(null); },
         after: function (p, done, ids) {   // ids: a lesson's part: its words' sentences
@@ -2450,7 +2452,7 @@
     const S = data.lad, D = window.KW_DECK, ids = D && S.ride && S.only && S.only.all && !voiceOn() ? L.mixDeck(S, Object.keys(S.only.ids).filter(function (id) { return Array.from(E.display(byId[id])).length <= 22; }), 5) : [];
     if (ids.length < 3) { done(); return; }
     const P = ids.map(function (id) { return byId[id]; });
-    D.run({ words: [[[], P, P, P]], base: 0, lo: 0, hi: 0, at: null, n: P.length, used: {}, old: true, sub: S.only.mem ? T('Words from your older stations') : T('Words you’ve met'), done: function (res) { L.mixJoin(S, res.seq || []); save(); renderStats(); done(); } });
+    D.run({ words: [[[], P, P, P]], base: 0, lo: 0, hi: 0, at: null, n: P.length, used: {}, old: true, sub: S.only.mem ? T('Words from your older lessons') : T('Words you’ve met'), done: function (res) { L.mixJoin(S, res.seq || []); save(); renderStats(); done(); } });
   }
   window.kwCourse = course;   // for tests
   // The card on screen as the ladder gave it, answered once (ladAnswer) by what came of it:
@@ -2825,7 +2827,7 @@
   // rising up through it, the picture, a chime; then the word is written once, as on every new word's card (no Continue).
   // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
   // [path] a new word's tag on its card: its line and station (A1.1 · Café 1), else its topic
-  function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? T(st.sub) + ' · ' + st.name : T(word.topic || 'General'); }
+  function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? T(st.pn) + ' · ' + st.name : T(word.topic || 'General'); }
   // (the owner) a word swiped left at the start (the level check's data.start.newIds) is introduced with its meaning the first time it
   // comes, whenever and wherever that is: never a guess. The words that come as a guess are the ones never asked in a swipe.
   function swipedNew(id) { return !!data.start && (data.start.newIds || []).indexOf(id) >= 0; }

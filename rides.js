@@ -591,7 +591,7 @@
     const greet = T(['Good morning', 'Good afternoon', 'Good evening'][tod()]);
     const locked = KINDS.some(k => !s.unlocked[k] && has(FEATURE[k]));
     const el = show('<div class="kr-pk">' +
-      '<div class="kr-r"><div class="kr-hi">' + esc(r2 && !TP ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(TP ? T('Your first station') : r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
+      '<div class="kr-r"><div class="kr-hi">' + esc(r2 && !TP ? (nm ? T('One more, {name}?', { name: nm }) : T('One more?')) : greet + (nm ? ', ' + nm : '')) + '</div><div class="kr-q1">' + esc(TP ? T('Your first lesson') : r2 ? T('Where to now?') : T('Where to today?')) + '</div></div>' +
       '<div class="kr-list' + (n > 4 ? ' kr-five' : '') + '">' + cards + '</div>' +
       '<div style="flex:1;min-height:8px"></div>' +
       (TP ? '' : '<div class="kr-pkhint kr-r" style="animation-delay:.8s">' + esc(plain(locked ? T('🔒 More rides open as you go') : T('🚂 Every ride is open'))) + '</div>') +
@@ -1591,7 +1591,7 @@
       '<div class="kr-gl-h kr-r" style="animation-delay:.75s">' + esc(h) + '</div>' +
       (all.length && n ? '<div class="kr-gl-lab kr-r" style="animation-delay:' + (t0 - .15).toFixed(2) + 's">' + esc(all.length === 1 ? T('1 word met today') : T('{n} words met today', { n: all.length })) + '</div>' : '') + (all.length ? '<div class="pp-wg kr-gl-wg' + (all.length < 4 ? ' few' : '') + '" style="--n:' + Math.min(4, all.length) + '">' + grid + '</div>' : '') +
       '<div class="kr-gl-sp"></div>' +
-      (tut && store().tutMv ? '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">🎁 ' + esc(T('A reward is waiting in your passport.')) + '</div>' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T(pathG ? '30 words a day is about one station a day.' : '6 friends a day is about 2,000 words a year.') : hr ? T('Next station: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
+      (tut && store().tutMv ? '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">🎁 ' + esc(T('A reward is waiting in your passport.')) + '</div>' : '<div class="kr-gl-y kr-r" style="animation-delay:' + tEnd.toFixed(2) + 's">' + esc(!tut ? T(pathG ? '30 words a day is about one lesson a day.' : '6 friends a day is about 2,000 words a year.') : hr ? T('Next lesson: {g}', { g: hr.goal }) : T('Every journey is open now.')) + '</div>') +
       '<div class="kr-gl-end kr-r" style="animation-delay:' + (tEnd + .35).toFixed(2) + 's">' + esc(tut ? T(pathG ? 'From tomorrow: 30 words a day.' : 'From tomorrow, your daily goal: 6 new friends a day.') : T('Your words will be waiting.')) + '</div>' +
       '<div class="kr-gl-bt kr-r' + (tut && store().tutMv ? ' kr-gl-gift' : '') + '" style="animation-delay:' + (tEnd + .7).toFixed(2) + 's"><button type="button" class="kr-gl-day">🌙 ' + esc(T('Call it a day')) + '</button><button type="button" class="kr-gl-more">' + (tut && store().tutMv ? '🎁 ' + esc(T('Get my reward')) : '🚂 ' + esc(T('Keep exploring'))) + '</button></div>' +
       '</div>');

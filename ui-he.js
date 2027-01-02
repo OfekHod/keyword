@@ -135,7 +135,7 @@
     'words met': 'מילים שהכרתם',
     'clicked at first sight': 'קליק ממבט ראשון',
     'strangers you knew at once': 'זרים שזיהיתם מיד',
-    'moments together': 'רגעים ביחד', 'moment together': 'רגע ביחד', 'word warmed up': 'מילה חוממה', 'item served': 'פריט נמכר', 'STATION COMPLETE': 'התחנה הושלמה',
+    'moments together': 'רגעים ביחד', 'moment together': 'רגע ביחד', 'word warmed up': 'מילה חוממה', 'item served': 'פריט נמכר', 'LESSON COMPLETE': 'השיעור הושלם',
     'cards with your words': 'כרטיסים עם המילים שלכם',
     'right swipes of {n}': 'החלקות נכונות מתוך {n}',
     'first-sight clicks': 'קליקים ממבט ראשון',
@@ -457,7 +457,7 @@
     'Picture · which word is it?': 'תמונה · איזו מילה זו?', 'Picture · tap what you see': 'תמונה · בחרו מה שאתם רואים', 'Listen · tap the words you hear': 'הקשבה · בחרו את המילים שאתם שומעים',
     '✓ Right': '✓ נכון', '✗ Not quite · it is': '✗ לא בדיוק · זה', '✓ Done · {n} slips': '✓ סיימתם · {n} טעויות', '✓ Done · {n} slip': '✓ סיימתם · טעות {n}',
     'build the sentence': 'בנו את המשפט', 'answer what you hear': 'ענו על מה ששמעתם', 'heard again': 'שוב', 'listen': 'האזנה',
-    'Your first station': 'התחנה הראשונה שלכם', 'Next station: {g}': 'התחנה הבאה: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 6 new friends a day.': 'ממחר, היעד היומי שלכם: 6 חברים חדשים ביום.',   // [path] the tutorial
+    'Your first lesson': 'השיעור הראשון שלכם', 'Next lesson: {g}': 'השיעור הבא: {g}', 'Every journey is open now.': 'עכשיו כל המסעות פתוחים.', 'From tomorrow, your daily goal: 6 new friends a day.': 'ממחר, היעד היומי שלכם: 6 חברים חדשים ביום.',   // [path] the tutorial
     // [talk] a station's talk (live.js)
     'Real Talk': 'שיחה אמיתית',
     'Talk to someone, out loud': 'מדברים עם מישהו, בקול',
@@ -476,8 +476,8 @@
     'Hear it all': 'לשמוע הכול',
     'Again': 'שוב',
     'Go on': 'ממשיכים',
-    '{n} stations': '{n} תחנות', '{a} of {b} finished': '{a} מתוך {b} הושלמו', '{n} stations, all finished': '{n} תחנות, כולן הושלמו',
-    'Build': 'בנייה', 'Write': 'כתיבה', 'Skip for now': 'לדלג בינתיים', '{a} of {b} words': '{a} מתוך {b} מילים', '30 words a day is about one station a day.': '30 מילים ביום הן בערך תחנה אחת ביום.', 'From tomorrow: 30 words a day.': 'ממחר: 30 מילים ביום.', 'Today’s goal reached: {n} words': 'היעד היומי הושג: {n} מילים', 'Today: {n} of 30 words': 'היום: {n} מתוך 30 מילים',   // Match, Build, Write; the daily goal of 30
+    '{n} lessons': '{n} שיעורים', '{a} of {b} finished': '{a} מתוך {b} הושלמו', '{n} lessons, all finished': '{n} שיעורים, כולם הושלמו',
+    'Build': 'בנייה', 'Write': 'כתיבה', 'Skip for now': 'לדלג בינתיים', '{a} of {b} words': '{a} מתוך {b} מילים', '30 words a day is about one lesson a day.': '30 מילים ביום הן בערך שיעור אחד ביום.', 'From tomorrow: 30 words a day.': 'ממחר: 30 מילים ביום.', 'Today’s goal reached: {n} words': 'היעד היומי הושג: {n} מילים', 'Today: {n} of 30 words': 'היום: {n} מתוך 30 מילים',   // Match, Build, Write; the daily goal of 30
     'Match the words': 'מתאימים מילים', 'Tap or drag a word to its meaning': 'נגיעה או גרירה ממילה לפירוש שלה', 'Word puzzle': 'פאזל מילים', 'One word, harder each time': 'מילה אחת, כל פעם קצת יותר קשה', 'Five at once': 'חמש בבת אחת', 'Every part finds its word': 'כל חלק מוצא את המילה שלו', 'Non-stop': 'בלי הפסקה', 'Words that keep coming': 'מילים שממשיכות להגיע', 'One part, many words': 'חלק אחד, הרבה מילים', 'What comes with it?': 'מה בא איתו?', 'Sentence puzzle': 'פאזל משפטים', 'A sentence from parts': 'משפט מחלקים', 'Two parts, one extra': 'שני חלקים ואחד מיותר', 'Now by ear': 'עכשיו לפי שמיעה', 'Extras that look alike': 'חלקים דומים מבלבלים', 'Three parts': 'שלושה חלקים', 'Three parts, by ear': 'שלושה חלקים, לפי שמיעה', 'Letter by letter': 'אות אחרי אות', 'Listen and match': 'מקשיבים ומתאימים', 'Now the other way': 'עכשיו בכיוון ההפוך', 'Put it together': 'מרכיבים את המילה',   // the word games without a keyboard (matchlab.js)
     'Leave the ride': 'לצאת מהנסיעה', 'Last card': 'הכרטיס הקודם', '{n} cards back': 'לפני {n} כרטיסים', 'Side trips': 'טיולי צד', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
     'Passed': 'עברתם', 'Next stop': 'התחנה הבאה',   // [path] the stations (rides.js, pathmap.js)
@@ -490,7 +490,7 @@
     'A short story with your new words. Listen, and help it along.': 'סיפור קצר עם המילים החדשות שלכם. הקשיבו ועזרו לו להתקדם.',
    
     'Your reward: your first game!': 'הפרס שלכם: המשחק הראשון!',
-    'Every station has one. It opens once you have met all of its words.': 'לכל תחנה יש משחק. הוא נפתח אחרי שהכרתם את כל המילים שלה.',
+    'Every lesson has one. It opens once you have met all of its words.': 'לכל שיעור יש משחק. הוא נפתח אחרי שהכרתם את כל המילים שלו.',
     'A reward is waiting in your passport.': 'פרס מחכה לכם בדרכון.',
     'Get my reward': 'לקבל את הפרס',
     // the Class tab: classbook.js
@@ -499,8 +499,8 @@
     'Lesson {n}': 'שיעור {n}', 'Part {n}': 'חלק {n}', 'All its words': 'כל המילים בשיעור', 'Pages {a} to {b} are in so far.': 'בינתיים יש כאן את עמודים {a} עד {b}.', 'Your class book, coming later': 'ספר הלימוד שלכם, בקרוב',
     'from {w}': 'מהמילה {w}', 'Which form fits?': 'איזו צורה מתאימה?', 'Choose the word that fits the sentence': 'בחרו את המילה שמתאימה למשפט',
     'Library': 'ספרייה', '{a} of {b} read': '{a} מתוך {b} נקראו', 'Back to me': 'חזרה אליי',
-    'Stations': 'תחנות', 'of {n} met': 'מתוך {n} הכרתם', '{n} words to meet': '{n} מילים להכיר',
-    'Back to the train': 'בחזרה לרכבת', 'The whole journey': 'כל המסע', 'Not visited yet': 'עוד לא ביקרתם', 'All my words': 'כל המילים שלי', 'A mix of all the words you’ve met': 'ערבוב של כל המילים שהכרתם', 'ALL MY WORDS': 'כל המילים שלי', 'Learn the words': 'לומדים את המילים', 'Build sentences': 'בונים משפטים', 'Have a talk': 'מנהלים שיחה', 'Follow a story': 'עוקבים אחרי סיפור', 'Start here': 'מתחילים כאן', 'Every word is a friend': 'כל מילה היא חברה', 'Friends': 'חברות', 'Met': 'הכרתם', 'Still to meet': 'עוד לא הכרתם', '{a} of {b} words are friends': '{a} מתוך {b} מילים הן חברות', '{a} stations, {b} words': '{a} תחנות, {b} מילים',   // [path] the map (stationmap.js)
+    'Build first': 'קודם בונים', 'Match first': 'קודם מתאימים', 'of {n} met': 'מתוך {n} הכרתם', '{n} words to meet': '{n} מילים להכיר',
+    'Back to the train': 'בחזרה לרכבת', 'The whole journey': 'כל המסע', 'Not visited yet': 'עוד לא ביקרתם', 'All my words': 'כל המילים שלי', 'A mix of all the words you’ve met': 'ערבוב של כל המילים שהכרתם', 'ALL MY WORDS': 'כל המילים שלי', 'Learn the words': 'לומדים את המילים', 'Build sentences': 'בונים משפטים', 'Have a talk': 'מנהלים שיחה', 'Follow a story': 'עוקבים אחרי סיפור', 'Start here': 'מתחילים כאן', 'Every word is a friend': 'כל מילה היא חברה', 'Friends': 'חברות', 'Met': 'הכרתם', 'Still to meet': 'עוד לא הכרתם', '{a} of {b} words are friends': '{a} מתוך {b} מילים הן חברות', '{a} lessons, {b} words': '{a} שיעורים, {b} מילים',   // [path] the map (stationmap.js)
     'Build the words': 'בונים את המילים', 'Tap the pieces in order': 'בחרו את החלקים לפי הסדר', '1 word closer to being a friend': 'מילה אחת קרובה יותר להיות חברה', '{n} words closer to being friends': '{n} מילים קרובות יותר להיות חברות',
     'Tap the letters in order': 'בחרו את האותיות לפי הסדר', 'Tap the word parts in order': 'בחרו את חלקי המילה לפי הסדר', 'Tap the words in order': 'בחרו את המילים לפי הסדר', 'Meet {n} new words': 'הכירו {n} מילים חדשות', 'new words': 'מילים חדשות', 'Swipe {n} words to their pictures': 'החליקו {n} מילים לתמונות שלהן', 'Build sentences and answer questions': 'בנו משפטים וענו על שאלות', 'Every ticket is a journey': 'כל כרטיס הוא מסע', 'Each one has its own destination. This one: meet {n} new words. Strangers today, friends soon.': 'לכל מסע יעד משלו. במסע הזה: הכירו {n} מילים חדשות. היום זרות, בקרוב חברות.', 'Warm up with words you know': 'חימום עם מילים שאתם מכירים', 'Turn {n} words into friends': 'הפכו {n} מילים לחברות', 'Learn the {g} words together': 'למדו יחד את המילים של {g}', 'Use {v} in past, present and future': 'השתמשו ב-{v} בעבר, בהווה ובעתיד', 'Read a short story with your words': 'קראו סיפור קצר עם המילים שלכם', 'Serve customers in {l}': 'שרתו לקוחות ב{l}', 'Listen and solve {n} cases': 'הקשיבו ופתרו {n} תיקים', '{n} new words': '{n} מילים חדשות', 'ONE TRAIN · {n} NEW WORDS': 'רכבת אחת · {n} מילים חדשות', 'past, present, future': 'עבר, הווה, עתיד', 'tenses': 'זמנים', '{n} sentences': '{n} משפטים', 'sentences': 'משפטים', 'Your first day: 1 new friend': 'היום הראשון שלכם: חבר חדש אחד', 'Your first day: {n} new friends': 'היום הראשון שלכם: {n} חברים חדשים', '1 new friend today': 'חבר חדש אחד היום', '{n} new friends today': '{n} חברים חדשים היום', '+{n} more': '+{n} נוספות', 'TUTORIAL COMPLETE': 'ההדרכה הושלמה', 'TODAY’S GOAL': 'היעד של היום', '1 word met today': 'מילה אחת הכרתם היום', '{n} words met today': '{n} מילים הכרתם היום', '6 friends a day is about 2,000 words a year.': '6 חברים ביום הם בערך 2,000 מילים בשנה.', 'You have tried every kind of journey.': 'ניסיתם כל סוג של מסע.', 'Keep exploring, or call it a day. Your words will be waiting.': 'המשיכו לטייל, או סיימו להיום. המילים שלכם יחכו לכם.', 'You’re ready to go places 🎉': 'אתם מוכנים לצאת לדרך 🎉', 'Every journey is open now. Pick whichever fits your mood. From tomorrow, your daily goal: 6 new friends a day.': 'עכשיו כל המסעות פתוחים. בחרו את מה שמתאים למצב הרוח. ממחר, היעד היומי שלכם: 6 חברים חדשים ביום.', 'Today’s goal reached: {n} new friends': 'הגעתם ליעד היומי: {n} חברים חדשים', 'Today: {a} of {b} new friends': 'היום: {a} מתוך {b} חברים חדשים', 'Today’s goal: finish the tutorial': 'היעד של היום: לסיים את ההדרכה', '{a} of {b} journeys': '{a} מתוך {b} מסעות', 'One more to go!': 'עוד אחד וסיימתם!', 'Journey {a} done!': 'מסע {a} הושלם!', 'Next stop: {r}': 'התחנה הבאה: {r}', '{a} of {b} new friends': '{a} מתוך {b} חברים חדשים', 'Today’s goal reached!': 'הגעתם ליעד היומי!', 'Today’s goal': 'היעד של היום', 'Call it a day': 'מספיק להיום', 'Keep exploring': 'להמשיך לטייל', 'Your words will be waiting.': 'המילים שלכם יחכו לכם.', 'Type it in {l}': 'הקלידו ב{l}', 'Now type it in {l}': 'עכשיו הקלידו ב{l}', 'Swipe the word to its picture': 'החליקו את המילה לתמונה שלה', 'Someone says this to you. Answer: {a}': 'מישהו אומר לכם את זה. ענו: {a}',
     'Type what you hear, in English': 'הקלידו ב{N} את מה ששמעתם', 'What does it mean?': 'מה זה אומר?',
@@ -591,7 +591,7 @@
     'Which do you know?': 'אילו מהן אתם מכירים?',
     'Nice. A harder one.': 'יפה. עכשיו קשה יותר.',
     'Swipe right if you know it, left if not. The game starts at your level.': 'החליקו ימינה אם אתם מכירים, שמאלה אם לא. המשחק מתחיל ברמה שלכם.',
-    'Do you still know it?': 'עדיין זוכרים?', 'I forgot it': 'שכחתי', 'Words you’ve met': 'מילים שהכרתם', 'Words from your older stations': 'מילים מתחנות קודמות',
+    'Do you still know it?': 'עדיין זוכרים?', 'I forgot it': 'שכחתי', 'Words you’ve met': 'מילים שהכרתם', 'Words from your older lessons': 'מילים משיעורים קודמים',
     'Memory stop': 'תחנת זיכרון', 'MEMORY STOP': 'תחנת זיכרון', 'Refresh older words': 'לרענן מילים ישנות',
     'KNOW': 'מכיר',
     'NEW': 'חדש',
