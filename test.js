@@ -3027,6 +3027,7 @@ check('order card: its words, its two answers and its verdict share one place, t
     check('every word of ' + c[0] + ' has its recording', [W.length > 1400, W.filter(function (x) { return !R[x.id] || !fs.existsSync(c[4] + R[x.id] + '.mp3'); }).map(function (x) { return x.id; })], [true, []]);
   });
   const eh = require('./eh-words.js').audio;
+  check('english for Hebrew speakers: no word without a recording', require('./eh-words.js').filter(function (x) { return !eh[x.id]; }).map(function (x) { return x.de; }), []);
   check('english for Hebrew speakers: every word\'s recording is there', Object.keys(eh).filter(function (k) { return !fs.existsSync(eh[k] + '.mp3'); }), []);
 })();
 // ---- [wask] the word asked on a sentence: does its meaning stand in the translation? (story.js stands)

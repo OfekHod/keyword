@@ -650,5 +650,22 @@
     "syrup", "tail", "technology", "ten-grams", "the-sales", "thermometer", "thessaloniki", "to-be-bored", "to-be-located", "to-carry", "to-hug", "to-joke", 
     "to-kiss", "to-make-a-mistake", "to-me", "to-owe", "to-quarrel", "to-recall", "to-seem", "to-take-care-of", "to-take-photos", "to-the-left", "to-watch", "to-water", 
     "to-you", "toilet-paper", "too", "tour-guide", "tracksuit", "trolleybus", "tzatziki", "user", "vase", "walnut", "wardrobe", "warsaw", 
-    "washbasin", "watch", "we-ll-see", "website", "where-are-you-from", "whoever", "woollen", "worker", "worse", "wrist"];
+    "washbasin", "watch", "we-ll-see", "website", "where-are-you-from", "whoever", "woollen", "worker", "worse", "wrist", 
+    // (words of English for Hebrew speakers that had no recording; en-US-AriaNeural)
+    "a-lot", "ad", "additional", "agriculture", "alive", "another", "aquarium", "arab", "area", "argument", "audience", "bath", 
+    "bell", "beloved", "bless-you", "broken-telephone", "buyer", "candy", "careerist", "caricature", "carpet", "cart", "case", "cash-register", 
+    "cell-phone", "cellular-phone", "certificate", "checkers", "cinematheque", "classic", "clerk", "closet", "communication", "correction", "crazy", "diary", 
+    "dove", "dreidel", "drinks", "each-other", "emotion", "equal", "error", "everyday-life", "family-name", "french-fries", "garment", "generally", 
+    "gentle", "give-me", "good-looking", "halacha", "health-fund", "henna", "here-is", "hitchhike", "holy", "hostel", "information-service", "irritable", 
+    "is-it", "it-s-nothing", "jealousy", "jewish", "journey", "land", "legend", "like-this", "lots", "mark", "marriage-contract", "mikveh", 
+    "nag", "nobody", "nonsense", "notice", "ok", "okay", "one-moment", "outside-of", "paradise", "period", "pessimistic", "photography", 
+    "plural", "promenade", "puppy", "quite", "realistic", "really-something", "rebbe", "reform", "regarding", "regards", "regular", "regular-visitor", 
+    "research", "researcher", "reservation", "role", "roll", "sabbath-eve", "scroll", "seller", "sephardi", "shabbat-shalom", "shadow", "silly", 
+    "sir", "sneakers", "soda-water", "speaker", "stick", "store", "strength", "suitable", "sure", "symbol", "tall", "tallit", 
+    "tap", "taste", "teenage-boy", "the-afterlife", "the-israelites", "the-whole-world", "their", "to-announce", "to-approach", "to-be-ashamed", "to-be-enough", "to-be-happy", 
+    "to-be-surprised", "to-brush", "to-connect", "to-conquer", "to-correspond", "to-do-laundry", "to-envy", "to-exist", "to-fear", "to-fix", "to-go-down", "to-go-up", 
+    "to-grow-up", "to-heat", "to-immigrate-to-israel", "to-intend", "to-introduce", "to-keep", "to-lift", "to-make-eyes-at", "to-parachute", "to-press", "to-put-down", "to-replace", 
+    "to-request", "to-research", "to-ring", "to-rinse", "to-run-away", "to-say-kiddush", "to-tidy", "to-town", "to-turn-around", "to-waste", "toasted-sandwich", "torah", 
+    "trash", "trouble", "undershirt", "university-graduate", "up", "vacation", "verse", "very-happy", "what-luck", "what-s-up", "with-pleasure", "worthwhile", 
+    "you-all", "young-man"];
 })(typeof self !== 'undefined' ? self : this);
