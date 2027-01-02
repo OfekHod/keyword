@@ -672,7 +672,7 @@
       sub.textContent = T("Get its meaning, write it once yourself, and it's yours."); delay(sub, 0.5);
     } else {   // the rides: three tickets fan in (Bond Lane, Small Talk Express, Speed Dating)
       const art = el('div', 'si-art si-a2'), fan = el('div', 'si-fan si-r');
-      [['Bond Lane', '#9775fa', -3, -16, -52], ['Small Talk Express', '#e599f7', 1, 8, 0], ['Speed Dating', '#f783ac', -2, -4, 52]].forEach(function (t, i) {
+      (window.KW_PATHV && window.KW_PATHV.on() ? [['Match', '#9775fa', -3, -16, -52], ['Build', '#e599f7', 1, 8, 0], ['Write', '#f783ac', -2, -4, 52]] : [['Bond Lane', '#9775fa', -3, -16, -52], ['Small Talk Express', '#e599f7', 1, 8, 0], ['Speed Dating', '#f783ac', -2, -4, 52]]).forEach(function (t, i) {
         const k = fan.appendChild(el('div', 'si-tk'));
         k.style.setProperty('--c', t[1]); k.style.setProperty('--r', t[2] + 'deg'); k.style.setProperty('--x', t[3] + 'px'); k.style.setProperty('--y', t[4] + 'px'); k.style.setProperty('--d', (0.3 + i * 0.5) + 's');   // one after another, half a second apart
         k.appendChild(el('b', '', T(t[0])));
@@ -823,6 +823,7 @@
     c.b.textContent = shown(w);
     shrink(c.b, train ? 31 : 23);
     if (reveal && c.b.animate) c.b.animate([{ opacity: 0, transform: 'translateY(10px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    const A = root.KW_APP && root.KW_APP.lab, id = w && w.id; if (A && A.sayCard) setTimeout(function () { if (deck && deck.cards[0] === c) A.sayCard(id); }, reveal ? 200 : 450);   // (the owner) it is said, in the language learned
   }
   function renderCard(c) {
     const d = c.d.x - (c.top || c.flying ? 0 : deck.p * LIFT);
@@ -950,6 +951,7 @@
     fling(c, know, vx, vy);
     deck.cards.forEach(function (k) { k.d.x -= lift; k.d.to -= 1; });
     if (!cur) {   // the end: the rest of the stack fades away, then the result
+      if (root.KW_APP && root.KW_APP.lab && root.KW_APP.lab.sayCard) root.KW_APP.lab.sayCard('');
       deck.cards.forEach(function (k) { k.d.to = 3; });
       if (train) updateCheck();
       rise();

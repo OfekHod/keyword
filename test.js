@@ -2175,7 +2175,13 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('word games: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
     (function () {   // (the owner: "even with 0 stations it's there, so you can always play it") no game gray, the button there from the tutorial on, the new words met at its end
       const ap = fs.readFileSync('app.js', 'utf8'), rd = fs.readFileSync('rides.js', 'utf8'), lab = ap.slice(ap.indexOf('function labOf()'), ap.indexOf('function groupOpenCards'));
-      check('side trips: always there and always to be played, the words that filled one up met at its end', [/trips: side,/.test(rd), /L\.can\(NEED\[k\]\)/.test(src), /L\.round\(NEED\[k\]\)/.test(src), /fresh = L\.done\(\)/.test(src), /exploreIds\(\)/.test(lab) && /metByGame\(/.test(lab), /if \(host\.opts && host\.opts\.fill\) metByGame\(host\.opts\.fill\)/.test(ap), /\|\| MAP && A\(\)\.shopOk\(\)\) add\('market'\)/.test(rd)], [true, true, true, true, true, true, true]);
+      check('side trips: always there and always to be played, the words that filled one up met at its end', [/trips: side,/.test(rd), /L\.can\(NEED\[k\]\)/.test(src), /L\.round\(NEED\[k\]\)/.test(src), /fresh = .*L\.done\(\)/.test(src), /exploreIds\(\)/.test(lab) && /metByGame\(/.test(lab), /if \(host\.opts && host\.opts\.fill\) metByGame\(host\.opts\.fill\)/.test(ap), /\|\| MAP && A\(\)\.shopOk\(\)\) add\('market'\)/.test(rd)], [true, true, true, true, true, true, true]);
+    })();
+    (function () {   // (the owner) "a word I made a mistake with comes first in the next games, up to 8, until I get it through all the stages"; no end scene; a word said when touched, not when matched; a speaker matched right shows its word
+      const ap = fs.readFileSync('app.js', 'utf8');
+      check('match: struggled words first, at most half the game, off the list once through every stage without a mistake', [/H = !FX && L\.hard \? L\.hard\(8\)/.test(src), /if \(DEEP && L\.learnt\) L\.learnt\(DEEP\)/.test(src), /hardL\(\)\.push\(id\)/.test(ap), /if \(!slip\[clsId\(k\)\]\)/.test(ap)], [true, true, true, true]);
+      check('match: no scene at its end; said as the finger is on it; the speaker turns into the word when right', [/nothing typed/.test(src), (src.match(/heard\(/g) || []).length > 1, /if \(ear\) written\(/.test(src)], [false, true, true]);
+      check('match: a long word gets smaller, never cut', /overflowWrap = 'normal'/.test(src), true);
     })();
     check('word games: they write nothing of the player', /\.save\(|lad\.words\s*\[|data\(\)\.\w+\s*=[^=]/.test(src), false);
   })();
@@ -2191,14 +2197,17 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('class: a lesson\'s parts hold all its words, each enough for Match the words', M.lessons.map(function (i) { const l = M.lesson(i, any); return [l.parts.reduce(function (n, p) { return n + p.length; }, 0) === l.all.length, l.parts.every(function (p) { return p.length >= 16 || l.parts.length < 2; })]; }).filter(function (x) { return !x[0] || !x[1]; }), []);
     check('class: after class: the right form is in the sentence and among no wrong ones', D.S.filter(function (s) { const w = s[0].split(/\s+/)[s[1]]; return !w || s[3].length < 2 || s[3].some(function (o) { return w.replace(/[.,!?;:"”]+$/, '') === o; }); }).map(function (s) { return s[0]; }), []);
     (function () { const f = M.forms(6, 129, function () { return 0; }), c = {}; f.forEach(function (x) { c[x.id] = (c[x.id] || 0) + 1; }); check('class: six sentences, three forms each, no word more than twice', [f.length, f.every(function (x) { return x.o.length === 2 && x.w[x.at] === x.a + x.f + x.z; }), Object.keys(c).every(function (k) { return c[k] < 3; })], [6, true, true]); })();
-    (function () {   // (the owner: "let's make a word a friend after the matching game, the 8 we practice with word parts")
-      const S = L.newState({}); S.dayT = 100; L.explore(S, [{ id: 'm' }]); const out = L.befriend(S, ['m', 'n']), again = L.befriend(S, ['m']);
-      check('class: a word that went all the way is a friend, met before or not; it rests a day; once', [out, again, L.isFriend(S, 'm'), L.isFriend(S, 'n'), S.words.n.rest.until, L.resting(S, 'n')], [['m', 'n'], [], true, true, 101, true]); })();
+    (function () {   // (the owner) Match, Build, Write: "we will not add them as friends from the matching game: just met words, friends will come only from the bond lane"
+      const S = L.newState({}); S.dayT = 100; L.explore(S, [{ id: 'm' }]); const out = L.matched(S, ['m', 'n', 'o'], ['m', 'n']), again = L.matched(S, ['m', 'o'], ['o']);
+      check('match: every word of a round is met, none a friend; the ones taken further a step on', [out, again, ['m', 'n', 'o'].map(function (i) { return !!S.words[i] && !L.isFriend(S, i); }), ['m', 'n', 'o'].map(function (i) { return !!S.words[i].deep; }), S.words.n.test], [['n', 'o'], [], [true, true, true], [true, true, true], 1]);
+      const n0 = Object.keys(S.items).length; L.stepOut(S, ['m', 'n']); const gone = [!S.words.m, !S.words.n, Object.keys(S.items).length < n0]; L.stepIn(S);
+      check('write: words met step out for its swipes, and are back as they were when it ends', [gone, !!S.words.m && !!S.words.n, Object.keys(S.items).length === n0, S.held], [[true, true, true], true, true, undefined]); })();
     check('a new version also comes on the stations\' screen, not only at a next card', [/newVersion = url; menuNew\(\); return true/.test(fs.readFileSync('app.js', 'utf8')), /busy: function \(\) \{ return !!\(live/.test(fs.readFileSync('passport.js', 'utf8'))], [true, true]);
     const pp = fs.readFileSync('passport.js', 'utf8'), cb = fs.readFileSync('classbook.js', 'utf8'), ap = fs.readFileSync('app.js', 'utf8');
     check('class: the tab is there from the start, in the tutorial too', /cls: P\.cls \? function/.test(fs.readFileSync('rides.js', 'utf8')), true);
     check('class: a whole book says so, a part of one does not', [B.make(Object.assign({}, D, { full: 1 })).full, M.full], [true, !!D.full]);
-    check('class: the parts add up to the lesson, its most basic words last', M.lessons.every(function (i) { const l = M.lesson(i, any, function (x) { return x.length < 4; }), p = [].concat.apply([], l.parts), b = p.map(function (k) { return B.idOf(k).length < 4; }); return p.length === l.all.length && b.lastIndexOf(false) < b.indexOf(true); }), true);
+    (function () { const bs = function (x) { return x.length < 4; }, z = M.lesson('b', any, bs); check('class: the basic words are in no lesson but in the Basics, each once; the parts add up', [M.lessons.every(function (i) { const l = M.lesson(i, any, bs), p = [].concat.apply([], l.parts); return p.length === l.all.length && !p.some(function (k) { return bs(B.idOf(k)); }); }), z.all.length > 0 && z.all.every(function (k) { return bs(B.idOf(k)); }), new Set(z.all.map(B.idOf)).size === z.all.length, [].concat.apply([], z.parts).length === z.all.length], [true, true, true, true]); })();
+    check('keys: the speaker\'s key says a word that is heard and written', /germanVisible\(\) \|\| mode === 'question' && current\.listen\)/.test(fs.readFileSync('app.js', 'utf8')), true);
     check('class: gray where the course has no book, and never opened', [/if \(!D \|\| ENV \|\| !D\.W\.length\) return 'soon'/.test(ap), /if \(SOON && w === CP\) w \+= /.test(pp), /classList\.contains\('soon'\)\) soon\(b\)/.test(pp)], [true, true, true]);
     const T = { 'Your class book, coming later': 1, 'Our page': 1, 'Lessons': 1, 'Class': 1, 'from {w}': 1, 'new friend': 1, 'Which form fits?': 1, 'Choose the word that fits the sentence': 1 }; (cb.match(/[^.\w]T\('[^']+'/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('class: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
@@ -2217,7 +2226,6 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('rides: onboarding: one ride after the other, no connection meanwhile (the tickets), then the usual rules', steps, [
       ['friends', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
       ['mystery', [false, false, false], []], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
-    check('tutorial: Bond Lane stays short: 3 words and 12 stops at most', [12, 3, 2, 0].map(function (n) { const t = RL.tutWords(n); return t.show + '/' + t.meet + '/' + t.len; }), ['3/6/12', '3/6/12', '2/4/10', '0/0/6']);
     const p = Object.assign(RL.fresh(), { obP: 1, obK: 'friends' }), pw = [[RL.obNext(p), RL.obLocked(p, 'friends'), RL.obLocked(p, 'swipe')]];
     RL.took(p, 'friends'); pw.push([RL.obNext(p), p.ob]);   // (rides.js obSync says which is next)
     p.obK = 'mystery'; pw.push([RL.obNext(p), RL.obLocked(p, 'friends'), RL.connections([], 'friends', op, p)]); p.ob = RL.ONBOARD.length; pw.push([RL.obNext(p), RL.obLocked(p, 'swipe')]);
@@ -2337,8 +2345,8 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     const M = function (id) { return !!met[id]; }, F = function (id) { return !!fr[id]; };
     s0.ids.slice(0, 5).forEach(function (id) { fr[id] = 1; });
     s0.ids.slice(5, 11).forEach(function (id) { met[id] = 1; });
-    const BL = function (x) { return function (i) { return Object.assign({ noTalk: true, noTale: true, bond: i === 0 }, x); }; };
-    check('path: (the owner) Bond Lane once a station: not ridden yet, the train stays, whatever its words; ridden once, on (no sentences or story here), whatever its words', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function () { return false; }, function () { return false; }, BL())], [0, 1, 1]);
+    const BL = function (x) { return function (i) { return Object.assign({ noTalk: true, noTale: true, match: i === 0 ? 2 : 0 }, x); }; };
+    check('path: Match not played yet, the train stays, whatever its words; played, on (no sentences or story here), whatever its words', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function () { return false; }, function () { return false; }, BL())], [0, 1, 1]);
     s0.ids.forEach(function (id) { met[id] = 1; });
     (function () {   // (the owner) fewer and bigger stations: about 30 words, goal words and others; a game of before keeps what it finished
       const n = P.st.map(function (s) { return s.ids.length; }), was = P.was, mv = function (id, start, k) { const ok = {}; was.slice(was.indexOf(start), k === undefined ? was.indexOf(id) : k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(P, was, id, was.indexOf(start), ok); return [P.st[m.at].sub, P.st[m.start].id, P.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < P.st[m.at].line; }), !ok[P.st[m.at].id]]; };
@@ -2369,15 +2377,16 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         check('path ' + y[1] + ': a game of the order before keeps every finished station and goes on where it was', bad, []);
       });
     })();
-    const more = { bond: true, talk: false, tale: false }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
-    more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
-    check('path: then its sentences and its story: only then on', r, ['friends+ mystery- tales-', 0, 'friends+ mystery+ tales-', 1]);
+    const more = { match: 2, bond: false, talk: 0, tale: 0 }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
+    more.talk = 1; r.push(k()); more.tale = 1; r.push(k(), PA.advance(P, 0, M, F, MO)); more.bond = true; r.push(k());
+    check('path: Match, then Build (sentences, then the talk): on to the next station; Write stays open and can be skipped', r, ['match+ mystery- friends-', 0, 'match+ mystery- friends-', 'match+ mystery+ friends-', 1, 'match+ mystery+ friends+']);
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
       const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
-      check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(3, 0, { bond: true }), say(3, 0, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
-        ['0/1 0/1 0/1', '0/1 0/1 0/1', '1/1+ 0/1 0/1', '1/1+ 1/1+ 0/1', true]);
-      check('path: every other station too: one Bond Lane, then its sentences', [say(29, 9, { lite: false }), say(3, 0, { lite: false, bond: true })], ['0/1 0/1 0/1', '1/1+ 0/1 0/1']);
+      check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(16, 0, { match: 1 }), say(16, 0, { match: 1, talk: 1, tale: 1 }), PA.passed(P, big, on(16), on(0), function () { return { lite: true, match: 1, talk: 1, tale: 1 }; })],
+        ['0/1 0/2 0/1', '0/1 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 2/2+ 0/1', true]);
+      check('path: every other station: two rounds of Match, one if every word is met by then', [say(16, 0, { lite: false, match: 1 }), say(99, 0, { lite: false, match: 1 }), say(99, 0, { lite: false })], ['1/2 0/2 0/1', '1/1+ 0/2 0/1', '0/2 0/2 0/1']);
+      check('path: a station finished before stays finished, its gold is for writing', PA.steps(P, big, on(3), on(0), function () { return { ok: true }; }).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '), 'match+ mystery+ friends-');
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
@@ -2510,7 +2519,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('explore: a known one comes first asked', first[ids[1]], 'word');
   })();
   { const PJ = require('fs').readFileSync(__dirname + '/passport.js', 'utf8'), RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8'), AJ = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
-    check('passport: the tutorial is ridden from it: a box for every step, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), ['friends', 'mystery', 'talk', 'tales'].every(function (k) { return new RegExp('NOTE = \\{[^}]*' + k + ": '").test(PJ); }), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
+    check('passport: the tutorial is ridden from it: a box for every step, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), ['match', 'mystery', 'friends'].every(function (k) { return new RegExp('NOTE = \\{[^}]*' + k + ": '").test(PJ); }), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
     (function () {   // a test read instead of heard (card.read): right, almost a friend, asked from the other language next; with a hint or missed, never
       const LL = require('./ladder.js'), run = function (res, more) {
         const S = LL.newState(); LL.meet(S, [{ id: 'x' }], 't'); S.words.x.test = 1; S.n = 50;
@@ -2605,7 +2614,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       }
       check('stranger: 150 rides: its end counts every word met on it; every stranger shown comes; every word aboard is met', [off, gone, left], [0, 0, 0]);
       { const A = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
-        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /own\.slice\(0, 12\)\.filter\(swipedNew\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ asked\[id\] = 1/.test(A), true); }
+        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /own\.slice\(0, 12\)\.filter\(function \(id\) \{ return !S\.words\[id\] && swipedNew\(id\); \}\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ if \(!pathOn\(\) \|\| !S\.words\[id\]\) asked\[id\] = 1/.test(A), true); }
       check('deck: as many cards as the ride takes words, no more (app.js deckRun)', /n: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
     })();
     check('deck: fewer than 3 swiped left: only those are strangers, every word swiped right is tested', join('kkkknkkknk'), ['d4,d8', 'd0,d1,d2,d3,d5,d6,d7,d9', 8]);
@@ -2952,7 +2961,7 @@ check('which is its English, picked wrong: the right one turns green by itself a
 check('order card: its words, its two answers and its verdict share one place, there from the start (ordRoom), so the picture never moves', [/ordRoom\(tiles, opts/.test(grab('showOrder')), /ordRoom\(tiles/.test(grab('qaPick')), /sceneFit|insertBefore/.test(grab('orderEnglish') + grab('orderCheck') + grab('qaPickDone')), /ordSwap\(/.test(grab('orderEnglish')) && /ordSwap\(/.test(grab('orderCheck'))], [true, true, false, true]);
   check('sentence: its recording fetched ahead (the ride\'s first while the train pulls out), the same card served as looked up', [/aheadRng\(\)/.test(grab('next')), /sentAhead\(\)/.test(grab('roundAnswered')), /ahead\(r\)/.test(fs.readFileSync('rides.js', 'utf8').split('function openRide')[1].slice(0, 300)), /JSON\.parse\(JSON\.stringify\(data\.lad\)\)/.test(grab('sentAhead'))], [true, true, true, true]);
   check('story: a word asked both ways: the keys stay for its second side only (kbOn never left on), down through the next sentence', [/kbOn = true; kbFold\(t\); cur\.kbOn = false;/.test(grab('storyAskHeard')), /kbOn = false/.test(grab('sceneSink'))], [true, true]);
-  check('sentence, question said and then typed: its box and keys only after the voice', [/qaTyped\(sentGap/.test(grab('showSentence')), /boxHeard\(/.test(grab('qaTyped')), /afterSpeech\(said\)/.test(grab('boxHeard'))], [true, true, true]);
+  check('sentence, question said and then typed: its box and keys only after the voice', [/\(choosing\(\) \? qaPick : qaTyped\)\(sentGap/.test(grab('showSentence')), /boxHeard\(/.test(grab('qaTyped')), /afterSpeech\(said\)/.test(grab('boxHeard'))], [true, true, true]);
   check('station finished: its fireworks and fanfare are over before its scene goes, one recording on a phone', [/station: true/.test(fs.readFileSync('pathmap.js', 'utf8')), /KW_FIREWORKS_OFF\(\)/.test(fs.readFileSync('pathmap.js', 'utf8')), /fwClip\(FW_STATION, STATION_NOTES/.test(fs.readFileSync('app.js', 'utf8'))], [true, true, true]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
   // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),

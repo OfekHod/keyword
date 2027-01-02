@@ -1,11 +1,13 @@
 // KeyWord: the path (the owner's idea). A course's words in stations along lines (the Essentials, A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
-// the player at one station. A station has three steps, in order (the owner), each one ride: Bond Lane (once, however many words and
-// friends it brought: never a second one at the same station), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
+// the player at one station. A station has three steps, in order (the owner): Match (the matching game, two rounds of 16 of its words: they are
+// met), Build (its sentences and questions by choosing, then its talk or story) and Write (typing: the one way to a friend). Match and Build
+// done: the train moves on. Write can be skipped: it waits at the station, done it is golden. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
   const NEED = 5;   // the friends of a station a new word kept back waits for (app.js pathOrder)
   const FIRST = 12;   // of a station of about 30 words: so many met make it one known well (known)
-  const STEPS = ['friends', 'mystery', 'tales'];   // the ride of each step (rides.js)
-  const LITE = { words: 3, friends: 2 };   // (the owner) the tutorial, the first station: what one short ride of each step brings, so no step is asked twice
+  const STEPS = ['match', 'mystery', 'friends'];   // Match, Build, Write (rides.js: the ride of each; Match is no ride, matchlab.js)
+  const ROUNDS = 2;   // Match: 16 words a round, a station has about 30
+  const LITE = { words: 8 };   // (the owner) the tutorial, the first station: one short round of Match, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
     const st = [], of = {};
@@ -34,22 +36,21 @@
     s.ids.forEach(function (id) { if (fr(id)) { f++; m++; } else if (met(id)) m++; });
     return { met: m, fr: f, tot: s.ids.length, need: Math.min(NEED, s.ids.length) };
   }
-  // its steps: [{ k: the ride, a: done so far, b: of how many, done }]. more(i): what the words cannot say: { ok: passed before
-  // the steps were (all done), talk, tale: ridden here, noTalk, noTale: the station has none (yet): no such step, lite: the tutorial's station, a shorter ride (LITE), bond: its Bond Lane ridden to its end }
+  // its steps: [{ k: the step, a: done so far, b: of how many, done, ride: what is ridden next in it, opt: the train does not wait for it }].
+  // more(i): what the words cannot say: { ok: passed before the steps were (Match and Build done), match: its rounds played, talk, tale: ridden here, noTalk,
+  // noTale: the station has none (yet), lite: the tutorial's station (one round), bond: Write ridden to its end }
   function steps(P, i, met, fr, more) {
     const p = prog(P, i, met, fr), m = (more && more(i)) || { noTalk: true, noTale: true }, ok = !!m.ok, out = [];
-    const add = function (k, a, b) { out.push({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }); };
+    const add = function (k, a, b, x) { out.push(Object.assign({ k: k, a: ok ? b : Math.min(a, b), b: b, done: ok || a >= b }, x)); };
     if (!p.tot) return out;
-    // Bond Lane: done once it was ridden to its end here, one time (the owner: "just only one and then move to the sentences and
-    // questions"; until then a station asked for 12 words met and 5 friends: two or three rides). met: [the words met, of how many]: any new ones on it?
-    const M = Math.min(m.lite ? LITE.words : p.tot, p.tot);
-    add('friends', m.bond ? 1 : 0, 1);
-    out[0].met = [out[0].done ? M : Math.min(p.met, M), M];
-    if (!m.noTalk) add('mystery', m.talk ? 1 : 0, 1);
-    if (!m.noTale) add('tales', m.tale ? 1 : 0, 1);
+    const n = m.match || 0;
+    add('match', n, m.lite || (n && p.met >= p.tot) ? 1 : ROUNDS);   // (every word met after one: no second round of it)
+    const parts = [].concat(m.noTalk ? [] : [['mystery', m.talk | 0]], m.noTale ? [] : [['tales', m.tale | 0]]);   // (talk, tale: how often ridden; the talk comes right after the sentences, each time)
+    if (parts.length) add('mystery', parts.filter(function (x) { return x[1]; }).length, parts.length, { ride: parts.length > 1 && parts[0][1] > parts[1][1] ? 'tales' : parts[0][0] });
+    out.push({ k: 'friends', a: m.bond ? 1 : 0, b: 1, done: !!m.bond, opt: true });   // (never by having passed: its gold is for writing)
     return out;
   }
-  function passed(P, i, met, fr, more) { const s = steps(P, i, met, fr, more); return s.length > 0 && s.every(function (x) { return x.done; }); }
+  function passed(P, i, met, fr, more) { const s = steps(P, i, met, fr, more); return s.length > 0 && s.every(function (x) { return x.done || x.opt; }); }
   // a game from before these stations: one it knows well enough (most of its words met, some friends) counts as passed
   function known(P, i, met, fr) { const p = prog(P, i, met, fr); return p.tot > 0 && p.fr >= Math.min(3, p.need) && p.met >= Math.ceil(Math.min(FIRST, p.tot) * .75); }
   // (the owner) the stations made fewer and bigger: a game that was at a station of before (was: their ids in their order, stations-<c>.js):
@@ -98,7 +99,7 @@
   }
   // is this word one of the station's (or of a later one): Bond Lane's focus (the rest: earlier stations)
   function here(P, at, id) { const i = P.of[id]; return i === undefined || i >= at; }
-  const api = { NEED: NEED, FIRST: FIRST, moved: moved, LITE: LITE, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
+  const api = { NEED: NEED, FIRST: FIRST, ROUNDS: ROUNDS, moved: moved, LITE: LITE, STEPS: STEPS, steps: steps, known: known, make: make, place: place, prog: prog, passed: passed, advance: advance, newOrder: newOrder, rank: rank, here: here, stationOrder: stationOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KW_PATH = api;
 })(typeof self !== 'undefined' ? self : this);

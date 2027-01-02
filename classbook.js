@@ -1,8 +1,9 @@
 // KeyWord: the class book (the owner: "a class tab in the menu, students study a chapter before or after the lesson"). make(D): what a book's data
 // (class-he.js, written by tools/book/build.js) says: its pages' words, and the two rules, both testable: pack, lesson. page(): the Class tab of the passport
 // (passport.js calls it). A word is its id, or id#n: a verb as it stands in the book (the owner: "it should be taught in this specific form").
-// Before class: Match the words (matchlab.js) with these words only; the eight that go all the way are friends, the others met. After class: Which form
-// fits?, six sentences, three forms each. What they ask of the game: app.js KW_PATHV.cls. Only Hebrew has its book so far: elsewhere the tab is gray.
+// A page, and each part of a lesson, has a station's three steps (the owner): Match (matchlab.js, these words only: all 16 met, none a friend), Build
+// (Which form fits?: six sentences, three forms each) and Write (a ride with these words, rides.js 'cls'; it can be skipped, friends come only from
+// it). What they ask of the game: app.js KW_PATHV.cls. Only Hebrew has its book so far: elsewhere the tab is gray.
 (function (root) {
   const idOf = k => String(k).split('#')[0], PACK = 30;   // (the owner: "I would say 30 is good for now")
   function make(D) {
@@ -17,16 +18,17 @@
       });
       return { ids: g, from: Math.min.apply(null, u.concat(u.length ? [] : [p])), to: Math.max.apply(null, u.concat(u.length ? [] : [p])), pages: u };
     }
-    // a lesson in parts of about 30, in the order of its pages; basic(id): a word of the very first stations: in the last parts (the owner: the parts add up to the lesson's words)
+    // a lesson in parts of about 30, in the order of its pages. basic(id): a word of the very first stations: in no lesson (the owner), all of the book's
+    // together are its Basics (i: 'b'), to be played or not
     function lesson(i, ok, basic) {
-      const l = D.L[i], has = {}, all = [], parts = [], q = [], z0 = []; if (!l) return null;
-      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; all.push(k); (basic && basic(idOf(k)) ? z0 : q).push(k); } })); q.push.apply(q, z0);
+      const l = i === 'b' ? ['', pages[0], pages[pages.length - 1]] : D.L[i], has = {}, all = [], parts = []; if (!l) return null;
+      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; if (!!(basic && basic(idOf(k))) === (i === 'b')) all.push(k); } })); const q = all;
       for (let j = 0; j < q.length; j += PACK) parts.push(q.slice(j, j + PACK)); if (parts.length > 1 && parts[parts.length - 1].length < 16) { const z = parts.pop(); parts[parts.length - 1] = parts[parts.length - 1].concat(z); }   // (16: what Match the words takes)
       return { n: l[0], from: l[1], to: l[2], all: all, parts: parts };
     }
     // n sentences for after class: of the page's words first, those not played for longest, no word more than twice. age(key)
-    function forms(m, p, age, rnd) {
-      const R = rnd || Math.random, at = {}, c = {}, out = []; pages.forEach(q => P[q].forEach(k => { const i = idOf(k), d = Math.abs(q - p); at[i] = at[i] === undefined ? d : Math.min(at[i], d); }));
+    function forms(m, p, age, rnd, ids) {   // ids: these words' sentences first, wherever they stand in the book
+      const R = rnd || Math.random, at = {}, c = {}, out = []; pages.forEach(q => P[q].forEach(k => { const i = idOf(k), d = Math.abs(q - p); at[i] = at[i] === undefined ? d : Math.min(at[i], d); })); if (ids) { const on = {}; ids.forEach(k => { on[idOf(k)] = 1; }); Object.keys(at).forEach(i => { at[i] = on[i] ? 0 : 50; }); }
       const Q = D.S.map(s => [age('=' + s[0]), Math.min(at[s[2]] === undefined ? 99 : at[s[2]], 99) + (s[4] ? 0 : .5) + R() * 2, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       Q.forEach(x => { const s = x[2]; if (out.length < m && (c[s[2]] || 0) < 2) { c[s[2]] = (c[s[2]] || 0) + 1; out.push(s); } });
       if (out.length < m) Q.forEach(x => { if (out.length < m && out.indexOf(x[2]) < 0) out.push(x[2]); });
@@ -41,24 +43,23 @@
   const PLAY = '<b class="pp-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.2v13.6a1.2 1.2 0 0 0 1.8 1l10.6-6.8a1.2 1.2 0 0 0 0-2L9.800 4.200A1.200 1.200 0 0 0 8 5.200Z" fill="currentColor"/></svg></b>';
   function page(c, o) {
     css(); const B = o.B, $ = (s, e) => (e || c).querySelector(s), $$ = (s, e) => Array.from((e || c).querySelectorAll(s)), P0 = B.pages[0], P1 = B.pages[B.pages.length - 1], X = p => (P1 > P0 ? (p - P0) / (P1 - P0) * 100 : 50);
-    let tab = 0, les = -1, pg = B.page(), busy = false;
+    const at0 = o.at || {}; let tab = at0.tab || 0, les = at0.les === undefined ? -1 : at0.les, part = at0.part === undefined ? -1 : at0.part, pg = B.page(), busy = false;   // part: a lesson's part, open
+    const here = () => ({ tab: tab, les: les, part: part }), mine = () => (tab ? { ids: B.lesson(les).parts[part], key: les + '.' + part } : { ids: B.pack(pg).ids, key: 'p' + pg });
     const sum = l => { const w = l.map(B.word); return { f: w.filter(x => x.s === 'f').length, m: w.filter(x => x.s !== 'n').length, t: Math.max(1, l.length) }; };
     const disc = l => { const s = sum(l), k = l.find(x => o.face(idOf(x)).indexOf('<img') >= 0) || l[0]; return '<span class="pp-di">' + o.ring(s.f, s.m, s.t) + '<s class="cl-im">' + o.face(idOf(k)) + '</s></span>'; };
     const line = (l, name, small, a, on) => '<div class="pp-rw' + (on ? ' next' : '') + '"><button type="button" class="pp-rm" ' + a + '>' + (typeof l === 'string' ? l : disc(l)) + '<span class="pp-nm"><b>' + esc(name) + '</b><span class="pp-no">' + esc(small) + '</span></span>' + PLAY + '</button></div>';
-    const grid = l => '<div class="pp-wg">' + l.map(k => { const w = B.word(k); return o.btn(w, o.face(idOf(k))); }).join('') + '</div>', friends = l => { const s = sum(l); return T('{a} of {b} are friends', { a: s.f, b: l.length }); };
+    const grid = l => '<div class="pp-wg">' + l.map(k => { const w = B.word(k); return o.btn(w, o.face(idOf(k))); }).join('') + '</div>', mets = l => { const s = sum(l); return T('{a} of {b} words', { a: s.m, b: l.length }); };
     const src = k => (k.from < k.to ? T('{n} words from pages {a} to {b}', { n: k.ids.length, a: k.from, b: k.to }) : T('{n} words from this page', { n: k.ids.length }));
     const near = p => { const z = []; for (let i = p - 5; i <= p + 5; i++) z.push(i); return z; }, bars = (p, k) => near(p).map(q => '<i class="' + (q === p ? 'c' : k.pages.indexOf(q) >= 0 ? 'u' : q < P0 || q > P1 ? 'x' : '') + '"></i>').join('');
-    const body = () => {
-      const k = B.pack(pg);
-      return '<div class="cl-wd">' + line(k.ids, T('Before class'), friends(k.ids), 'data-go="b"', true) + line('<span class="pp-di cl-q"><s>' + FORM + '</s></span>', T('After class'), T('Choose the right form'), 'data-go="a"') + grid(k.ids) + '</div>';
-    };
+    const body = () => { const x = mine(); return '<div class="cl-wd"><div class="pp-fd cl-fd">' + o.menu(B.steps(x.key, x.ids)) + '</div>' + grid(x.ids) + '</div>'; };
     function draw(top) {
       let h = '<div class="cl-sg">' + ['Our page', 'Lessons'].map((n, i) => '<button type="button" data-t="' + i + '" aria-pressed="' + (i === tab) + '">' + esc(T(n)) + '</button>').join('') + '</div>';
       if (!tab) {
         const k = B.pack(pg); h += '<div class="cl-pk"><p>' + esc(T('The class is on page')) + '</p><div class="cl-pn" dir="ltr"><button type="button" data-p="-1" aria-label="' + esc(T('A page back')) + '"' + (pg <= P0 ? ' disabled' : '') + '>−</button><b>' + pg + '</b><button type="button" data-p="1" aria-label="' + esc(T('A page on')) + '"' + (pg >= P1 ? ' disabled' : '') + '>+</button></div>' +
           '<div class="cl-br" dir="ltr" aria-hidden="true">' + bars(pg, k) + '</div><p class="cl-nt">' + esc(src(k)) + '</p><div class="cl-sl" dir="ltr" role="slider" tabindex="0" aria-label="' + esc(T('Page')) + '" aria-valuemin="' + P0 + '" aria-valuemax="' + P1 + '" aria-valuenow="' + pg + '"><i></i><i class="th" style="left:' + X(pg) + '%"></i></div><div class="cl-ls" dir="ltr"><span>' + P0 + '</span><span>' + P1 + '</span></div></div>' + body();
-      } else if (les < 0) { const cur = B.lessons.filter(i => B.lesson(i).from <= pg).pop(); h += '<h2>' + esc(B.name) + '</h2>' + B.lessons.map((i, j) => { const l = B.lesson(i); return line(l.all, T('Lesson {n}', { n: l.n }), T('{n} words', { n: l.all.length }), 'data-l="' + i + '"', cur === undefined ? !j : i === cur); }).join('') + (B.full ? '' : '<p class="cl-mr">' + esc(T('Pages {a} to {b} are in so far.', { a: P0, b: P1 })) + '</p>'); }
-      else { const l = B.lesson(les), q = l.parts.findIndex(p => sum(p).f < p.length); h += '<button type="button" class="cl-bk" data-t="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('Lessons')) + '</button><h2>' + esc(T('Lesson {n}', { n: l.n })) + '</h2>' + l.parts.map((p, j) => line(p, T('Part {n}', { n: j + 1 }), friends(p), 'data-pt="' + j + '"', j === q)).join('') + '<h2>' + esc(T('All its words')) + '</h2>' + grid(l.all); }
+      } else if (les < 0) { const cur = B.lessons.filter(i => B.lesson(i).from <= pg).pop(); const z = B.lesson('b').all; h += '<h2>' + esc(B.name) + '</h2>' + (z.length ? line(z, T('Basics'), T('{n} words', { n: z.length }), 'data-l="b"') : '') + B.lessons.map((i, j) => { const l = B.lesson(i); return line(l.all, T('Lesson {n}', { n: l.n }), T('{n} words', { n: l.all.length }), 'data-l="' + i + '"', cur === undefined ? !j : i === cur); }).join('') + (B.full ? '' : '<p class="cl-mr">' + esc(T('Pages {a} to {b} are in so far.', { a: P0, b: P1 })) + '</p>'); }
+      else if (part < 0) { const l = B.lesson(les), q = l.parts.findIndex((p, j) => B.steps(les + '.' + j, p).some(x => !x.done && !x.opt)); h += '<button type="button" class="cl-bk" data-t="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('Lessons')) + '</button><h2>' + esc(les === 'b' ? T('Basics') : T('Lesson {n}', { n: l.n })) + '</h2>' + l.parts.map((p, j) => line(p, T('Part {n}', { n: j + 1 }), mets(p), 'data-pt="' + j + '"', j === q)).join('') + '<h2>' + esc(T('All its words')) + '</h2>' + grid(l.all); }
+      else { const l = B.lesson(les), n = les === 'b' ? T('Basics') : T('Lesson {n}', { n: l.n }); h += '<button type="button" class="cl-bk" data-l="' + les + '"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(n) + '</button><h2>' + esc(T('Part {n}', { n: part + 1 })) + '</h2>' + body(); }
       const y = c.scrollTop; c.innerHTML = h; c.scrollTop = top ? 0 : y; slide();
       if (top && tab && les < 0) { const e = $('.pp-rw.next'); if (e) c.scrollTop = Math.max(0, e.offsetTop - c.clientHeight * .3); }   // (a whole book: the list opens at the class's own lesson)
     }
@@ -72,25 +73,30 @@
       ['touchstart', 'touchend'].forEach(t => e.addEventListener(t, v => v.stopPropagation(), { passive: true }));   // (no swipe to the next tab from here)
       e.onkeydown = v => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[v.key]; if (!d) return; v.preventDefault(); turn(pg + d); $('.cl-sl').focus(); };
     }
-    // back from Match the words: each new friend turns gold, one after another, the numbers on top and the ring going up with them
+    // back from Match: each word just met takes its ring, one after another, the numbers on top going up with them
     async function won(was, head) {
-      busy = true; const now = o.count(), nw = [], up = []; $$('.pp-wd').forEach(b => { const k = b.dataset.id, s = B.word(k).s; if (was[k] && s !== was[k]) (s === 'f' ? nw : up).push([b, s]); });
+      busy = true; const now = o.count(), nw = []; $$('.pp-wd').forEach(b => { const k = b.dataset.id, s = B.word(k).s; if (was[k] && s !== was[k]) nw.push([b, s, B.word(k).h]); });
       head.forEach((x, i) => { if (now[i]) now[i].e.textContent = x.n; }); const r = $$('.pp-br'), L = nw.length;
-      await o.wait(420); up.forEach(x => { x[0].classList.remove('n'); x[0].classList.add(x[1]); }); rings();
-      const t0 = performance.now(), D = Math.max(900, L * 150); if (!o.still) (function f() { const q = o.clamp((performance.now() - t0) / D, 0, 1); head.forEach((x, i) => { if (now[i]) now[i].e.textContent = Math.round(x.n + (now[i].n - x.n) * q); }); if (q < 1 && c.isConnected) requestAnimationFrame(f); })(); else now.forEach(x => { x.e.textContent = x.n; });
-      const N = [0, 2, 4, 7, 9, 12, 14, 16]; for (let j = 0; j < L; j++) { const b = nw[j][0]; b.classList.remove('n', 'm'); b.classList.add('f'); o.hit(b.firstChild); o.tone(523.25 * Math.pow(2, N[j % 8] / 12), .35, .035, 'sine'); await o.wait(150); }
-      if (L) o.chime(.03); now.forEach(x => { x.e.textContent = x.n; }); busy = false;
-      function rings() { const l = tab ? les >= 0 ? B.lesson(les).parts : B.lessons.map(i => B.lesson(i).all) : [B.pack(pg).ids]; $$('.pp-rw').forEach((e, i) => { const g = $('.pp-br', e); if (!g || !l[i]) return; const s = sum(l[i]); g.style.setProperty('--f', s.f / s.t * 100); g.style.setProperty('--m', s.m / s.t * 100); if (!tab || les >= 0) $('.pp-no', e).textContent = friends(l[i]); }); }
+      await o.wait(420); rings();
+      const t0 = performance.now(), D = Math.max(900, L * 90); if (!o.still) (function f() { const q = o.clamp((performance.now() - t0) / D, 0, 1); head.forEach((x, i) => { if (now[i]) now[i].e.textContent = Math.round(x.n + (now[i].n - x.n) * q); }); if (q < 1 && c.isConnected) requestAnimationFrame(f); })(); else now.forEach(x => { x.e.textContent = x.n; });
+      const N = [0, 2, 4, 7, 9, 12, 14, 16]; for (let j = 0; j < L; j++) { const b = nw[j][0]; b.classList.remove('n', 'm'); b.classList.add(nw[j][1]); b.classList.toggle('h', !!nw[j][2]); o.hit(b.firstChild); o.tone(523.25 * Math.pow(2, N[j % 8] / 12), .3, .03, 'sine'); await o.wait(90); }
+      if (L) o.chime(.03); now.forEach(x => { x.e.textContent = x.n; }); await o.wait(350); steps(); busy = false; if (o.goal) o.goal(here());
+      function rings() { const l = tab ? les === 'b' || les >= 0 ? B.lesson(les).parts : [B.lesson('b').all].filter(x => x.length).concat(B.lessons.map(i => B.lesson(i).all)) : [B.pack(pg).ids]; $$('.pp-rw').forEach((e, i) => { const g = $('.pp-br', e); if (!g || !l[i]) return; const s = sum(l[i]); g.style.setProperty('--f', s.f / s.t * 100); g.style.setProperty('--m', s.m / s.t * 100); if (!tab || les === 'b' || les >= 0) $('.pp-no', e).textContent = mets(l[i]); }); }
     }
-    function play(l, own) { const was = {}, head = o.count().map(x => ({ n: x.n })); $$('.pp-wd').forEach(b => { was[b.dataset.id] = B.word(b.dataset.id).s; }); B.before(l, own ? pg : 0, () => { if (c.isConnected) { o.changed(); won(was, head); } }); }
+    // a step done: its circle turns gold, the next one is on
+    function steps() { const e = $('.cl-fd'); if (!e) return; const d = $$('.pp-pa.done', e).length; const z = mine(); e.innerHTML = o.menu(B.steps(z.key, z.ids)); const g = $$('.pp-pa.done', e); if (g.length > d && o.sparks) { const q = $('i', g[g.length - 1]); o.hit(q); o.sparks(q); } }
+    function play(l, own, key) { const was = {}, head = o.count().map(x => ({ n: x.n })); $$('.pp-wd').forEach(b => { was[b.dataset.id] = B.word(b.dataset.id).s; }); B.before(l, own ? pg : 0, (n, ended) => { if (ended && key) B.mark(key, 'm'); if (c.isConnected) { o.changed(); won(was, head); } }); }
+    function go(k) {
+      const x = mine(); if (k === 'match') play(x.ids, !tab, x.key); else if (k === 'mystery') B.after(pg, (n, ended) => { if (ended) B.mark(x.key, 'b'); if (c.isConnected) { steps(); if (ended) o.chime(.03); } }, tab ? x.ids : null);
+      else if (o.write) { busy = true; o.write(x.ids.map(idOf).filter((v, i, a) => a.indexOf(v) === i), x.key, here()); }
+    }
     c.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled || busy) return; const d = b.dataset;
-      if (d.t !== undefined) { tab = +d.t; les = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.p) turn(pg + +d.p); else if (b.classList.contains('pp-wd')) { o.hit(b.firstChild); B.say(d.id); }
-      else if (d.go === 'b') play(B.pack(pg).ids, true); else if (d.go === 'a') B.after(pg, () => {}); else if (d.l !== undefined) { les = +d.l; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.pt !== undefined) play(B.lesson(les).parts[+d.pt]);
+      if (d.t !== undefined) { tab = +d.t; les = part = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.p) turn(pg + +d.p); else if (b.classList.contains('pp-wd')) { o.hit(b.firstChild); B.say(d.id); }
+      else if (d.k) go(d.k); else if (d.l !== undefined) { les = d.l === 'b' ? 'b' : +d.l; part = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.pt !== undefined) { part = +d.pt; o.tone(440, .08, .03, 'triangle'); draw(true); }
     });
     draw(true); return { draw: draw };
   }
-  const FORM = '<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" fill="#e9e2ff"/><rect x="20" y="28" width="56" height="9" rx="4.500" fill="#b9a8f4"/><rect x="20" y="45" width="20" height="9" rx="4.500" fill="#b9a8f4"/><rect x="45" y="42" width="31" height="15" rx="7.500" fill="#f5a300"/><rect x="20" y="62" width="38" height="9" rx="4.500" fill="#b9a8f4"/></svg>';
   const css = () => { if (document.getElementById('clCss')) return; const s = document.createElement('style'); s.id = 'clCss'; s.textContent = CSS; document.head.appendChild(s); };
   const CSS = `
 .pp-cl{top:0;padding-top:14px}.pp-cl .pp-rw .pp-no{white-space:normal;line-height:1.25}.pp-cl .pp-wg{margin-top:20px}.pp-cl .pp-rw+.pp-rw{margin-top:6px}.pp-cl .pp-rw:not(.next) .pp-go{background:#efeafc;color:var(--nx);animation:none}.pp-cl .pp-rw{padding-inline-end:12px}.pp-cl .pp-br circle{transition:stroke-dasharray 1.3s cubic-bezier(.22,1,.36,1)}.pp-cl h2{font-size:22px;margin:16px 6px 14px}
