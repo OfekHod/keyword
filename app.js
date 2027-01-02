@@ -2148,7 +2148,7 @@
       const now = pathS().at, known = function (i) { return pathFr(i) || PATHD.of[i] !== undefined && PATHD.of[i] < now; };   // (a friend, or a word of a station already passed: not one to learn for class)
       const pack = function (p) { const o = c.packs[p = M.near(p)], x = M.pack(p, ok, known), q = o && o.ids.filter(ok); return q && q.length ? { ids: q, from: o.a, to: o.b, pages: M.pages.filter(function (y) { return y >= o.a && y <= o.b; }) } : x; };
       return {
-        name: M.name, pages: M.pages, lessons: M.lessons, pack: pack, lesson: function (i) { return les[i] || (les[i] = M.lesson(i, ok, function (x) { return PATHD.of[x] !== undefined && PATHD.of[x] < 10; })); },
+        name: M.name, full: M.full, pages: M.pages, lessons: M.lessons, pack: pack, lesson: function (i) { return les[i] || (les[i] = M.lesson(i, ok, function (x) { return PATHD.of[x] !== undefined && PATHD.of[x] < 10; })); },
         page: function () { return M.near(c.page || M.pages[0]); }, setPage: function (p) { c.page = p; save(); },
         word: function (k) { const i = id(k); return ok(k) ? { id: k, t: one[k].d, en: one[k].e, f: one[k].fm, s: pathFr(i) ? 'f' : pathMet(i) ? 'm' : 'n' } : { id: k, t: '', en: '', f: '', s: 'n' }; },
         say: function (k) { G.sayOne(k); },

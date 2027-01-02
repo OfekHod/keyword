@@ -2197,6 +2197,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('a new version also comes on the stations\' screen, not only at a next card', [/newVersion = url; menuNew\(\); return true/.test(fs.readFileSync('app.js', 'utf8')), /busy: function \(\) \{ return !!\(live/.test(fs.readFileSync('passport.js', 'utf8'))], [true, true]);
     const pp = fs.readFileSync('passport.js', 'utf8'), cb = fs.readFileSync('classbook.js', 'utf8'), ap = fs.readFileSync('app.js', 'utf8');
     check('class: the tab is there from the start, in the tutorial too', /cls: P\.cls \? function/.test(fs.readFileSync('rides.js', 'utf8')), true);
+    check('class: a whole book says so, a part of one does not', [B.make(Object.assign({}, D, { full: 1 })).full, M.full], [true, !!D.full]);
     check('class: gray where the course has no book, and never opened', [/if \(!D \|\| ENV \|\| !D\.W\.length\) return 'soon'/.test(ap), /if \(SOON && w === CP\) w \+= /.test(pp), /classList\.contains\('soon'\)\) soon\(b\)/.test(pp)], [true, true, true]);
     const T = { 'Your class book, coming later': 1, 'Our page': 1, 'Lessons': 1, 'Class': 1, 'from {w}': 1, 'new friend': 1, 'Which form fits?': 1, 'Choose the word that fits the sentence': 1 }; (cb.match(/[^.\w]T\('[^']+'/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('class: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
