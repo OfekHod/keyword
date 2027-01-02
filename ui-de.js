@@ -516,7 +516,7 @@
     'What is your name?': 'Wie heißt du?',
     'How much {l} do you know?': 'Wie gut kannst du {L}?', 'A new start · your words are kept.': 'Ein Neustart · deine Wörter bleiben.',
     'The game starts at your level and adjusts as you play.': 'Das Spiel passt sich deinem Niveau an.',
-    'As found from your play so far': 'So, wie du bisher gespielt hast', 'Beginner': 'Anfänger', 'New to it: short first steps, one by one': 'Ganz neu: kurze erste Schritte',
+    'As found from your play so far': 'So, wie du bisher gespielt hast', 'Beginner': 'Anfänger', 'Essentials': 'Das Wichtigste', 'New to it: short first steps, one by one': 'Ganz neu: kurze erste Schritte',
     'A1': 'A1', 'A2': 'A2', 'I know the basics: a warm-up of five everyday words': 'Grundlagen kann ich: fünf Alltagswörter zum Start',
     'I can manage simple talks: a warm-up of five words': 'Einfache Gespräche gehen: fünf Wörter zum Start',
     // previous card, adding words, adventures

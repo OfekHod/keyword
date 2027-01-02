@@ -512,7 +512,7 @@
     'What is your name?': 'איך קוראים לכם?',
     'How much {l} do you know?': 'כמה {L} אתם יודעים?', 'A new start · your words are kept.': 'התחלה חדשה · המילים שלכם נשמרות.',
     'The game starts at your level and adjusts as you play.': 'המשחק מתחיל ברמה שלכם ומתאים את עצמו תוך כדי.',
-    'As found from your play so far': 'לפי מה שראינו במשחק עד עכשיו', 'Beginner': 'מתחילים', 'New to it: short first steps, one by one': 'חדשים לגמרי: צעדים ראשונים קצרים, אחד אחד',
+    'As found from your play so far': 'לפי מה שראינו במשחק עד עכשיו', 'Beginner': 'מתחילים', 'Essentials': 'הבסיס', 'New to it: short first steps, one by one': 'חדשים לגמרי: צעדים ראשונים קצרים, אחד אחד',
     'A1': 'A1', 'A2': 'A2', 'I know the basics: a warm-up of five everyday words': 'אני מכיר את הבסיס: חימום של חמש מילים יומיומיות',
     'I can manage simple talks: a warm-up of five words': 'אני מסתדר בשיחות פשוטות: חימום של חמש מילים',
     // previous card, adding words, adventures

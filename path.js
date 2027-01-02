@@ -1,4 +1,4 @@
-// KeyWord: the path (the owner's idea). A course's words in stations along lines (A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
+// KeyWord: the path (the owner's idea). A course's words in stations along lines (the Essentials, A1.1, A1.2, A2.1, A2.2, Spanish on to B2.2: stations-<c>.js),
 // the player at one station. A station has three steps, in order (the owner), each one ride: Bond Lane (once, however many words and
 // friends it brought: never a second one at the same station), its sentences and questions, its story. All done: the train moves on. Pure logic: runs in Node too (test.js). The game keeps { at, start, intro } in data.lad.path.
 (function (root) {
@@ -18,7 +18,7 @@
     });
     return { st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
   }
-  // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of A1.1, A1.2 or A2.1;
+  // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of the Essentials, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2
   function place(P, level) {
     const last = P.st.length ? P.st[P.st.length - 1].line : 0, e = P.lines[0] === 'Essentials' ? 1 : 0,   // (the Essentials come before A1.1)
@@ -57,8 +57,10 @@
   function moved(P, was, id, start, ok) {
     const now = {}; P.st.forEach(function (s, i) { now[s.id] = i; });
     const to = function (k) { for (; k >= 0 && k < was.length; k++) if (was[k] in now) return now[was[k]]; return P.st.length - 1; };
-    const k = was.indexOf(id), s0 = Math.max(0, start | 0), here = k < 0 ? 0 : to(k), from = Math.min(here, to(s0)); let line = P.st[here].line;
+    const k = was.indexOf(id), s0 = Math.max(0, start | 0), here = k < 0 ? 0 : to(k), from = k < 0 ? 0 : to(s0); let line = P.st[here].line;
     for (let q = k; q >= s0; q--) if (was[q] in now) { line = Math.min(line, P.st[now[was[q]]].line); break; }   // (a station that is no more: the line of the one before it, if that is an earlier one)
+    let far = P.st[from].line; for (let q = s0; q < k; q++) if (was[q] in now) far = Math.max(far, P.st[now[was[q]]].line);   // (its station went up to the Essentials: a train past A1.1 already, or that started further on, never goes back there)
+    if (far > line + 1 || P.st[from].line > line) line = far;
     let i = P.st[from].line === line ? from : P.st.findIndex(function (s) { return s.line === line; });
     while (i < P.st.length - 1 && ok[P.st[i].id]) i++;
     return { at: i, start: from };
