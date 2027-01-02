@@ -9701,7 +9701,8 @@ body.phone .card.is-pier .big-go{display:none}
     // the words met, no two of one meaning or one spelling; under 16 of them: new ones of the level too, as many as the game needs at most (plan)
     const POOL = 16; let fill = [], got = [], sentNew = {}, cls = null, clsNext = null;   // (cls: a station's Match or a game of the Class tab, { round: its words in the order they are taken (matchOrder), n: how many of them, forms(n, age) }; for that one round)
     let slip = {};
-    const words = function () { if (cls) { if (!cls.pool) cls.pool = apart((cls.round || []).map(clsOne)); return cls.pool; } return apart(shuf(mixIds()).map(one).concat(fill.map(one))); };
+    const words = function () { if (cls) { if (!cls.pool) cls.pool = apart((cls.round || []).map(clsOne)); return cls.pool; } const q = function (id) { return one(id); }; return apart(shuf(mixIds()).map(q).concat(fill.map(q))); };   // (not .map(one): its second argument would let in words with no parts)
+   
     const plan = function (need) {
       fill = []; got = []; sentNew = {}; if (cls) return; const n = words().length; if (n >= POOL) return; const k = Math.min(POOL - n, Math.max(need, need - n)), q = shuf(exploreIds());
       const have = words(); while (fill.length < k && q.length) { const id = q.pop(), x = one(id); if (x && apart(have.concat([x])).length > have.length) { have.push(x); fill.push(id); } }
