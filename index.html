@@ -2082,27 +2082,39 @@ window.KW_V = '20270102192610';
   html.kw-headed .kwm-top { padding-top: 10px !important; }
   .sw-steps .sw-step:only-child .sw-n { display: none; }   /* a single step (the swipe card): its headline alone, no number */
 
-  /* [rides] the minimal header (E): the logo a K mark, met and friends in one quiet capsule that glows only on a change */
-  body.hd-min .brand { font-size: 0; flex: none; width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #4c6ef5, #845ef7); }
-  body.hd-min .brand::before { content: 'K'; font-size: 17px; font-weight: 800; color: #fff; letter-spacing: -.04em; }
+  /* [rides] the header (the owner, 2027: "a top bar that fits more our game style"): one dark bar with soft corners: the K tile, friends and met
+     with a small gold and violet square each, the menu tile; along its bottom the day's goal (the six parts of .kw-gd, app.js renderStats) */
+  body.hd-min > header { position: relative; isolation: isolate; padding: calc(11px + env(safe-area-inset-top)) 6px 9px; gap: 6px; }
+  body.hd-min > header::before { content: ''; position: absolute; z-index: -1; inset: calc(6px + env(safe-area-inset-top)) 0 4px; border-radius: 20px; background: #151925; box-shadow: inset 0 0 0 1px #ffffff12; }
+  body.hd-min .brand { font-size: 0; flex: none; width: 36px; height: 36px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: #7350f2; box-shadow: inset 0 -3px 0 #0003; }
+  body.hd-min .brand::before { content: 'K'; font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -.04em; }
   body.hd-min .brand span, body.hd-min .brand[data-mode]::after { display: none; }
-  body.hd-min .stats { position: relative; flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 0; margin: 0 4px; padding: 0 14px; border-radius: 999px; background: #202328; border: 1px solid var(--line, #2e3238); overflow: hidden; }
+  body.hd-min .menu-btn { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 13px; font-size: 0; background: #ffffff0f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23eef0f7' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 8h14M5 16h9'/%3E%3C/svg%3E") center / 21px no-repeat; position: relative; }
+  body.hd-min .menu-btn::after { content: ''; position: absolute; inset: -6px; }   /* (a bigger place to touch) */
+  html[dir="rtl"] body.hd-min .menu-btn { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23eef0f7' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 8h14M10 16h9'/%3E%3C/svg%3E"); }
+  body.hd-min .voice-btn { font-size: 18px; background-image: none !important; }
+  body.hd-min .stats { position: static !important; flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0; padding: 0; background: none; border: 0; border-radius: 12px; }
   body.hd-min .stats .stat { display: none; }
   body.hd-min .stats .stat.s-met, body.hd-min .stats .stat.s-friends { display: inline-flex !important; flex-direction: row !important; align-items: baseline !important; gap: 5px !important; min-width: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; line-height: 1.2; }
-  body.hd-min .stats .stat.s-friends::before { content: '·'; color: #555c66; margin: 0 9px; font-size: 15px; }
-  body.hd-min .stats .stat b { font-size: 16px !important; color: var(--text, #e9ecef); }
-  body.hd-min .stats .stat.s-friends b { color: #b197fc; }
-  body.hd-min .stats .stat span { font-size: 13px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--muted); }
+  body.hd-min .stats .stat.s-friends { order: -1; position: static; }
+  body.hd-min .stats .stat::before { content: ''; flex: none; align-self: center; width: 10px; height: 10px; border-radius: 4px; margin-inline-end: 2px; background: #9b7bff; }
+  body.hd-min .stats .stat.s-friends::before { background: #ffb020; }
+  body.hd-min .stats .stat b { font-size: 18px !important; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff !important; }
+  body.hd-min .stats .stat > span:not(.kw-gd) { font-size: 14px !important; text-transform: none !important; letter-spacing: 0 !important; color: #a0a5b8; }
+  body.hd-min #stats .kw-gd { position: absolute; left: 52px; right: 52px; bottom: 8px; display: flex; gap: 3px; margin: 0; padding: 0; height: 3px; pointer-events: none; }
+  body.hd-min #stats .kw-gd i { display: block; flex: 1; width: auto; height: 3px; border-radius: 2px; background: #ffffff14; box-shadow: none; }
+  body.hd-min #stats .kw-gd i::after, body.hd-min #stats .kw-gd em.kw-gd-ok { display: none; }
+  body.hd-min #stats .kw-gd i.on { background: #ffb020; box-shadow: 0 0 6px #ffb02066; }
   body.hd-min .stats .fr-glow { display: none; }
-  body.hd-min .stats::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(177,151,252,.25) 50%, transparent 70%); transform: translateX(-100%); pointer-events: none; }
+  body.hd-min .stats::after { content: ''; position: absolute; inset: 6px 0 4px; border-radius: 20px; opacity: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,200,90,.3) 50%, transparent 70%) 120% 0 / 60% 100% no-repeat; pointer-events: none; }
   body.hd-min .stats.pulse-m { animation: hdPulseM 1.1s ease; }
   body.hd-min .stats.pulse-f { animation: hdPulseF 1.3s ease; }
   body.hd-min .stats.pulse-f::after { animation: hdSweep 1.1s ease; }
-  @keyframes hdPulseM { 30% { box-shadow: 0 0 0 3px rgba(233,236,239,.10), 0 0 16px rgba(233,236,239,.18); } }
-  @keyframes hdPulseF { 30% { box-shadow: 0 0 0 3px rgba(177,151,252,.22), 0 0 22px rgba(177,151,252,.5); border-color: #6a5aa8; } }
-  @keyframes hdSweep { to { transform: translateX(100%); } }
+  @keyframes hdPulseM { 30% { opacity: .75; } }
+  @keyframes hdPulseF { 30% { opacity: .75; } }   /* (no filter and no transform here: the goal's line is placed by the header) */
+  @keyframes hdSweep { 0% { opacity: 1; background-position: 120% 0; } 90% { opacity: 1; } to { opacity: 0; background-position: -60% 0; } }
   @media (prefers-reduced-motion: reduce) { body.hd-min .stats.pulse-m, body.hd-min .stats.pulse-f, body.hd-min .stats.pulse-f::after { animation: none; } }
-  @media (max-width: 359px) { body.hd-min .stats { padding: 0 10px; } body.hd-min .stats .stat span { font-size: 12px !important; } body.hd-min .stats .stat.s-friends::before { margin: 0 6px; } }
+  @media (max-width: 359px) { body.hd-min .stats { gap: 11px; } body.hd-min .stats .stat > span:not(.kw-gd) { font-size: 12.5px !important; } body.hd-min .stats .stat b { font-size: 16px !important; } }
 
   /* a gap between words stays blank in every state, the answer shown (gold) included: no line under it (the owner) */
   .ab-c.sp { border-bottom-color: transparent !important; }
