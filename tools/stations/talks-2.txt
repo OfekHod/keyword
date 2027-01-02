@@ -300,18 +300,6 @@ S C palm laugh | For two people? | Für zwei Personen? | - | ¿Para dos personas
 S D shrug laugh | A piece for you, the rest for me! | Ein Stück für dich, der Rest für mich! | - | ¡Un trozo para ti, el resto para mí! | A piece for her, the rest for you!
 Q C pointR shocked item3 | And who is eating there? | Und wer isst da mit? ^ And who is eating with us there? | - | ¿Y quién está comiendo ahí?
 A D stop aha | Oh no, a bird! | Oh nein, ein [kleiner] [Vogel]! ^ Oh no, a little bird! | - | ¡Oh no, un [pájaro] [pequeño]! ^ Oh no, a little bird! | Oh no, a little bird!
-@ fruit-2 | market | F/stall | A | Sweet as honey
-T F wave happy | Good morning! What would you like? | - | - | ¡Buenos días! ¿Qué le pongo?
-Q A point ask | Is the watermelon good? | - | - | ¿Está buena la sandía? | Ask if the watermelon is good.
-A F chest proud | Yes, it's very sweet! | - | - | ¡Sí, está [muy] [dulce]!
-S A count happy | Half a kilo of cherries, please. | - | - | Medio kilo de cerezas, por favor. | You'd like half a kilo of cherries.
-Q F offer ask | Anything else? A lettuce? | - | - | ¿Algo más? ¿Una lechuga?
-A A think warm | Yes, and a pineapple too. | - | - | Sí, y [también] una [piña]. | Yes, and a pineapple too.
-Q A offer ask | How much is the pineapple? | - | - | ¿Cuánto cuesta la piña? | Ask what the pineapple costs.
-A F count warm | Three euros, and it's big. | - | - | [Tres] euros, y es [grande].
-S F offer cheeky item | Take a peach, it's a present. | - | - | Toma un melocotón, es un regalo.
-S A both laugh | How good! I'll take a kilo! | - | - | ¡Qué bueno! ¡Me llevo un kilo! | How good! You'll take a kilo!
-T F fist laugh | It always works! | - | - | ¡Siempre funciona!
 @ shop-2 | sale | A/shop | B | What a bargain
 T A wave happy | Hello! Today everything is on offer! | Guten Tag! Heute ist alles im Angebot! | - | ¡Buenas tardes! ¡Hoy todo está en oferta!
 Q B point ask item | How much does this jacket cost? | Wie viel kostet diese Jacke? | - | ¿Cuánto cuesta esta chaqueta? | Ask what this jacket costs.
