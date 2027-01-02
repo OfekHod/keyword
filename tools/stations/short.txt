@@ -5,7 +5,7 @@ how-are-you|How are you?|happy
 who|Who is it?|friend
 numbers-1|How much is it?|o/n5
 greet|Good day|morning
-family|Family|family
+family|My family|family
 numbers-2|11 to 20|dozen
 age|My age|l_congratulations
 want|I want…|o/want
@@ -26,7 +26,7 @@ colours|Colours|l_colour
 clothes|Clothes|clothes
 way|The way|left
 bus|Bus & train|bus
-invite|Meet up|meet_up
+invite|Let's meet|meet_up
 restaurant|Restaurant|restaurant
 phone|Phone|phone
 understand|What does it mean?|l_explain
@@ -35,7 +35,7 @@ address|Address|street
 months|Months|o/m5
 seasons|Seasons|l_season
 often|How often|o/often
-morning|Morning|brush_teeth
+morning|My day|brush_teeth
 evening|Evening|television
 fruit|Fruit & veg|apple
 groceries|Supermarket|supermarket
@@ -50,7 +50,7 @@ doctor|Doctor|doctor
 job|My job|l_work_v
 school|School|school
 classroom|In class|pencil
-hobbies|Free time|football
+hobbies|What I like|football
 like|I like it|heart
 cinema|Cinema|cinema
 party|Birthday|cake

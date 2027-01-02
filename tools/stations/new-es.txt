@@ -15,6 +15,7 @@ S r pointR warm | The girlfriend has asked for a coffee. | La novia ha pedido un
 Q r offer ask both happy | Coffee, Diego? | ¿Café, Diego? | Yes, yes, thank you! | ¡Sí, [sí], [gracias]!
 Q l offer ask stop calm | Water? | ¿Agua? | No, thank you. | [No], gracias.
 Q r point puzzled both laugh | Why is the boy swimming? | ¿Por qué nada el chico? {nada>nadar} | The heat! | ¡El [calor]!
+S! l chest happy | I'd like to swim. | Me gustaría nadar.
 @ slow
 S r pointR warm | The boy speaks Spanish. | El chico habla español.
 S l chest happy | Now I understand a little. | Ahora entiendo un poco.
@@ -31,6 +32,8 @@ S l both shocked | Oh no, the rain! | ¡Ay, la lluvia!
 S r pointR calm | The girlfriend's T-shirt. | La camiseta de la novia.
 Q l offer ask few shy | Do you speak English? | ¿Hablas inglés? | Yes, I speak a little. | Sí, hablo [un poco].
 Q r paper ask no worried | Do you understand the letter? | ¿Entiendes la carta? | No, I don't understand the letter. | No, no [entiendo] la [carta].
+S! l both laugh | The baby is laughing. | El bebé se ríe. {se>}
+S! r offer happy | At the restaurant the water is free. | En el restaurante, el agua es gratis.
 @ cafe
 S r offer warm | I want a coffee with milk, please. | Quiero un café con leche, por favor.
 S l offer happy | A cake with sugar! | ¡Una tarta con azúcar!
@@ -105,6 +108,10 @@ S l pointL calm | The garden is big and flat. | El jardín es grande y plano.
 S r both calm | On Monday we have dinner early. | El lunes cenamos temprano.
 Q r wave ask chest happy | Hi! What's your name? | ¡Hola! ¿Y cómo te llamas? | My name is Diego. | Me [llamo] Diego.
 S l no annoyed | The menu is bad. | El menú es malo.
+S! l point calm | The kitchen chair is new. | La silla de la cocina es nueva.
+S! r pointL calm | The man is short. | El hombre es bajo.
+S! l stop cheeky | Half of this coffee is mine. | La mitad de este café es mía. {este>este~this}
+S! r chest happy | My chair is blue. | Mi silla es azul.
 @ from
 S l both happy | I love the city! | ¡Me encanta la ciudad!
 S r pointR calm | The blue bag is in the wardrobe. | El bolso azul está en el armario.
@@ -118,6 +125,9 @@ S l pointR calm | The toilet is near the dining room. | El váter está cerca de
 S r both happy | The restaurant has a terrace. | El restaurante tiene una terraza.
 Q r offer ask chest happy | Do you live in the city too? | ¿También vives en la ciudad? | Yes, I live in Madrid. | Sí, [vivo] [en] Madrid. {vivo>vivir}
 S r fist happy | The lady finds the key. | La señora encuentra la llave.
+S! l point calm | The clothes are in the wardrobe. | La ropa está en el armario.
+S! r pointR happy | That shop is very near. | Esa tienda está muy cerca.
+S! l offer warm | The plate is hot. Enjoy your meal! | El plato está caliente, ¡que aproveche!
 @ bus
 S r chest warm | I'd like to go by train. | Me gustaría ir en tren.
 S l pointR calm | The old train leaves on Saturday. | El tren viejo sale el sábado.
@@ -149,6 +159,8 @@ S l count calm | It's a quarter to one. | Es la una menos cuarto.
 S r offer happy | The plate is hot. Enjoy! | El plato está caliente. ¡Que aproveche!
 S l pointR calm | There's a pink chair in the courtyard. | Hay una silla rosa en el patio.
 Q l offer ask palm worried | Do you need help? | ¿Necesita ayuda? | Yes, I have a problem. | Sí, tengo un [problema].
+S! l chest calm | We're having dinner early today. | Hoy cenamos temprano.
+S! r point calm | The medicine is on the shelf. | El medicamento está en la estantería.
 @ family | home | A | B
 S l pointR worried | Mum is angry. | Mamá está enfadada.
 S r pointR calm | Our house is old. | Nuestra casa es antigua.
@@ -168,6 +180,9 @@ S l pointR warm | The parents are in the garden. | Los padres están en el jard�
 Q l point ask both happy | Is she your daughter? | ¿Es vuestra hija? | Yes, she's our daughter. | Sí, es [nuestra] [hija].
 Q r offer ask palm worried | Do you have a cold? | ¿Tienes un resfriado? | Yes, and Mum too. | Sí, y [mamá] también.
 Q l offer ask both happy | How are you, dad? | ¿Cómo estás, papá? | Wonderful! | ¡[Maravilloso]!
+S! r paper warm | This photo is very old. | Esta foto es muy vieja.
+S! l count proud | My sister is sixteen. | Mi hermana tiene dieciséis años.
+S! r pointL happy | The dog is young. | El perro es joven.
 @ eat | restaurant2 | C | B
 S l pointR warm | He eats fish. | Él come pescado.
 S r both happy | I like drinking water. | Me gusta beber agua. {gustar>me gusta}
@@ -190,6 +205,7 @@ S r both happy | Congratulations, how nice! | ¡Felicidades, qué bien!
 S l stop calm | One second, I'm looking for a sheet of paper. | Un segundo, busco una hoja. {segundo>segundo~second (time)}
 S r both annoyed | The lentils are raw! | ¡Las lentejas están crudas!
 S l both happy | We have a visitor at home. | Tenemos una visita en casa.
+S! l fist happy | This seafood is so good! | ¡Este marisco es tan bueno!
 @ understand
 S r pointR happy | Look, a small animal. | Mira, un animal pequeño.
 S l palm calm | I have to repeat the word. | Tengo que repetir la palabra. {tener que}
@@ -197,6 +213,10 @@ S r offer warm | The steak and the seafood, please. | El filete y el marisco, po
 S l palm shy | Sorry, I've got the wrong taxi. | Perdón, me equivoco de taxi.
 S r chest happy | My nails are pink. | Tengo las uñas rosas.
 S l pointR calm | The letter is on the desk. | La carta está en el escritorio.
+S! r pointL calm | The teacher writes on the board. | El profesor escribe en la pizarra.
+S! l chest happy | I love chocolate. | Me encanta el chocolate.
+S! r palm worried | It's not my fault. | No es mi culpa.
+S! l paper calm | A sentence with new vocabulary. | Una frase con vocabulario nuevo.
 @ numbers-3
 S r pointR calm | In the classroom there are sixty chairs. | En el aula hay sesenta sillas.
 S l both cheeky | Eighty? False! | ¿Ochenta? ¡Falso!
@@ -205,6 +225,8 @@ S l count happy | We begin with twenty-one. | Comenzamos con veintiuno.
 S r both happy | Above all, I like cheese. | Sobre todo, me gusta el queso. {gustar>me gusta}
 S l pointR happy | Blue is the favourite colour. | El azul es el color preferido.
 Q r offer ask palm calm | How long are you free? | ¿Cuánto tiempo tienes libre? | I have one free hour. | Tengo una [hora] [libre].
+S! l palm sad | The lentils are raw. | Las lentejas están crudas.
+S! r point worried | My friend has a fine. | Mi amigo tiene una multa.
 @ address
 S r pointR warm | Our home is in this area. | Nuestro hogar está en esta zona.
 S l palm worried | My daughter has a fever. | Mi hija tiene fiebre.
@@ -249,6 +271,8 @@ S r few cheeky | Pizza isn't very healthy. | La pizza no es muy sana.
 S l pointR calm | The car park is behind the supermarket. | El aparcamiento está detrás del supermercado. {detrás de}
 S r offer worried | Are you ill? Get well soon! | ¿Estás enfermo? ¡Que te mejores!
 S l both worried | Today's test is difficult. | La prueba de hoy es difícil.
+S! r paper calm | You have to sign again. | Hay que firmar de nuevo.
+S! l point laugh | The ball is on the balcony. | El balón está en el balcón.
 @ morning
 S l both calm | I wake up at seven. | Me despierto a las siete.
 S r palm calm | I get dressed after the shower. | Me visto después de la ducha.
@@ -260,6 +284,8 @@ S l both worried | I have a pain in my mouth. | Tengo un dolor en la boca.
 S r pointR calm | Someone visits the bakery. | Alguien visita la panadería.
 S l both happy | I want these churros! | ¡Quiero estos churros!
 S r pointR calm | Breakfast lasts one hour. | El desayuno dura una hora.
+S! l palm worried | The stairs are broken. | La escalera está rota.
+S! r point happy | The neighbour has breakfast at the bakery. | El vecino desayuna en la panadería.
 @ evening | home | A | D
 S l palm worried | I had a headache last night. | Anoche tuve dolor de cabeza.
 S r both calm | We have lunch at one. | Almorzamos a la una.
@@ -294,6 +320,11 @@ S r pointR happy | The bull and the elephant are big. | El toro y el elefante so
 S l pointR calm | The ball is in the garden. | La pelota está en el jardín.
 S r both warm | I like the beginning of the song. | Me gusta el principio de la canción.
 S l offer calm | This medicine is for the pain. | Este medicamento es para el dolor. {este>este~this}
+S! r fist happy | The match starts today. | El partido empieza hoy.
+S! l waveup happy | The horse runs quite a lot. | El caballo corre bastante.
+S! r chest happy | I want a soft drink. | Quiero un refresco.
+S! l point laugh | The monkey plays in the garden. | El mono juega en el jardín.
+S! l chest warm | Above all, I like reading. | Sobre todo, me gusta leer.
 @ look | museum | C | D
 S l pointR calm | The shop assistant is dark-haired and thin. | El dependiente es moreno y delgado.
 S r offer happy | These glasses are very light. | Estas gafas son muy ligeras.
@@ -329,19 +360,20 @@ S r both happy | We're eating pasta with peas. | Comemos pasta con guisantes.
 S l pointR calm | The mechanic lives on the third floor. | El mecánico vive en el tercer piso.
 Q l offer ask pointR calm | Where is the sun cream? | ¿Dónde está la crema solar? | It's inside the suitcase. | Está [dentro] de la [maleta]. {dentro de}
 @ relatives
+S! r pointR calm | That man over there is my cousin. | Aquel hombre es mi primo.
 S r both happy | Your earrings are pretty! | ¡Tus pendientes son bonitos!
 S l both worried | My grandson is afraid of dogs. | Mi nieto tiene miedo a los perros. {miedo>tener miedo}
 S r palm worried | Grandpa's operation is today. | La operación del abuelo es hoy.
 S l pointR annoyed | The engine makes a lot of noise. | El motor hace mucho ruido.
-S r wave calm | My cousin is leaving tomorrow. | Mi primo se va mañana. {ir>irse}{se>}
-Q r offer ask point warm | Is your aunt inside? | ¿Tu tía está dentro? | No, she's outside. | No, está [fuera].
+S! r wave calm | My cousin is leaving tomorrow. | Mi primo se va mañana. {ir>irse}{se>}
+Q! r offer ask point warm | Is your aunt inside? | ¿Tu tía está dentro? | No, she's outside. | No, está [fuera].
 S l pointR proud | My cousin is very popular. | Mi primo es muy popular.
 S l wave cheeky | I'm almost leaving! | ¡Casi me voy!
-S r no annoyed | The law doesn't allow it. | La ley no lo permite.
-S l count calm | There are more than ten relatives. | Hay más de diez parientes.
-S r pointR proud | My uncle is a police officer. | Mi tío es policía.
-S r pointR proud | The police officer is almost a singer. | El policía es casi cantante.
-S l both happy | It's a popular conversation. | Es una conversación popular.
+S! r no annoyed | The law doesn't allow it. | La ley no lo permite.
+S! l count calm | There are more than ten relatives. | Hay más de diez parientes.
+S! r pointR proud | My uncle is a police officer. | Mi tío es policía.
+S! r pointR proud | The police officer is almost a singer. | El policía es casi cantante.
+S! l both happy | It's a popular conversation. | Es una conversación popular.
 @ wedding
 S r pointR happy | What a pretty necklace! | ¡Qué collar tan bonito!
 S l both annoyed | There's a mosquito in the bedroom. | Hay un mosquito en el dormitorio.
@@ -1340,3 +1372,15 @@ S l paper calm | We're going to carry out a test. | Vamos a realizar una prueba.
 S r both worried | You're going to tear the paper! | ¡Vas a rasgar el papel!
 S l point calm | I'm going to project the film on the wall. | Voy a proyectar la película en la pared.
 S r paper calm | No prior experience is needed. | No hace falta experiencia previa. {hacer falta}
+@ how-are-you
+S! l palm sad | I have a headache. | Tengo dolor de cabeza.
+S! r both warm | No problem, I'm better. | No pasa nada, estoy mejor.
+S! l fist happy | How nice, a new job! | ¡Qué bien, un trabajo nuevo!
+S! r shrug worried | The man is angry. | El hombre está enfadado.
+S! l point sad | The boy is very sad. | El chico está muy triste.
+S! r chest warm | It's a wonderful moment. | Es un momento maravilloso.
+S! l palm calm | I'm sorry, I'm not working today. | Lo siento, hoy no trabajo.
+@ invite
+S! r chest warm | The present is for my mother. | El regalo es para mi madre.
+S! l both happy | I'm bringing beer for the party. | Traigo cerveza para la fiesta.
+S! r point happy | The concert is starting already! | ¡El concierto ya empieza!

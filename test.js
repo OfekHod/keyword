@@ -2175,7 +2175,13 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     ['ui-de.js', 'ui-he.js'].forEach(function (f) { const u = fs.readFileSync(f, 'utf8'); check('word games: every text in ' + f, Object.keys(T).filter(function (t) { return u.indexOf("'" + t + "':") < 0; }), []); });
     (function () {   // (the owner: "even with 0 stations it's there, so you can always play it") no game gray, the button there from the tutorial on, the new words met at its end
       const ap = fs.readFileSync('app.js', 'utf8'), rd = fs.readFileSync('rides.js', 'utf8'), lab = ap.slice(ap.indexOf('function labOf()'), ap.indexOf('function groupOpenCards'));
-      check('side trips: always there and always to be played, the words that filled one up met at its end', [/trips: side,/.test(rd), /L\.can\(NEED\[k\]\)/.test(src), /L\.round\(NEED\[k\]\)/.test(src), /fresh = L\.done\(\)/.test(src), /exploreIds\(\)/.test(lab) && /metByGame\(/.test(lab), /if \(host\.opts && host\.opts\.fill\) metByGame\(host\.opts\.fill\)/.test(ap), /\|\| MAP && A\(\)\.shopOk\(\)\) add\('market'\)/.test(rd)], [true, true, true, true, true, true, true]);
+      check('side trips: always there and always to be played, the words that filled one up met at its end', [/trips: side,/.test(rd), /L\.can\(NEED\[k\]\)/.test(src), /L\.round\(NEED\[k\]\)/.test(src), /fresh = .*L\.done\(\)/.test(src), /exploreIds\(\)/.test(lab) && /metByGame\(/.test(lab), /if \(host\.opts && host\.opts\.fill\) metByGame\(host\.opts\.fill\)/.test(ap), /\|\| MAP && A\(\)\.shopOk\(\)\) add\('market'\)/.test(rd)], [true, true, true, true, true, true, true]);
+    })();
+    (function () {   // (the owner) "a word I made a mistake with comes first in the next games, up to 8, until I get it through all the stages"; no end scene; a word said when touched, not when matched; a speaker matched right shows its word
+      const ap = fs.readFileSync('app.js', 'utf8');
+      check('match: struggled words first, at most half the game, off the list once through every stage without a mistake', [/H = !FX && L\.hard \? L\.hard\(8\)/.test(src), /if \(DEEP && L\.learnt\) L\.learnt\(DEEP\)/.test(src), /hardL\(\)\.push\(id\)/.test(ap), /if \(!slip\[clsId\(k\)\]\)/.test(ap)], [true, true, true, true]);
+      check('match: no scene at its end; said as the finger is on it; the speaker turns into the word when right', [/nothing typed/.test(src), (src.match(/heard\(/g) || []).length > 1, /if \(ear\) written\(/.test(src)], [false, true, true]);
+      check('match: a long word gets smaller, never cut', /overflowWrap = 'normal'/.test(src), true);
     })();
     check('word games: they write nothing of the player', /\.save\(|lad\.words\s*\[|data\(\)\.\w+\s*=[^=]/.test(src), false);
   })();
@@ -2191,9 +2197,11 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('class: a lesson\'s parts hold all its words, each enough for Match the words', M.lessons.map(function (i) { const l = M.lesson(i, any); return [l.parts.reduce(function (n, p) { return n + p.length; }, 0) === l.all.length, l.parts.every(function (p) { return p.length >= 16 || l.parts.length < 2; })]; }).filter(function (x) { return !x[0] || !x[1]; }), []);
     check('class: after class: the right form is in the sentence and among no wrong ones', D.S.filter(function (s) { const w = s[0].split(/\s+/)[s[1]]; return !w || s[3].length < 2 || s[3].some(function (o) { return w.replace(/[.,!?;:"”]+$/, '') === o; }); }).map(function (s) { return s[0]; }), []);
     (function () { const f = M.forms(6, 129, function () { return 0; }), c = {}; f.forEach(function (x) { c[x.id] = (c[x.id] || 0) + 1; }); check('class: six sentences, three forms each, no word more than twice', [f.length, f.every(function (x) { return x.o.length === 2 && x.w[x.at] === x.a + x.f + x.z; }), Object.keys(c).every(function (k) { return c[k] < 3; })], [6, true, true]); })();
-    (function () {   // (the owner: "let's make a word a friend after the matching game, the 8 we practice with word parts")
-      const S = L.newState({}); S.dayT = 100; L.explore(S, [{ id: 'm' }]); const out = L.befriend(S, ['m', 'n']), again = L.befriend(S, ['m']);
-      check('class: a word that went all the way is a friend, met before or not; it rests a day; once', [out, again, L.isFriend(S, 'm'), L.isFriend(S, 'n'), S.words.n.rest.until, L.resting(S, 'n')], [['m', 'n'], [], true, true, 101, true]); })();
+    (function () {   // (the owner) Match, Build, Write: "we will not add them as friends from the matching game: just met words, friends will come only from the bond lane"
+      const S = L.newState({}); S.dayT = 100; L.explore(S, [{ id: 'm' }]); const out = L.matched(S, ['m', 'n', 'o'], ['m', 'n']), again = L.matched(S, ['m', 'o'], ['o']);
+      check('match: every word of a round is met, none a friend; the ones taken further a step on', [out, again, ['m', 'n', 'o'].map(function (i) { return !!S.words[i] && !L.isFriend(S, i); }), ['m', 'n', 'o'].map(function (i) { return !!S.words[i].deep; }), S.words.n.test], [['n', 'o'], [], [true, true, true], [true, true, true], 1]);
+      const n0 = Object.keys(S.items).length; L.stepOut(S, ['m', 'n']); const gone = [!S.words.m, !S.words.n, Object.keys(S.items).length < n0]; L.stepIn(S);
+      check('write: words met step out for its swipes, and are back as they were when it ends', [gone, !!S.words.m && !!S.words.n, Object.keys(S.items).length === n0, S.held], [[true, true, true], true, true, undefined]); })();
     check('a new version also comes on the stations\' screen, not only at a next card', [/newVersion = url; menuNew\(\); return true/.test(fs.readFileSync('app.js', 'utf8')), /busy: function \(\) \{ return !!\(live/.test(fs.readFileSync('passport.js', 'utf8'))], [true, true]);
     const pp = fs.readFileSync('passport.js', 'utf8'), cb = fs.readFileSync('classbook.js', 'utf8'), ap = fs.readFileSync('app.js', 'utf8');
     check('class: the tab is there from the start, in the tutorial too', /cls: P\.cls \? function/.test(fs.readFileSync('rides.js', 'utf8')), true);
@@ -2218,7 +2226,6 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('rides: onboarding: one ride after the other, no connection meanwhile (the tickets), then the usual rules', steps, [
       ['friends', [false, true, true], []], ['swipe', [false, false, true], []], 'swipe',
       ['mystery', [false, false, false], []], ['tales', [false, false, false], []], [null, [false, false, false], ['friends'], ['swipe']]]);
-    check('tutorial: Bond Lane stays short: 3 words and 12 stops at most', [12, 3, 2, 0].map(function (n) { const t = RL.tutWords(n); return t.show + '/' + t.meet + '/' + t.len; }), ['3/6/12', '3/6/12', '2/4/10', '0/0/6']);
     const p = Object.assign(RL.fresh(), { obP: 1, obK: 'friends' }), pw = [[RL.obNext(p), RL.obLocked(p, 'friends'), RL.obLocked(p, 'swipe')]];
     RL.took(p, 'friends'); pw.push([RL.obNext(p), p.ob]);   // (rides.js obSync says which is next)
     p.obK = 'mystery'; pw.push([RL.obNext(p), RL.obLocked(p, 'friends'), RL.connections([], 'friends', op, p)]); p.ob = RL.ONBOARD.length; pw.push([RL.obNext(p), RL.obLocked(p, 'swipe')]);
@@ -2320,31 +2327,31 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     const PA = require('./path.js'), SD = require('./stations-de.js'), WS = require('./a2.js'), P = PA.make(SD), seen = {};
     const HP0 = function () { return PA.make(require('./stations-he.js')); }; let dup = 0; P.st.forEach(function (st) { st.ids.forEach(function (id) { if (seen[id]) dup++; seen[id] = 1; }); });
     const all = WS.filter(function (w) { return w.lvl === 'A1' || w.lvl === 'A2'; });
-    check('path: German stations hold every A1/A2 word once, four lines', [all.filter(function (w) { return !seen[w.id] === !EZ.de[w.id]; }).length, dup, P.lines.join()], [0, 0, 'A1.1,A1.2,A2.1,A2.2']);
+    check('path: German stations hold every A1/A2 word once, four lines', [all.filter(function (w) { return !seen[w.id] === !EZ.de[w.id]; }).length, dup, P.lines.join()], [0, 0, 'Essentials,A1.1,A1.2,A2.1,A2.2']);
     check('path: (the owner) the super easy words are at no station, and every station has its game for good', [P.st.concat(HP0().st).every(function (s) { return !!s.game; }), ['Computer', 'Hotel'].filter(function (w) { return !EZ.de[w]; }), ['kommen', 'Land', 'Bank'].filter(function (w) { return EZ.de[w]; })], [true, [], []]);
     (function () {   // a game of before: what it knew of an easy word is out of the ladder, the rest stays
       const LD = require('./ladder.js'), S = LD.newState(); LD.meet(S, [{ id: 'Computer' }, { id: 'kommen' }], 'test'); S.wanted = ['Hotel', 'Haus']; const w = LD.take(S, EZ.de), CW = require('./check-words.js');
       check('easy words: a saved game lets them go and keeps them aside; the level check asks none', [Object.keys(S.words), Object.keys(S.items).filter(function (k) { return /^Computer/.test(k); }), S.wanted, Object.keys(w.words), Object.keys(EZ).map(function (c) { return [].concat.apply([], CW[c]).filter(function (x) { return EZ[c][x]; }).join(); })], [['kommen'], [], ['Haus'], ['Computer'], ['', '', '']]);
     })();
-    check('path: a level starts at its line (beginner A1.1, A1 A1.2, A2 and above A2.1)', [0, 1, 2, 3, 4].map(function (l) { return P.st[PA.place(P, l)].sub; }), ['A1.1', 'A1.2', 'A2.1', 'A2.1', 'A2.1']);
+    check('path: a level starts at its line (beginner the Essentials, A1 A1.2, A2 and above A2.1)', [0, 1, 2, 3, 4].map(function (l) { return P.st[PA.place(P, l)].sub; }), ['Essentials', 'A1.2', 'A2.1', 'A2.1', 'A2.1']);
     const HP = PA.make(require('./stations-he.js')), HW = require('./he-words.js'), hs = {}; let hd = 0; HP.st.forEach(function (st) { st.ids.forEach(function (id) { if (hs[id]) hd++; hs[id] = 1; }); });
-    check('path: Hebrew stations hold every word once, four lines', [HW.filter(function (w) { return !hs[w.id] === !EZ.he[w.id]; }).length, Object.keys(hs).length + Object.keys(EZ.he).length - HW.length, hd, HP.lines.join()], [0, 0, 0, 'A1.1,A1.2,A2.1,A2.2']);
+    check('path: Hebrew stations hold every word once, four lines', [HW.filter(function (w) { return !hs[w.id] === !EZ.he[w.id]; }).length, Object.keys(hs).length + Object.keys(EZ.he).length - HW.length, hd, HP.lines.join()], [0, 0, 0, 'Essentials,A1.1,A1.2,A2.1,A2.2']);
     const EP = PA.make(require('./stations-es.js')), EW = (require('./es-levels.js'), require('./es-words.js')), es = {}; let ed = 0; EP.st.forEach(function (st) { st.ids.forEach(function (id) { if (es[id]) ed++; es[id] = 1; }); });
-    check('path: Spanish starts B1 and B2 at their own lines', [0, 1, 2, 3, 4].map(function (l) { return EP.st[PA.place(EP, l)].sub; }), ['A1.1', 'A1.2', 'A2.1', 'B1.1', 'B2.1']);
-    check('path: Spanish stations hold every word once, eight lines', [EW.filter(function (w) { return !es[w.id] === !EZ.es[w.id]; }).length, Object.keys(es).length + Object.keys(EZ.es).length - EW.length, ed, EP.lines.join()], [0, 0, 0, 'A1.1,A1.2,A2.1,A2.2,B1.1,B1.2,B2.1,B2.2']);
+    check('path: Spanish starts B1 and B2 at their own lines', [0, 1, 2, 3, 4].map(function (l) { return EP.st[PA.place(EP, l)].sub; }), ['Essentials', 'A1.2', 'A2.1', 'B1.1', 'B2.1']);
+    check('path: Spanish stations hold every word once, eight lines', [EW.filter(function (w) { return !es[w.id] === !EZ.es[w.id]; }).length, Object.keys(es).length + Object.keys(EZ.es).length - EW.length, ed, EP.lines.join()], [0, 0, 0, 'Essentials,A1.1,A1.2,A2.1,A2.2,B1.1,B1.2,B2.1,B2.2']);
     check('path: the first ten stations are the same in every course', [HP, EP].map(function (x) { return x.st.slice(0, 10).map(function (s) { return s.id; }).join(); }), [0, 1].map(function () { return P.st.slice(0, 10).map(function (s) { return s.id; }).join(); }));
     check('path: every station has a goal and a short name', P.st.concat(HP.st, EP.st).filter(function (x) { return !x.goal || !x.name || x.name.length > 20; }).map(function (x) { return x.id; }), []);
     const s0 = P.st[0], met = {}, fr = {};
     const M = function (id) { return !!met[id]; }, F = function (id) { return !!fr[id]; };
     s0.ids.slice(0, 5).forEach(function (id) { fr[id] = 1; });
     s0.ids.slice(5, 11).forEach(function (id) { met[id] = 1; });
-    const BL = function (x) { return function (i) { return Object.assign({ noTalk: true, noTale: true, bond: i === 0 }, x); }; };
-    check('path: (the owner) Bond Lane once a station: not ridden yet, the train stays, whatever its words; ridden once, on (no sentences or story here), whatever its words', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function () { return false; }, function () { return false; }, BL())], [0, 1, 1]);
+    const BL = function (x) { return function (i) { return Object.assign({ noTalk: true, noTale: true, match: i === 0 ? 2 : 0 }, x); }; };
+    check('path: Match not played yet, the train stays, whatever its words; played, on (no sentences or story here), whatever its words', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function () { return false; }, function () { return false; }, BL())], [0, 1, 1]);
     s0.ids.forEach(function (id) { met[id] = 1; });
     (function () {   // (the owner) fewer and bigger stations: about 30 words, goal words and others; a game of before keeps what it finished
       const n = P.st.map(function (s) { return s.ids.length; }), was = P.was, mv = function (id, start, k) { const ok = {}; was.slice(was.indexOf(start), k === undefined ? was.indexOf(id) : k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(P, was, id, was.indexOf(start), ok); return [P.st[m.at].sub, P.st[m.start].id, P.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < P.st[m.at].line; }), !ok[P.st[m.at].id]]; };
-      check('path: German: 48 stations of about 30 words', [P.st.length, Math.min.apply(null, n.slice(0, 22)) >= 30 && Math.min.apply(null, n) >= 20, Math.max.apply(null, n) <= 33, was.length], [48, true, true, 138]);
-      check('path: a game of before: on at the first station of its line it has not finished, never before its start', [mv('hello', 'hello'), mv('want', 'hello'), mv('fit', 'relatives'), mv('car', 'relatives')], [['A1.1', 'hello', true, true], ['A1.2', 'hello', true, true], ['A2.1', 'relatives', true, true], ['A2.2', 'relatives', true, true]]);
+      check('path: German: 50 stations of about 30 words', [P.st.length, Math.min.apply(null, n.slice(0, 22)) >= 22 && Math.min.apply(null, n) >= 20, Math.max.apply(null, n) <= 33, was.length], [50, true, true, 138]);
+      check('path: a game of before: on at the first station of its line it has not finished, never before its start', [mv('hello', 'hello'), mv('want', 'hello'), mv('fit', 'relatives'), mv('car', 'relatives')], [['Essentials', 'hello', true, true], ['Essentials', 'hello', true, true], ['A2.1', 'relatives', true, true], ['A2.2', 'relatives', true, true]]);
     })();
     (function () {   // (the owner) "make sure the stations have variety": in every course at most 12 of a station's 30 words are of its theme, theme and other words take turns, never two of one group in a row, no more than 3 of any other group; its lines say at least 12 of the other words; Hebrew and Spanish and German share A2's first ten
       const G = require('./tools/stations/groups.js'), MX = require('./tools/stations/mix.js'), SL = { de: 'de', he: 'he', es: 'es' };
@@ -2363,21 +2370,23 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       check('path: A2 starts with the same ten stations in every course', [P, HP, EP].map(function (x) { return x.st.filter(function (s) { return s.sub === 'A2.1'; }).slice(0, 10).map(function (s) { return s.id; }).join(); }), [0, 1, 2].map(function () { return 'relatives,cook,date,shop-2,housework,table,sweet,match,wedding,travel'; }));
       // a game of the order before this one: what its train had passed stays finished, and it goes on at the first station it has not finished, never before its start
       [[P, 'de'], [HP, 'he'], [EP, 'es']].forEach(function (y) {
-        const X = y[0], was = X.olds[1], at = {}, bad = []; X.st.forEach(function (s, i) { at[s.id] = i; });
-        if (was.slice().sort().join() !== X.st.map(function (s) { return s.id; }).sort().join()) bad.push('not the same stations');
-        was.forEach(function (id, k) { [0, was.indexOf('relatives')].forEach(function (from) { if (k < from) return; const ok = {}; was.slice(from, k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(X, was, id, from, ok); if (!X.st[m.at] || ok[X.st[m.at].id] || X.st[m.at].line < X.st[at[id]].line || !X.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < X.st[m.at].line; })) bad.push(id + ' from ' + from + ' -> ' + (X.st[m.at] || {}).id); }); });
+        const X = y[0], at = {}, bad = []; X.st.forEach(function (s, i) { at[s.id] = i; });   // (the Essentials brought two new ones, invite and how-are-you; Hebrew its family too)
+        if (X.olds.length !== 3) bad.push('orders kept: ' + X.olds.length);
+        const late = X.olds[2]; X.st.forEach(function (s) { if (late.indexOf(s.id) < 0 && !/^(how-are-you|invite|family)$/.test(s.id)) bad.push('new: ' + s.id); });
+        [X.olds[1], late].forEach(function (was) { was.forEach(function (id, k) { [0, was.indexOf('phone'), was.indexOf('relatives')].forEach(function (from) { if (k < from) return; const ok = {}; was.slice(from, k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(X, was, id, from, ok); if (!X.st[m.at] || ok[X.st[m.at].id] || X.st[m.at].line < X.st[at[id]].line || !X.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < X.st[m.at].line; })) bad.push(id + ' from ' + from + ' -> ' + (X.st[m.at] || {}).id); if (m.at < at[was[from]] || was.slice(from, k).some(function (x) { return at[x] !== undefined && X.st[at[x]].line > X.st[m.at].line + 1; })) bad.push(id + ' back from ' + from + ' -> ' + X.st[m.at].id); }); }); });
         check('path ' + y[1] + ': a game of the order before keeps every finished station and goes on where it was', bad, []);
       });
     })();
-    const more = { bond: true, talk: false, tale: false }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
-    more.talk = true; r.push(k()); more.tale = true; r.push(PA.advance(P, 0, M, F, MO));
-    check('path: then its sentences and its story: only then on', r, ['friends+ mystery- tales-', 0, 'friends+ mystery+ tales-', 1]);
+    const more = { match: 2, bond: false, talk: 0, tale: 0 }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
+    more.talk = 1; r.push(k()); more.tale = 1; r.push(k(), PA.advance(P, 0, M, F, MO)); more.bond = true; r.push(k());
+    check('path: Match, then Build (sentences, then the talk): on to the next station; Write stays open and can be skipped', r, ['match+ mystery- friends-', 0, 'match+ mystery- friends-', 'match+ mystery+ friends-', 1, 'match+ mystery+ friends+']);
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
       const big = P.st.findIndex(function (s) { return s.ids.length >= 12; }), ids = P.st[big].ids, on = function (n) { return function (id) { const k = ids.indexOf(id); return k >= 0 && k < n; }; };
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
-      check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(3, 0, { bond: true }), say(3, 0, { bond: true, talk: true }), PA.passed(P, big, on(4), on(1), function () { return { lite: true, bond: true, talk: true, tale: true }; })],
-        ['0/1 0/1 0/1', '0/1 0/1 0/1', '1/1+ 0/1 0/1', '1/1+ 1/1+ 0/1', true]);
-      check('path: every other station too: one Bond Lane, then its sentences', [say(29, 9, { lite: false }), say(3, 0, { lite: false, bond: true })], ['0/1 0/1 0/1', '1/1+ 0/1 0/1']);
+      check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(16, 0, { match: 1 }), say(16, 0, { match: 1, talk: 1, tale: 1 }), PA.passed(P, big, on(16), on(0), function () { return { lite: true, match: 1, talk: 1, tale: 1 }; })],
+        ['0/1 0/2 0/1', '0/1 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 2/2+ 0/1', true]);
+      check('path: every other station: two rounds of Match, one if every word is met by then', [say(16, 0, { lite: false, match: 1 }), say(99, 0, { lite: false, match: 1 }), say(99, 0, { lite: false })], ['1/2 0/2 0/1', '1/1+ 0/2 0/1', '0/2 0/2 0/1']);
+      check('path: a station finished before stays finished, its gold is for writing', PA.steps(P, big, on(3), on(0), function () { return { ok: true }; }).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '), 'match+ mystery+ friends-');
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);
     const nx = PA.newOrder(P, 1, false, function (id) { return !met[id]; }, 3), bk = PA.newOrder(P, 2, true, function (id) { return !met[id] && P.of[id] !== 2; }, 1);
@@ -2391,7 +2400,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('landing: every line recorded, its words timed, landing.js made from the texts as they are', Object.keys(LT).reduce(function (o, c) { return o.concat(Object.keys(LT[c]).filter(function (i) { const v = LV[c][i]; return !v || v.w.length !== LT[c][i][1].split(' ').length || !fs.existsSync('audio-land/' + c + '-' + i + '.mp3') || LJ.indexOf(JSON.stringify(LT[c][i])) < 0; }).map(function (i) { return c + ' ' + i; })); }, []), []);
     const TK = require('./talks.js'), XC = {}, alive = {};   // XC: the sentences and questions that are no talk's, living scenes with no still of their own (scenes-<c>.js)
     ['de', 'he', 'es'].forEach(function (c) { if (!fs.existsSync('scenes-' + c + '.js')) return; XC[c] = require('./scenes-' + c + '.js'); XC[c].scenes.forEach(function (s) { s.lines.forEach(function (l) { const k = 't-' + c + '-' + s.id + '-' + l.p; (alive[k] = alive[k] || []).push(l.t); }); }); });
-    const tens = function (c) { return [].concat.apply([], require('./stations-' + c + '.js').filter(function (l) { return /^(A1\.[12]|A2\.1|B1\.1|B2\.1)$/.test(l.name); }).map(function (l) { return l.stations.slice(0, 10); })); };   // (the owner) the first ten stations of each level a player can start at: Beginner, A1, A2, and in Spanish B1 and B2
+    const tens = function (c) { return [].concat.apply([], require('./stations-' + c + '.js').filter(function (l) { return /^(Essentials|A2\.1|B1\.1|B2\.1)$/.test(l.name); }).map(function (l) { return l.stations.slice(0, 10); })); };   // (the owner) the first ten stations of each level a player can start at: Beginner, A1, A2, and in Spanish B1 and B2
     ['de', 'he', 'es'].forEach(function (c) {
       const XS = XC[c] || null, D = require('./station-lines-' + c + '.js'), st = require('./stations-' + c + '.js').reduce(function (a, l) { return a.concat(l.stations); }, []), V = {}, n = {}, bad = [], noPic = [], mute = [], own = {}; TK[c].talks.forEach(function (t) { own[t.id] = 1; });
       (c === 'de' ? require('./a2.js') : require('./' + c + '-words.js')).forEach(function (w) { V[w.id] = 1; });
@@ -2510,7 +2519,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('explore: a known one comes first asked', first[ids[1]], 'word');
   })();
   { const PJ = require('fs').readFileSync(__dirname + '/passport.js', 'utf8'), RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8'), AJ = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
-    check('passport: the tutorial is ridden from it: a box for every step, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), ['friends', 'mystery', 'talk', 'tales'].every(function (k) { return new RegExp('NOTE = \\{[^}]*' + k + ": '").test(PJ); }), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
+    check('passport: the tutorial is ridden from it: a box for every step, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), ['match', 'mystery', 'friends'].every(function (k) { return new RegExp('NOTE = \\{[^}]*' + k + ": '").test(PJ); }), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
     (function () {   // a test read instead of heard (card.read): right, almost a friend, asked from the other language next; with a hint or missed, never
       const LL = require('./ladder.js'), run = function (res, more) {
         const S = LL.newState(); LL.meet(S, [{ id: 'x' }], 't'); S.words.x.test = 1; S.n = 50;
@@ -2605,7 +2614,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       }
       check('stranger: 150 rides: its end counts every word met on it; every stranger shown comes; every word aboard is met', [off, gone, left], [0, 0, 0]);
       { const A = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
-        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /own\.slice\(0, 12\)\.filter\(swipedNew\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ asked\[id\] = 1/.test(A), true); }
+        check('swiped left at the start: introduced whenever it first comes, never asked again', /r\.half === 1 \|\| swipedNew\(ladCard\.id\)/.test(A) && /own\.slice\(0, 12\)\.filter\(function \(id\) \{ return !S\.words\[id\] && swipedNew\(id\); \}\)/.test(A) && /data\.start && data\.start\.newIds \|\| \[\]\)\.forEach\(function \(id\) \{ if \(!pathOn\(\) \|\| !S\.words\[id\]\) asked\[id\] = 1/.test(A), true); }
       check('deck: as many cards as the ride takes words, no more (app.js deckRun)', /n: N - pre\.length, used/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), true);
     })();
     check('deck: fewer than 3 swiped left: only those are strangers, every word swiped right is tested', join('kkkknkkknk'), ['d4,d8', 'd0,d1,d2,d3,d5,d6,d7,d9', 8]);
@@ -2952,7 +2961,7 @@ check('which is its English, picked wrong: the right one turns green by itself a
 check('order card: its words, its two answers and its verdict share one place, there from the start (ordRoom), so the picture never moves', [/ordRoom\(tiles, opts/.test(grab('showOrder')), /ordRoom\(tiles/.test(grab('qaPick')), /sceneFit|insertBefore/.test(grab('orderEnglish') + grab('orderCheck') + grab('qaPickDone')), /ordSwap\(/.test(grab('orderEnglish')) && /ordSwap\(/.test(grab('orderCheck'))], [true, true, false, true]);
   check('sentence: its recording fetched ahead (the ride\'s first while the train pulls out), the same card served as looked up', [/aheadRng\(\)/.test(grab('next')), /sentAhead\(\)/.test(grab('roundAnswered')), /ahead\(r\)/.test(fs.readFileSync('rides.js', 'utf8').split('function openRide')[1].slice(0, 300)), /JSON\.parse\(JSON\.stringify\(data\.lad\)\)/.test(grab('sentAhead'))], [true, true, true, true]);
   check('story: a word asked both ways: the keys stay for its second side only (kbOn never left on), down through the next sentence', [/kbOn = true; kbFold\(t\); cur\.kbOn = false;/.test(grab('storyAskHeard')), /kbOn = false/.test(grab('sceneSink'))], [true, true]);
-  check('sentence, question said and then typed: its box and keys only after the voice', [/qaTyped\(sentGap/.test(grab('showSentence')), /boxHeard\(/.test(grab('qaTyped')), /afterSpeech\(said\)/.test(grab('boxHeard'))], [true, true, true]);
+  check('sentence, question said and then typed: its box and keys only after the voice', [/\(choosing\(\) \? qaPick : qaTyped\)\(sentGap/.test(grab('showSentence')), /boxHeard\(/.test(grab('qaTyped')), /afterSpeech\(said\)/.test(grab('boxHeard'))], [true, true, true]);
   check('station finished: its fireworks and fanfare are over before its scene goes, one recording on a phone', [/station: true/.test(fs.readFileSync('pathmap.js', 'utf8')), /KW_FIREWORKS_OFF\(\)/.test(fs.readFileSync('pathmap.js', 'utf8')), /fwClip\(FW_STATION, STATION_NOTES/.test(fs.readFileSync('app.js', 'utf8'))], [true, true, true]);
   check('card sides: the lines keep answers in the box\'s script, a heard card\'s the meaning only (abWants)', [/inBoxScript\(t\) && heard\.indexOf\(t\) < 0/.test(grab('abWants'))], [true]);
   // (the owner) a heard card takes the meaning only: the heard word typed is wrong (no switch to the meaning asked after it),
@@ -3155,7 +3164,7 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
   }, a = mk(false), b = mk(true);
   check('easy words: gone at A1 (one seen waits for its card), resting at A2; the answered one stays', [Object.keys(a.words), Object.keys(a.items).length, a.wanted, a.queue.length,
     Object.keys(b.words).length, ['Mann', 'Frau', 'jung', 'own', 'rest'].filter(function (id) { return b.park[id] > 1e6; })], [['own'], 2, ['jung'], 1, 5, ['Mann', 'Frau', 'rest']]);
-  check('stations: the first word of each line a game starts at', ['de', 'he', 'es'].map(function (c) { return require('./stations-' + c + '.js').filter(function (l) { return /^(a1\.[12]|[ab]2\.1|b1\.1)$/.test(l.id); }).map(function (l) { return l.stations[0].ids[0]; }).join(' '); }),
+  check('stations: the first word of each line a game starts at', ['de', 'he', 'es'].map(function (c) { return require('./stations-' + c + '.js').filter(function (l) { return /^(essentials|a1\.2|[ab]2\.1|b1\.1)$/.test(l.id); }).map(function (l) { return l.stations[0].ids[0]; }).join(' '); }),
     ['hallo anrufen witzig', 'שלום להתקשר שפם', 'hola número cantante cartera alma']);
 })();
 // sound.js: never a sound kept for later (a stalled clock, the page put away and back, a frozen page thawing)
@@ -3165,7 +3174,7 @@ check('orders: German only (its rules on a Hebrew or Spanish sentence stopped th
 (function () { const fs = require('fs'), D = __dirname + '/comprehensible-input/', h = fs.readFileSync(D + 'index.html', 'utf8'), ids = h.slice(h.indexOf('STORIES = {'), h.indexOf('const $list')).match(/\['[a-z0-9-]+'/g).map(function (x) { return x.slice(2, -1); });
   const md = require('crypto').createHash('md5').update(fs.readFileSync(D + 'studio.js')).digest('hex').slice(0, 8), has = function (f) { return fs.existsSync(D + f); };
   check('listening stories: page, sound, poster, the studio.js of today', ids.filter(function (i) { if (!has(i + '/index.html') || !has(i + '.webp')) return true; const p = fs.readFileSync(D + i + '/index.html', 'utf8'); return /^\w\w-/.test(i) && (!has(i + '/story.mp3') || p.indexOf('../studio.js?' + md) < 0); }), []);
-  check('listening stories: ten for each first line', ['de', 'es', 'he'].map(function (c) { return ids.filter(function (i) { return i.indexOf(c + '-') === 0; }).map(function (i) { return i.slice(3); }).join() === require('./stations-' + c + '.js').filter(function (l) { return l.id === (c === 'de' ? 'a1.1' : 'a2.1'); })[0].stations.slice(0, 10).map(function (s) { return s.id; }).join(); }), [true, true, true]);
+  check('listening stories: ten, each of a station of its course', ['de', 'es', 'he'].map(function (c) { const own = ids.filter(function (i) { return i.indexOf(c + '-') === 0; }), st = {}; require('./stations-' + c + '.js').forEach(function (l) { l.stations.forEach(function (x) { st[x.id] = 1; }); }); return own.length === 10 && own.every(function (i) { return st[i.slice(3)]; }); }), [true, true, true]);
 })();
 
 // (the owner) "Sie meant you but it expected she": of the words written the same, the one the sentence's translation means

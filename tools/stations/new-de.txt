@@ -107,6 +107,10 @@ Q l point puzzled chest shy | Is your friend young? | Ist dein Freund jung? | No
 S l shrug sad | It's raining on Friday. | Am Freitag regnet es.
 S r pointR warm | He asks and she answers. | Er fragt, und sie antwortet.
 S r both happy | On Saturday we make music. | Am Samstag machen wir Musik.
+S! l waveup happy | The weather on Friday is nice. | Das Wetter am Freitag ist schön.
+S! r offer cheeky | The guest asks: Is that your beer? | Der Gast fragt: Ist das dein Bier?
+S! l think puzzled | Which language is that? | Welche Sprache ist das?
+S! r pointR calm | The shop is near. | Das Geschäft ist nah.
 @ from
 S r chest calm | I work in Berlin. | Ich arbeite in Berlin.
 S l pointR calm | She lives alone in the city. | Sie wohnt allein in der Stadt.
@@ -123,6 +127,10 @@ S l both laugh | The beach is beautiful in the sun. | Der Strand ist schön in d
 S r chest proud | I love this country. | Ich liebe dieses Land.
 Q l offer ask waveup happy | Is it raining in Berlin? | Regnet es in Berlin? | No, the sun is shining! | Nein, die [Sonne] [scheint]!
 Q r offer ask count cheeky | Do you live alone? | Wohnst du allein? | No, with fourteen cats! | Nein, mit vierzehn [Katzen]!
+S! l both happy | At the weekend we all dance! | Am Wochenende tanzen wir alle!
+S! r pointL calm | The car is black, the door is green. | Das Auto ist schwarz, die Tür ist grün.
+S! l fist laugh | We sing in the car! | Wir singen im Auto!
+S! r chest happy | The film is so beautiful! | Der Film ist so schön!
 @ bus
 S l paper calm | The bus comes at eight o'clock. | Der Bus kommt um acht Uhr.
 S r chest happy | On Monday we're going to Berlin. | Am Montag fahren wir nach Berlin.
@@ -153,6 +161,8 @@ Q l both worried chest sad | Why are you sad? | Warum bist du traurig? | My dog 
 Q r shrug ask waveup aha | What do we do now? | Was machen wir jetzt? | I have an idea! | Ich habe eine [Idee]!
 Q l point puzzled both cheeky | What is that thing? | Was ist dieses Ding? | That's my old phone! | Das ist mein altes [Handy]!
 Q r offer ask chest warm | Who are you meeting tomorrow? | Wen triffst du morgen? | I'm meeting my friend Tom. | Ich [treffe] meinen [Freund] Tom.
+S! r pointL warm | The young man brings flowers. | Der junge Mann bringt Blumen. {Junge>jung}
+S! r point calm | The room has a bathroom. | Das Zimmer hat ein Bad.
 @ family | home | A | B
 S r both happy | On Saturday my family is coming! | Am Samstag kommt meine Familie!
 S l chest proud | My sister is eighteen. | Meine Schwester ist achtzehn.
@@ -187,6 +197,9 @@ S r point calm | The lift is at the end. | Der Aufzug ist am Ende.
 Q l paper ask both cheeky | Are you paying for the mineral water? | Zahlen Sie das Mineralwasser? | Yes, and the pasta too! | Ja, und die [Nudeln] auch!
 @ numbers-3
 S r count proud | My grandpa is eighty years old. | Mein Opa ist achtzig Jahre alt.
+S! r money calm | The bread roll costs fifty cents. | Das Brötchen kostet fünfzig Cent.
+S! l pointR calm | The pupil has a bicycle. | Der Schüler hat ein Fahrrad.
+S! r point happy | The theatre starts at eight. | Das Theater fängt um acht an.
 @ address
 S l card calm | The area code is new. | Die Vorwahl ist neu.
 S r both happy | We have a visitor today! | Heute haben wir Besuch!
@@ -209,11 +222,15 @@ S r palm annoyed | Sport is boring! | Sport ist langweilig!
 S r chest calm | Mostly I drink tea. | Meistens trinke ich Tee.
 S l pointR warm | The café is downstairs. | Das Café ist unten.
 S r count laugh | The beginning is always hard! | Der Anfang ist immer schwer!
+S! l point laugh | The monkey is up in the tree. | Der Affe ist oben im Baum.
 @ morning
 S l chest calm | We have breakfast at eight. | Wir frühstücken um acht.
 S r stop cheeky | I clean my glasses first. | Zuerst putze ich meine Brille.
 S l both happy | The children want to sing a song. | Die Kinder wollen ein Lied singen.
 S l waveup laugh | The bird is funny! | Der Vogel ist lustig!
+S! l shrug annoyed | My neighbour showers for a long time. | Mein Nachbar duscht lange.
+S! r point cheeky | The boss wants coffee. | Der Chef will Kaffee.
+S! l pointR happy | The coffee machine is new. | Die Kaffeemaschine ist neu.
 @ evening
 S l chest calm | We watch TV in the evening. | Wir sehen am Abend fern. {sehen>fernsehen}
 S r both happy | The dinner is ready! | Das Abendessen ist fertig!
@@ -225,6 +242,12 @@ Q l offer ask fist proud | Can you repair something? | Kannst du etwas repariere
 S r both happy | There's rice for lunch. | Zum Mittagessen gibt es Reis.
 S l point calm | The office is downstairs. | Das Büro ist unten.
 Q r offer ask stop warm | Can you open the door for us? | Können Sie uns die Tür öffnen? | Yes, right away! | Ja, [sofort]!
+S! l point calm | The sofa and the lamp are in the living room. | Das Sofa und die Lampe sind im Wohnzimmer.
+S! r palm annoyed | The shower is occupied. | Die Dusche ist besetzt.
+S! l both happy | I'm opening the surprise! | Ich öffne die Überraschung!
+S! r offer calm | We're buying rice. | Wir kaufen Reis ein.
+S! l paper annoyed | I'm doing my homework. | Ich mache meine Hausaufgaben.
+S! r point calm | The bottle is on the stairs. | Die Flasche ist auf der Treppe.
 @ fruit
 S l pointR calm | The sausage is up there on the right. | Die Wurst ist oben rechts.
 S r chest happy | We are travelling and coming back on Sunday. | Wir reisen und kommen am Sonntag zurück.
@@ -237,6 +260,11 @@ S r stop annoyed | The sentence is wrong. | Der Satz ist falsch.
 S l paper happy | The invitation to the concert is here! | Die Einladung zum Konzert ist da!
 S r offer calm | The medicine is at reception. | Das Medikament ist an der Rezeption.
 S l money happy | The tip is for the waiter. | Das Trinkgeld ist für den Kellner.
+S! r fist happy | Sport is healthy. | Sport ist gesund.
+S! l waveup warm | Someone is singing a song. | Jemand singt ein Lied.
+S! r pointL laugh | The dog is running in the grass. | Der Hund läuft im Gras.
+S! l both happy | We're celebrating at a friend's place. | Wir feiern bei einem Freund.
+S! r paper happy | We're hiking, and I'm taking a photo. | Wir wandern, und ich mache ein Foto.
 @ relatives
 S r paper warm | My grandparents live in a small village. | Meine Großeltern leben in einem kleinen Dorf.
 S r chest calm | My grandfather is retired and collects old books. | Mein Großvater ist Rentner und sammelt alte Bücher.
@@ -482,3 +510,12 @@ S l both happy | Tonight we're going out! | Heute Abend gehen wir aus! {gehen>au
 S r chest shy | I already have plans. | Ich bin schon verabredet.
 S l stop worried | I still have to pack my bag. | Ich muss noch meine Tasche packen.
 S r shrug cheeky | You'll get your book tomorrow. | Du kriegst dein Buch morgen.
+@ how-are-you
+S! l fist happy | My job is great! | Mein Job ist toll!
+S! r palm sad | The baby is sad. | Das Baby ist traurig.
+@ invite
+S! l point ask | Is the seat there free? | Ist der Platz dort frei?
+S! r both happy | The party is in an hour. | Die Party ist in einer Stunde.
+S! l offer happy | Lunch is ready! | Das Mittagessen ist fertig!
+S! r chest happy | We're meeting before the concert. | Wir treffen uns vor dem Konzert.
+S! l offer ask | Should we eat something there? | Sollen wir dort etwas essen?

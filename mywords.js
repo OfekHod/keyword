@@ -74,9 +74,9 @@
     if (tab === 'friends') {
       if (D) {   // the daily goal, as in the header
         const g = el('div', 'mw-day'), p = el('span', 'mw-p');
-        for (let i = 0; i < D.goal; i++) p.appendChild(el('i', i < D.friends.length ? 'on' : '', '✓'));
+        for (let i = 0; i < 6; i++) p.appendChild(el('i', i < Math.floor(D.n * 6 / D.goal) ? 'on' : '', '✓'));
         g.appendChild(p);
-        g.appendChild(el('span', '', D.friends.length >= D.goal ? T('Today’s goal reached: {n} new friends', { n: D.friends.length }) : T('Today: {a} of {b} new friends', { a: D.friends.length, b: D.goal })));
+        g.appendChild(el('span', '', D.goal === 30 ? T(D.n >= 30 ? 'Today’s goal reached: {n} words' : 'Today: {n} of 30 words', { n: D.n }) : D.n >= D.goal ? T('Today’s goal reached: {n} new friends', { n: D.n }) : T('Today: {a} of {b} new friends', { a: D.n, b: D.goal })));
         box.appendChild(g);
       }
       const tod = {}, news = D ? M.friends.filter(function (id) { return D.friends.indexOf(id) >= 0; }) : [];

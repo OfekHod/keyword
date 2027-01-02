@@ -168,7 +168,7 @@ often|Say how often you do something
 de: immer, oft, manchmal, nie, meistens, täglich, einmal, wieder, wie oft
 he: תמיד, לפעמים, אף פעם, בדרך כלל, כל יום, פעם, פעמיים, לעיתים קרובות, שוב~
 es: una vez, dos veces, siempre, nunca, a veces, a menudo, normalmente, de nuevo, cada
-morning|Talk about your morning
+morning|Talk about your day
 de: aufstehen, duschen, Frühstück, frühstücken, waschen, anziehen, Zahn, putzen, zuerst
 he: לקום, להתעורר, להתקלח, מקלחת, ארוחת בוקר, להתלבש, לרחוץ, להתרחץ, לפני, בוקר
 es: diente, desayuno, ducha, ponerse, vestirse, limpio, desayunar, despertarse, levantarse, acostarse, ducharse, lavar, lavarse, limpiar
@@ -228,7 +228,7 @@ classroom|Work in the classroom
 de: Papier, Bleistift, Kugelschreiber, Seite, Satz, Text, Übung, Test, richtig, falsch, Fehler
 he: נייר, עיפרון, עט, דף, עמוד, לוח, משפט, תרגיל, מבחן, נכון, לא נכון, טעות
 es: bolígrafo, lápiz, goma, regla, papel, hoja, pizarra, página, frase, texto, ejercicio, prueba, error, vocabulario, correcto, falso
-hobbies|Talk about your free time
+hobbies|Say what you like
 de: Hobby, Freizeit, Sport, Fußball, laufen, Rad fahren, wandern, Ball, Spaß
 he: תחביב, ספורט, כדורגל, כדור, לרוץ, לטייל, משחק, כיף, אופניים
 es: videojuego, tiempo libre, afición, deporte, fútbol, balón, pelota, partido, hacer deporte, divertido, correr

@@ -531,7 +531,7 @@
   }
   // that card: a station's word that is no friend yet, else a new one of it (3 a ride at most), else a friend of it that did not come on this ride
   function ownCard(S, course, rng) {
-    const recent = recentSet(S), learning = function (it) { return DIRS.indexOf(it.dir) >= 0 && own0(it.id) && !recent[it.id] && wordStep(S, it.id) < S.p.learnTop; };
+    const recent = recentSet(S), learning = function (it) { return DIRS.indexOf(it.dir) >= 0 && own0(it.id) && !recent[it.id] && wordStep(S, it.id) < S.p.learnTop && !waiting(S, it.id); };
     const it = dueCard(S, rng, learning, false, course) || dueCard(S, rng, learning, true, course);
     if (it) return wordCard(S, it, course);
     const w = typeof course.pathNew === 'function' && (S.ride.xn || 0) < 3 ? (showLeft(S) && meetsOn(S) ? nextNewWord(S, course) : roomNew(S) ? course.pathNew(S) : null) : null;
@@ -825,7 +825,38 @@
     (w.oneWay ? ['d2e'] : DIRS).forEach(function (d, i) {
       S.items[key(w.id, d)] = { id: w.id, dir: d, step: step, due: S.n + S.p.introNext + i, miss: 0, almost: 0, asks: 0, right: 0, wrong: 0 };
     });
+    const h = S.held && S.held[w.id];   // (Write: a word met before, swiped again)
+    if (h) { if (h.w.deep) S.words[w.id].deep = 1; delete S.held[w.id]; if (S.ride) (S.ride.old5 || (S.ride.old5 = [])).push(w.id); }
   }
+  // (the owner: "Write keeps starting with the swipes") its words were matched already: the ones swiped before a Write ride step out and come back in as
+  // any word swiped does (left: its meaning first; right: its test). Kept in S.held until then, or put back as they were when the ride ends (rideEnd)
+  function stepOut(S, ids) {
+    const H = S.held || (S.held = {});
+    ids.forEach(function (id) {
+      const w = S.words[id]; if (!w || isFriend(S, id)) return; const h = H[id] = { w: w, it: {} };
+      DIRS.forEach(function (d) { const k = key(id, d); if (S.items[k]) { h.it[k] = S.items[k]; delete S.items[k]; } });
+      delete S.words[id]; if (S.park) delete S.park[id]; if (S.qual) S.qual = S.qual.filter(function (q) { return q.id !== id; });
+    });
+  }
+  function stepIn(S) { const H = S.held || {}; Object.keys(H).forEach(function (id) { if (!S.words[id]) { S.words[id] = H[id].w; Object.assign(S.items, H[id].it); } }); delete S.held; }
+  // (the owner) Match: the words of a round are met, all of them, none a friend by it. deep: the ones taken further in it (heard, asked from the player's
+  // language, put together): one step further, so Write asks them at once (the others: their meaning first) and a miss there does not send them back to
+  // the start. Returns the ids that were new
+  function matched(S, ids, deep) {
+    const old = S.oldId, out = [];
+    ids.forEach(function (id) {
+      const on = deep.indexOf(id) >= 0, w0 = S.words[id];
+      if (!w0 || w0.from === 'known') {
+        delete S.words[id]; if (S.park) delete S.park[id]; bring(S, { id: id }, 'match', 1); DIRS.forEach(function (d, k) { const it = S.items[key(id, d)]; if (it) it.due = S.n + S.p.introNext + k; });
+        S.words[id].xp = 1; if (S.bank) delete S.bank[id]; out.push(id);
+      }
+      const w = S.words[id]; if (!on || isFriend(S, id)) return; w.deep = 1;
+      if (w.xp) { delete w.xp; w.test = 1; }
+    });
+    if (old === undefined) delete S.oldId; else S.oldId = old; return out;
+  }
+  // a word matched (or explored) and never asked since: in Write it is as a word never swiped, it waits for the five swiped
+  function waiting(S, id) { const w = S.words[id], r = S.ride; return !!r && !!r.five && !!w && (w.xp || w.test && w.from === 'match') && r.five.indexOf(id) < 0 && !roomNew(S); }
   function introCard(S, w) {
     S.newCount = (S.newCount || 0) + 1;
     if (S.ride && S.ride.met.indexOf(w.id) < 0) S.ride.met.push(w.id);   // a ride's strangers met
@@ -1380,7 +1411,7 @@
         x.miss = 0; delete x.ear;
         if (good) { x.step = d === 'e2d' && !card.single ? 4 : 5; x.due = S.n + p.gaps[x.step]; return; }   // (written by ear only: from the language you know still to come)
         if (of(d).hint) { x.step = 4; x.shown = S.n; x.due = S.n + p.gaps[4]; return; }   // (the owner) right with a hint: almost a friend, never one by it
-        x.step = some || card.single || card.read ? 3 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
+        x.step = some || card.single || card.read ? 3 : w && w.deep ? 2 : 1; x.shown = S.n; x.due = S.n + p.introNext + i;
       });
       return;
     }
@@ -1743,7 +1774,7 @@
   // The ride ends (done, or dropped): what it was. The game starts its next ride with a fresh beat, no break before it.
   function rideEnd(S) {
     const r = S.ride;
-    S.ride = null; delete S.only;
+    S.ride = null; delete S.only; if (S.held) stepIn(S);
     if (!r) return null;
     endChain(S);
     S.beat = ''; S.at = 0; S.started = false;
@@ -2039,18 +2070,6 @@
     if (old === undefined) delete S.oldId; else S.oldId = old;   // (no stop of a ride: whose turn it is among the earlier stations stays)
     return out;
   }
-  // (the owner) the Class tab: a word taken through all of Match the words (found, heard, found from the player's language, built) is a friend. It rests a
-  // day as a friend got right does, then a word card asks it. Returns the ids that were none before
-  function befriend(S, ids) {
-    const old = S.oldId, out = [];
-    ids.forEach(function (id) {
-      if (isFriend(S, id) && S.words[id] && S.words[id].from !== 'known') return; if (!S.words[id]) bring(S, { id: id }, 'class', 4); const w = S.words[id];
-      if (w.from === 'known') w.from = 'class'; delete w.test; delete w.xp; if (S.bank) delete S.bank[id];
-      DIRS.forEach(function (d) { const it = S.items[key(id, d)]; if (it) { it.step = Math.max(it.step, 5); it.due = S.n + S.p.gaps[5]; it.seen = S.n; } });
-      w.fr = S.n; w.rest = { n: 1, until: dayNo(S) + S.p.restDays[0], day: dayNo(S) }; out.push(id);
-    });
-    if (old === undefined) delete S.oldId; else S.oldId = old; return out;
-  }
   function meet(S, ws, from) {
     ws.forEach(function (w) {
       if (S.words[w.id]) return;
@@ -2164,7 +2183,7 @@
     DEFAULTS: DEFAULTS, DIRS: DIRS, newState: newState, next: next, resting: resting, breakCard: breakCard, answer: answer, tierOf: tierOf, wordStep: wordStep, meaningStep: meaningStep,
     rank: rank, lowCount: lowCount, friends: friends, isFriend: isFriend, support: support, lagoonRound: lagoonRound, lagoonSwipe: lagoonSwipe, lagoonBank: lagoonBank, lagoonCheckNow: lagoonCheckNow, lagoonReady: lagoonReady, inBank: inBank,
     lagoonGrammarOk: lagoonGrammarOk, startGroup: startGroup, groupProgress: groupProgress, groupOpen: groupOpen, fromConfidence: fromConfidence, migrate: migrate,
-    fix: fix, take: take, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, befriend: befriend, cardOf: cardOf, courseOrder: courseOrder,
+    fix: fix, take: take, addTense: addTense, tenseStep: tenseStep, tenseUnlock: tenseUnlock, rest: rest, away: away, meet: meet, explore: explore, matched: matched, stepOut: stepOut, stepIn: stepIn, cardOf: cardOf, courseOrder: courseOrder,
     fromSentConf: fromSentConf, inPlay: inPlay, parked: parked, seeKnown: seeKnown, key: key, maxLowOf: maxLowOf, lookedUp: lookedUp, nextNewWord: nextNewWord,
     today: today, learnGroup: learnGroup, friendGroup: friendGroup, friendCard: friendCard, learningIds: learningIds,
     rideStart: rideStart, rideDone: rideDone, deckJoin: deckJoin, mixJoin: mixJoin, mixDeck: mixDeck, knowIt: knowIt, deckPre: deckPre, timeWarm: timeWarm, timePlan: timePlan, timeDeck: timeDeck, rideRoll: rideRoll, rideCall: rideCall, talkPool: talkPool, talkReady: talkReady, talkLen: talkLen, metShare: metShare, rideEnd: rideEnd, peekNew: peekNew, isBreak: isBreak

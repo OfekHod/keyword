@@ -14,7 +14,7 @@ phone: schicken, Nachricht
 understand: Beispiel, erzählen
 numbers-3: Zahl, Insel, hoch, pünktlich
 address: wichtig
-months: Datum, Feiertag, Ausflug, Hochzeit, Wunsch, Eintritt, früher, Fest, bis, besichtigen
+months: Datum, Feiertag, Ausflug, Hochzeit, Wunsch, früher, Fest, bis, besichtigen
 seasons: Mantel, Wald, Mütze, windig
 often: spazieren gehen, vergessen
 evening: Nachmittag, Fernseher, aufräumen

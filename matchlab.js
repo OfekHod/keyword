@@ -79,10 +79,10 @@
     const L = A(); if (!L || box) return false; css(); L.round(NEED[k]);
     const DIR = L.rtl ? 'rtl' : 'ltr', KD = KINDS.concat(CLS).filter(x => x.k === k)[0], from = document.activeElement;
     const me = box = document.createElement('div'); me.className = 'ml ml-' + k; me.setAttribute('role', 'dialog'); me.setAttribute('aria-label', T(KD.name)); me.tabIndex = -1;
-    me.innerHTML = '<div class="ml-in"><header><button type="button" class="ml-x" aria-label="' + esc(T('Close')) + '">✕</button><div class="ml-pg"><i></i></div><b class="ml-n"></b></header><h3>' + esc(T(KD.name)) + '</h3><p class="ml-s">' + esc(T(KD.hint)) + '</p><div class="ml-w"></div><div class="ml-t" dir="' + DIR + '"></div></div>';
+    me.innerHTML = '<div class="ml-in"><header><button type="button" class="ml-x" aria-label="' + esc(T('Close')) + '">✕</button><div class="ml-pg"><i></i></div><b class="ml-n"></b></header><h3>' + esc(L.title && L.title() || T(KD.name)) + '</h3><p class="ml-s">' + esc(T(KD.hint)) + '</p><div class="ml-w"></div><div class="ml-t" dir="' + DIR + '"></div></div>';
     document.body.appendChild(me); me.focus({ preventScroll: true });
     const $ = (s, e) => (e || me).querySelector(s), $$ = (s, e) => Array.from((e || me).querySelectorAll(s)), w = $('.ml-w'), t = $('.ml-t');
-    let over = false, st = {}, fresh = 0; const EAR = L.ear();   // (muted, or "Can't listen": the word written where it would only be heard)
+    let over = false, st = {}, fresh = 0, ended = false; const EAR = L.ear();   // (muted, or "Can't listen": the word written where it would only be heard)
     // ---- motion: one soft curve for all of it. glide(f): what f moves on the screen slides to its new place; scene(f): what is there leaves, f's comes
     const E1 = 'cubic-bezier(.22,1,.36,1)', an = (e, k, ms, o) => e && e.animate && !still() ? e.animate(k, Object.assign({ duration: ms, easing: E1, fill: 'backwards' }, o || {})) : null;
     const glide = (els, f) => { const a = els.map(e => [e, e.getBoundingClientRect()]); f(); a.forEach(x => { if (!x[0].isConnected) return; const b = x[0].getBoundingClientRect(), dx = x[1].left - b.left, dy = x[1].top - b.top; if (Math.abs(dx) + Math.abs(dy) > 1) an(x[0], [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], 460); }); };
@@ -108,18 +108,13 @@
         }
       }, wait);
     }
-    function shut() { if (over === 'shut') return; over = 'shut'; L.hush(); me.classList.add('out'); setTimeout(() => { me.remove(); if (box === me) box = null; if (from && from.isConnected && from.focus) from.focus({ preventScroll: true }); if (done) done(fresh); }, 380); }
+    function shut() { if (over === 'shut') return; over = 'shut'; L.hush(); me.classList.add('out'); setTimeout(() => { me.remove(); if (box === me) box = null; if (from && from.isConnected && from.focus) from.focus({ preventScroll: true }); if (done) done(fresh, ended); }, 380); }
     $('.ml-x').onclick = shut;
     ['keydown', 'keyup', 'keypress'].forEach(v => me.addEventListener(v, e => { e.stopPropagation(); if (v === 'keydown' && e.key === 'Escape') { e.preventDefault(); shut(); } }));
-    // (the owner) no button at the end: the count, then back by itself
-    function end(n, l) {
-      later(() => scene(() => {
-        over = true; fresh = L.done(); t.innerHTML = ''; me.classList.add('ml-done'); w.style.justifyContent = 'center'; me.classList.remove('ml-two');
-        w.innerHTML = '<div class="ml-fn"><div><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="70"/><circle class="r" cx="80" cy="80" r="70" pathLength="100"/></svg><b>0</b></div><p>' + esc(T(l)) + '</p>' + (fresh ? '<p class="ml-fr">' + esc(fresh === 1 ? T('1 new word met') : T('{n} new words met', { n: fresh })) + '</p>' : '') + '</div>'; fan();
-        an($('.r'), [{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], 1100, { delay: 120 }); const b = $('.ml-fn b'), t0 = performance.now(); if (still()) b.textContent = n; else (function f() { const k = Math.min(1, (performance.now() - t0 - 120) / 850); b.textContent = Math.round(n * (1 - Math.pow(1 - Math.max(0, k), 3))); if (k < 1 && me.isConnected) requestAnimationFrame(f); })();
-        setTimeout(shut, 2500);
-      }), 900);
-    }
+    // (the owner: "we don't need this ending, remove the scene entirely") the last word right: its moment, then back by itself. MET: a station's
+    // Match (matching): its words are met now
+    let MET = null, DEEP = null;   // DEEP: the words that go through every stage of the matching game
+    function end() { if (ended) return; ended = true; if (DEEP && L.learnt) L.learnt(DEEP); fresh = (MET ? MET() : 0) + L.done(); later(fan, 350); later(shut, 1150); }
     // ---- tiles and slots
     const size = s => { const n = String(s).length; return n > 26 ? ' xs' : n > 15 ? ' sm' : ''; };
     // what a word means; a new one: how it is written, small under it (nothing to guess before it was ever seen)
@@ -128,7 +123,12 @@
     const means = x => '<b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + (x.nw ? ghost(x.t, x.r) : '') + '</b>';
     const slots = (p, k) => '<span class="ml-sl' + (p.length > 3 ? ' lt' : '') + '" dir="' + DIR + '">' + p.map((x, i) => (x.g ? '<u></u>' : '') + '<i' + (i === k ? ' class="nx"' : '') + '></i>').join('') + '</span>';
     const tile = (s, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ml-ti'; b.textContent = s; b._p = s; b.style.animationDelay = d + 'ms'; return b; };
-    const tiles = a => { t.innerHTML = ''; a.forEach((s, i) => t.appendChild(tile(s, i * 35))); };
+    // (the owner: "das Einkaufszentrum" ran out of its tile) a long word is never cut: its letters get smaller until it is inside (e: a tile of a fixed size)
+    const fit = e => {
+      e.style.overflowWrap = 'normal'; const g = document.createRange(); g.selectNodeContents(e); let z = parseFloat(getComputedStyle(e).fontSize);
+      for (; z > 11; z -= 1) { const r = e.getBoundingClientRect(), k = r.width / (e.offsetWidth || 1) || 1, q = g.getBoundingClientRect(); if (q.width / k <= e.clientWidth - 12 && q.height / k <= e.clientHeight - 6) break; e.style.fontSize = z - 1 + 'px'; }
+    };
+    const tiles = a => { t.innerHTML = ''; a.forEach((s, i) => t.appendChild(tile(s, i * 35))); if (/ml-[34]/.test(t.className)) $$('.ml-ti', t).forEach(fit); };
     function fly(b, sl, cb) {   // a part flies from its tile into its place
       const a = b.getBoundingClientRect(), z = sl.getBoundingClientRect(), q = me.getBoundingClientRect(), c = b.cloneNode(true); c.className = 'ml-ti ml-fl'; c.setAttribute('aria-hidden', 'true');
       Object.assign(c.style, { left: a.left - q.left + 'px', top: a.top - q.top + 'px', width: a.width + 'px', height: a.height + 'px' }); me.appendChild(c); b.classList.add('off'); sl.classList.remove('nx');
@@ -143,7 +143,8 @@
     w.addEventListener('click', e => { const b = e.target.closest('[data-say]'), r = e.target.closest('[data-r]'); if (b) L.say(b.dataset.say); else if (r && st.row) st.row(+r.dataset.r); });
     me._need = () => st.tap && st.need ? st.need() : null;   // (for the tests)
     // words: the ones that are no friends yet first
-    const words = (n, fs) => { const o = pick(L.words(), n, L.age, fs); L.load(o.map(x => x.id)); return o; };   // (their recordings fetched now: a tap is heard at once)
+    const words = (n, fs, first) => { const h = first || [], o = h.concat(pick(L.words().filter(x => h.indexOf(x) < 0), n - h.length, L.age, fs));   // first: in any case
+      L.load(o.map(x => x.id)); return o; };   // (their recordings fetched now: a tap is heard at once)
     const parts2 = x => two(x.cut), S = p => p.map(x => x.s);
 
     // one word on a big card: its parts tapped in order. ear: heard, not shown
@@ -162,7 +163,7 @@
       one: function () {   // six words: two parts and one of another word; by ear; look-alikes; three parts; by ear; letter by letter
         const all = mix(L.words()).sort((a, b) => L.age(a.id) - L.age(b.id)), q = [], take = f => { const fr = q.length === 1 || q.length === 4, i = [x => f(x) && !!x.f === fr, f, () => true].map(t => all.findIndex(t)).filter(i => i >= 0)[0]; return i >= 0 ? all.splice(i, 1)[0] : null; }, n = x => units(x.t).length;
         [[x => n(x) <= 6, 2, 1, 0, 0, 'Two parts, one extra'], [x => n(x) <= 6, 2, 1, 0, 1, 'Now by ear'], [x => n(x) >= 4, 2, 2, 1, 0, 'Extras that look alike'], [x => n(x) >= 6, 3, 2, 1, 0, 'Three parts'], [x => n(x) >= 6, 3, 2, 1, 1, 'Three parts, by ear'], [x => n(x) >= 3 && n(x) <= 6 && !/\s/.test(x.t), 0, 2, 1, 0, 'Letter by letter']].forEach(d => { const x = take(d[0]); if (x) q.push([x].concat(d.slice(1))); });
-        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0]; L.played(x.id); const p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { gain([$('.ml-ro', w)], ++i, q.length, 120, 7); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
+        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0]; L.played(x.id); const p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { gain([$('.ml-ro', w)], ++i, q.length, 120, 7); if (i === q.length) end(); else later(next, 1250); }); });
         next();
       },
       five: function () {   // five rows, any order: a part goes to the lit row, or finds its own
@@ -174,7 +175,7 @@
           const fit = i => !full(i) && P[i][K[i]].s === b._p, i = fit(a) ? a : X.findIndex((x, j) => fit(j)); if (i < 0) { bad(b); return; }
           good(); if (i !== a) act(i); const s = $$('.ml-sl i', R[i])[K[i]]; note(K[i] + d); K[i]++; const f = full(i);
           fly(b, s, () => { if (f) { R[i].classList.remove('ac'); R[i].classList.add('ok'); L.say(X[i].id); } });
-          if (f) { gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(N, 'words in one go, nothing typed'); } else later(() => { if (full(a)) act(K.findIndex((q, j) => !full(j))); }, 300); } else later(() => { if (a === i && !full(i)) act(i); }, 280);
+          if (f) { gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(); } else later(() => { if (full(a)) act(K.findIndex((q, j) => !full(j))); }, 300); } else later(() => { if (a === i && !full(i)) act(i); }, 280);
         };
       },
       flow: function () {   // three rows come down, the lowest is built; the parts of the next ones are already there
@@ -184,7 +185,7 @@
         st.tap = b => {
           if (b._p !== P[i][k].s) { bad(b); return; } good(); note(i + k); const me1 = i, r = $('[data-j="' + i + '"]', w), s = $$('.ml-sl i', r), c = k; k++; const f = k === P[i].length;
           fly(b, s[c], () => { if (!f) { if (s[c + 1] && !s[c + 1].textContent) s[c + 1].classList.add('nx'); return; } r.classList.add('ok'); L.say(X[me1].id); }); if (!f) return;
-          i++; k = 0; gain([r], i, N, 260, i - 1); if (i === N) { st.tap = null; end(N, 'words in a row, nothing typed'); return; }
+          i++; k = 0; gain([r], i, N, 260, i - 1); if (i === N) { st.tap = null; end(); return; }
           if (nx < N) { const gone = $$('.ml-ti.off', t); mix(S(P[nx])).forEach((p, q) => { const e = tile(p, 260); if (gone[q]) gone[q].replaceWith(e); else t.appendChild(e); }); }
           const add = nx < N ? nx++ : -1, cur = i;
           later(() => {
@@ -199,7 +200,7 @@
         const F = L.family(), X = F.words; L.load(X.map(x => x.id)); L.played('+' + F.hub); X.forEach(x => L.played(x.id)); const N = X.length, D = []; let d = 0, a = 0; head(0, N);
         w.innerHTML = '<div class="ml-hu" dir="' + DIR + '">' + esc(F.hub) + '</div>' + X.map((x, i) => { const h = '<i class="fx">' + esc(F.hub) + '</i>', g = F.gap ? '<u></u>' : ''; return '<button type="button" class="ml-ro" data-r="' + i + '">' + means(x) + '<span class="ml-sl" dir="' + DIR + '">' + (F.first ? h + g + '<i class="wd"></i>' : '<i class="wd"></i>' + g + h) + '</span></button>'; }).join('');
         const R = $$('.ml-ro', w), act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a); $('.wd', r).classList.toggle('nx', j === a && !D[j]); }); }; act(0); Array.from(w.children).forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 55 })); tiles(mix(X.map(x => x.rest))); st.row = i => { if (!D[i]) act(i); }; st.need = () => D[a] ? '' : X[a].rest;
-        st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(N, 'words with the same part'); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
+        st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); gain([R[i]], ++d, N, 260, d - 1); if (d === N) { st.tap = null; end(); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
       },
       sent: function () {   // a sentence: its words in parts, two that are not in it; the word to build marked in the meaning where it is found there
         const Q = L.sents(3), N = Q.length; Q.forEach(x => L.played('=' + x.t)); let i = 0;
@@ -211,7 +212,7 @@
           tiles(mix(need.concat(ex))); st.bad = 0; st.need = () => (F[k] || [])[0];
           st.tap = b => {
             if (b._p !== F[k][0]) { bad(b); return; } good(); note(k); const c = k; k++; fly(b, s[c], () => { if (s[k] && c === k - 1) { s[k].classList.add('nx'); mark(F[k][1]); } }); if (k < F.length) return;
-            st.tap = null; later(() => { $('.ml-ro', w).classList.add('ok'); mark(-1); $('.ml-sl', w).innerHTML = '<span class="ml-all">' + esc(x.t) + '</span>'; gain([$('.ml-ro', w)], ++i, N, 120, 7); const go = () => { if (i === N) end(N, 'sentences built, nothing typed'); else next(); }; let on = false; const on1 = () => { if (on || over) return; on = true; later(go, 700); }; setTimeout(on1, 5500); Promise.all([L.saySent(x.t), new Promise(r => setTimeout(r, 1300))]).then(on1, on1); }, 330);
+            st.tap = null; later(() => { $('.ml-ro', w).classList.add('ok'); mark(-1); $('.ml-sl', w).innerHTML = '<span class="ml-all">' + esc(x.t) + '</span>'; gain([$('.ml-ro', w)], ++i, N, 120, 7); const go = () => { if (i === N) end(); else next(); }; let on = false; const on1 = () => { if (on || over) return; on = true; later(go, 700); }; setTimeout(on1, 5500); Promise.all([L.saySent(x.t), new Promise(r => setTimeout(r, 1300))]).then(on1, on1); }, 330);
           };
         });
         next();
@@ -224,7 +225,7 @@
           const q = Q[i]; head(i, N); L.played('=' + q.t); w.style.justifyContent = 'center'; t.classList.add('ml-3'); t.dir = DIR;
           w.innerHTML = '<div class="ml-sf"><p dir="auto">' + esc(q.e) + '</p><b dir="' + DIR + '">' + q.w.map((x, j) => (j === q.at ? esc(q.a) + '<u>' + esc(q.f) + '</u>' + esc(q.z) : esc(x))).join(' ') + '</b></div>';
           tiles(mix([q.f].concat(q.o))); st.bad = 0; st.need = () => q.f; const u = $('.ml-sf u', w);
-          st.tap = b => { if (b._p !== q.f) { bad(b); run = 0; return; } good(); st.tap = null; b.classList.add('ok'); u.classList.add('in'); an(u, [{ scale: .8 }, { scale: 1.12, offset: .45 }, { scale: 1 }], 460); chime(run++); gain([u], ++i, N, 200, run - 1); const t0 = Date.now(); Promise.resolve(L.saySent(q.t)).catch(() => 0).then(() => later(() => (i === N ? end(N, 'sentences, every form right') : next()), Math.max(0, 1500 - Date.now() + t0))); };
+          st.tap = b => { if (b._p !== q.f) { bad(b); run = 0; return; } good(); st.tap = null; b.classList.add('ok'); u.classList.add('in'); an(u, [{ scale: .8 }, { scale: 1.12, offset: .45 }, { scale: 1 }], 460); chime(run++); gain([u], ++i, N, 200, run - 1); const t0 = Date.now(); Promise.resolve(L.saySent(q.t)).catch(() => 0).then(() => later(() => (i === N ? end() : next()), Math.max(0, 1500 - Date.now() + t0))); };
         });
         next();
       }
@@ -232,14 +233,15 @@
 
     // ---- Match the words (the owner: more words in a game of the same length): 16 words found by their meaning, eight met and eight friends; only the
     // eight met go on: by ear, from the player's language, built from parts. 40 answers. (Too few friends, or none: more of the others, the same eight go on)
+    // As a station's first step, or the class book's (L.fixed): its own words, the first half of them go on
     function matching() {
-      const X = words(16, 8).sort((a, b) => !!a.f - !!b.f), G = X.slice(0, 8), M = X.length + G.length, Q = mix(X.map((_, i) => [i, 1])).concat(mix(G.map((_, i) => [i, EAR ? 2 : 1])));
-      const N = M + 2 * G.length; let n = 0, run = 0, sel = null, drag = null, off = false; me.classList.add('ml-two');
+      const FX = L.fixed && L.fixed(), H = !FX && L.hard ? L.hard(8) : [], X = FX ? FX.filter(x => x.cut).concat(FX.filter(x => !x.cut)) : words(16, 8, H).sort((a, b) => (H.indexOf(b) >= 0) - (H.indexOf(a) >= 0) || !!a.f - !!b.f), G = X.filter(x => x.cut).slice(0, FX ? Math.min(8, Math.max(4, Math.ceil(X.length / 2))) : 8), M = X.length + G.length, Q = mix(X.map((_, i) => [i, 1])).concat(mix(G.map((_, i) => [i, EAR ? 2 : 1])));
+      const N = M + 2 * G.length; let n = 0, run = 0, sel = null, drag = null, off = false; me.classList.add('ml-two'); DEEP = G.map(x => x.id); if (FX) { L.load(X.map(x => x.id)); MET = () => L.matched(X.map(x => x.id), G.map(x => x.id)); }
       w.innerHTML = '<svg class="ml-ln" aria-hidden="true"><line visibility="hidden"/></svg>'; const ln = $('line', w), Lf = Array(4).fill(null), Rt = Array(4).fill(null);
       const say = () => { sub(Lf.some(a => a && a.s !== 2) || !EAR ? 'Tap or drag a word to its meaning' : 'Listen and match'); };
-      const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; if (!side) L.played(x.id); b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.innerHTML = '<span dir="auto">' + esc(x.e) + '</span>' + fm(x); b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
+      const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; if (!side) L.played(x.id); b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.innerHTML = '<span dir="auto">' + esc(x.e) + '</span>' + fm(x); b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); if (!b.querySelector('svg')) fit(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
       const fill = () => { const fl = Lf.map((a, i) => a ? -1 : i).filter(i => i >= 0), fr = mix(Rt.map((a, i) => a ? -1 : i).filter(i => i >= 0)); fl.forEach((i, k) => { const j = Q.findIndex(q => !Lf.some(a => a && a.w === q[0])); if (j < 0) return; const q = Q.splice(j, 1)[0]; Lf[i] = { w: q[0], s: q[1] }; Rt[fr[k]] = { w: q[0], s: q[1] }; put(0, i, Lf[i]); put(1, fr[k], Rt[fr[k]]); }); say(); };
-      const pick = it => { if (sel) sel.el.classList.remove('se'); $$('.gw', w).forEach(b => b.classList.remove('gw')); sel = it; if (!it) return; it.el.classList.add('se'); if (!it.side) L.say(X[it.w].id); if (it.s === 0) { const p = (it.side ? Lf : Rt).filter(a => a && a.w === it.w)[0]; if (p) p.el.classList.add('gw'); } };
+      const pick = it => { if (sel) sel.el.classList.remove('se'); $$('.gw', w).forEach(b => b.classList.remove('gw')); sel = it; if (!it) return; it.el.classList.add('se'); if (it.s === 0) { const p = (it.side ? Lf : Rt).filter(a => a && a.w === it.w)[0]; if (p) p.el.classList.add('gw'); } };
       // the line runs from one to the other and on into it; gold comes in where it leaves and where it arrives
       const join = (a, b) => {
         const z = [a.el, b.el].sort((p, q) => p.offsetLeft - q.offsetLeft), l = z[0], r = z[1], g = $('.ml-ln', w); l.classList.add('pl'); r.classList.add('pr'); b.el.style.setProperty('--d', '.13s'); if (!g || still()) return;
@@ -247,21 +249,30 @@
         q.setAttribute('pathLength', 100); q.setAttribute('d', 'M' + x + ' ' + y + 'C' + (x + c) + ' ' + y + ' ' + (X2 - c) + ' ' + Y + ' ' + X2 + ' ' + Y); g.appendChild(q);
         an(q, [{ strokeDashoffset: 100 * back, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: .42 }, { strokeDashoffset: 0, opacity: 1, offset: .6 }, { strokeDashoffset: -100 * back, opacity: 0 }], 620, { easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => q.remove();
       };
-      // (the owner: a German square "doesn't speak" at times) every tap on a word is heard: also after a meaning and wrong, also while it is gold
-      const tryIt = (a, b) => {
+      // (the owner) a word is said the moment the finger is on it, to tap or to drag, also while it is gold; never again when it is matched, right or
+      // wrong. Only a meaning dragged onto a word (pulled): that one was not touched yet
+      const heard = it => { if (!it.side) L.say(X[it.w].id); };
+      // (the owner) heard and matched right: the speaker turns into the word as it is written, while it glows
+      const written = it => {
+        const e = it.el, x = X[it.w], s = $('svg', e), t1 = document.createElement('span'); if (!s) return; s.style.cssText = 'position:absolute;inset:0;margin:auto'; an(s, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .6 }], 240, { fill: 'both' }); setTimeout(() => s.remove(), still() ? 0 : 240);
+        t1.dir = DIR; t1.textContent = x.d; e.className += ' fo' + size(x.d + '   '); e.appendChild(t1); if (x.r) { const r = document.createElement('small'); r.dir = 'ltr'; r.textContent = x.r; e.appendChild(r); } e.removeAttribute('aria-label'); fit(e);
+        Array.from(e.children).slice(1).forEach(c => an(c, [{ opacity: 0, filter: 'blur(5px)', transform: 'scale(.86)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], 380, { delay: 130 }));
+      };
+      const tryIt = (a, b, pulled) => {
+        if (pulled) heard(b);
         if (a.w === b.w) {
-          pick(null); join(a, b); [a, b].forEach(q => { q.el.classList.add('ok'); q.off = 1; }); if (a.side || a.s === 2 || b.s === 2) L.say(X[a.w].id); chime(run++); n++; say(); gain([a.el, b.el], n, N, 430, run - 1);
-          later(() => { [a, b].forEach(q => q.el.classList.add('go')); later(() => { [a, b].forEach(q => { q.el.remove(); const Z = q.side ? Rt : Lf; Z[Z.indexOf(q)] = null; }); if (n === M) { off = true; flip(); } else if (Lf.filter(Boolean).length <= 2 || !Q.length) fill(); }, 340); }, 470);
+          pick(null); join(a, b); const ear = (a.side ? b : a).s === 2; [a, b].forEach(q => { q.el.classList.add('ok'); q.off = 1; }); if (ear) written(a.side ? b : a); chime(run++); n++; say(); gain([a.el, b.el], n, N, 430, run - 1);
+          later(() => { [a, b].forEach(q => q.el.classList.add('go')); later(() => { [a, b].forEach(q => { q.el.remove(); const Z = q.side ? Rt : Lf; Z[Z.indexOf(q)] = null; }); if (n === M) { off = true; flip(); } else if (Lf.filter(Boolean).length <= 2 || !Q.length) fill(); }, 340); }, ear ? 1150 : 470);   // (a word just uncovered: time to read it)
         } else {
-          [a, b].forEach(q => { q.el.classList.remove('no'); void q.el.offsetWidth; q.el.classList.add('no'); }); nope(); run = 0; const l = a.side ? b : a; pick(null); if (a.side) L.say(X[l.w].id); l.s = l.s === 2 ? 2 : 0; const p = Rt.filter(q => q && q.w === l.w)[0]; if (p) { p.s = l.s; if (l.s === 2) { p.el.classList.add('gw'); setTimeout(() => p.el.classList.remove('gw'), 1200); } }
+          [a, b].forEach(q => { q.el.classList.remove('no'); void q.el.offsetWidth; q.el.classList.add('no'); }); nope(); run = 0; const l = a.side ? b : a; if (L.miss) L.miss(X[l.w].id); pick(null); l.s = l.s === 2 ? 2 : 0; const p = Rt.filter(q => q && q.w === l.w)[0]; if (p) { p.s = l.s; if (l.s === 2) { p.el.classList.add('gw'); setTimeout(() => p.el.classList.remove('gw'), 1200); } }
         }
       };
       const hit = e => { const b = document.elementFromPoint(e.clientX, e.clientY), q = b && b.closest('.ml-tl'); return q && q._i && !q._i.off ? q._i : null; };
-      const down = e => { if (off || over) return; const it = hit(e); if (!it) { const g = e.target.closest('.ml-tl.ok'); if (g && g._i && !g._i.side) L.say(X[g._i.w].id); return; } e.preventDefault(); if (sel && sel.side !== it.side) { tryIt(sel, it); return; } pick(it); const r = it.el.getBoundingClientRect(), q = w.getBoundingClientRect(); drag = { it: it, x: (it.side ? r.left : r.right) - q.left, y: r.top + r.height / 2 - q.top, mv: 0 }; try { w.setPointerCapture(e.pointerId); } catch (z) {} };
+      const down = e => { if (off || over) return; const it = hit(e); if (!it) { const g = e.target.closest('.ml-tl.ok'); if (g && g._i && !g._i.side) L.say(X[g._i.w].id); return; } e.preventDefault(); heard(it); if (sel && sel.side !== it.side) { tryIt(sel, it); return; } pick(it); const r = it.el.getBoundingClientRect(), q = w.getBoundingClientRect(); drag = { it: it, x: (it.side ? r.left : r.right) - q.left, y: r.top + r.height / 2 - q.top, mv: 0 }; try { w.setPointerCapture(e.pointerId); } catch (z) {} };
       const move = e => { if (!drag) return; const q = w.getBoundingClientRect(), x = e.clientX - q.left, y = e.clientY - q.top; if (!drag.mv && (Math.hypot(x - drag.x, y - drag.y) < 14 || hit(e) === drag.it)) return; drag.mv = 1; ln.setAttribute('visibility', 'visible'); const o = hit(e), h = o && o.side !== drag.it.side ? o.el : null; $$('.hv', w).forEach(b => { if (b !== h) b.classList.remove('hv'); }); if (h) h.classList.add('hv'); [['x1', drag.x], ['y1', drag.y], ['x2', x], ['y2', y]].forEach(a => ln.setAttribute(a[0], a[1])); };
-      const up = e => { if (!drag) return; const d = drag; drag = null; ln.setAttribute('visibility', 'hidden'); $$('.hv', w).forEach(b => b.classList.remove('hv')); if (!d.mv) return; const q = hit(e); if (q && q.side !== d.it.side) tryIt(d.it, q); };
+      const up = e => { if (!drag) return; const d = drag; drag = null; ln.setAttribute('visibility', 'hidden'); $$('.hv', w).forEach(b => b.classList.remove('hv')); if (!d.mv) return; const q = hit(e); if (q && q.side !== d.it.side) tryIt(d.it, q, true); };
       w.addEventListener('pointerdown', down); w.addEventListener('pointermove', move); w.addEventListener('pointerup', up); w.addEventListener('pointercancel', () => { drag = null; ln.setAttribute('visibility', 'hidden'); });
-      w.addEventListener('click', e => { if (e.detail === 0 && !off) { const b = e.target.closest('.ml-tl'); if (b && b._i && !b._i.off) { if (sel && sel.side !== b._i.side) tryIt(sel, b._i); else pick(b._i); } } });   // (a keyboard's press)
+      w.addEventListener('click', e => { if (e.detail === 0 && !off) { const b = e.target.closest('.ml-tl'); if (b && b._i && !b._i.off) { heard(b._i); if (sel && sel.side !== b._i.side) tryIt(sel, b._i); else pick(b._i); } } });   // (a keyboard's press)
       me._pair = () => { const a = Lf.filter(x => x && !x.off)[0]; return a && !off ? [a.el, Rt.filter(x => x && x.w === a.w)[0].el] : null; };
       // then the player's language first, four words that look alike; said only once it is found
       function flip() {
@@ -269,14 +280,14 @@
         const next = () => scene(() => {
           const x = O[i]; head(n, N); sub('Now the other way'); me.classList.remove('ml-two'); t.classList.add('ml-4'); w.style.justifyContent = 'center'; w.innerHTML = '<div class="ml-ro ac big ml-q"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + fm(x) + '</b></div>';
           tiles(mix([x.d].concat(L.alike(x.id, 3)))); st.bad = 0; st.need = () => x.d;
-          st.tap = b => { if (b._p !== x.d) { bad(b); run = 0; return; } good(); st.tap = null; b.classList.add('ok'); $('.ml-ro', w).classList.add('ok'); L.say(x.id); chime(run++); n++; gain([b], n, N, 160, run - 1); i++; later(i === O.length ? last : next, 950); };
+          st.tap = b => { if (b._p !== x.d) { bad(b); run = 0; if (L.miss) L.miss(x.id); return; } good(); st.tap = null; b.classList.add('ok'); $('.ml-ro', w).classList.add('ok'); L.say(x.id); chime(run++); n++; gain([b], n, N, 160, run - 1); i++; later(i === O.length ? last : next, 950); };
         });
         next();
       }
       // and put together from its parts
       function last() {
         const O = mix(G); let i = 0; O.forEach(x => { x.seen = 1; });   // (matched twice by now: no help under a new one)
-        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) { const f = L.deep && L.deep(G.map(y => y.id)); if (f) end(f, f === 1 ? 'new friend' : 'new friends'); else end(X.length, 'words, nothing typed'); } else later(next, 1100); }); });
+        const next = () => scene(() => { const x = O[i], u = units(x.t).length, p = u >= 6 ? split(x.t, 3) : parts2(x); sub('Put it together'); t.classList.remove('ml-4'); build(x, p, extras(x, p, 2, true), false, i, () => { n++; gain([$('.ml-ro', w)], n, N, 120, 7); i++; if (i === O.length) end(); else later(next, 1100); }); });
         next();
       }
       head(0, N); fill();
@@ -324,7 +335,6 @@
       '.ml .ml-tl.ok{--d:0s;background:var(--tl) no-repeat 100% 0/145% 100% linear-gradient(90deg,#f3c65a00,#f3c65a 30%);color:#2a1d00;transition:transform .34s cubic-bezier(.5,0,.75,.4),opacity .34s ease-in,color .16s calc(var(--d) + .07s);box-shadow:inset 0 1px 0 #ffe9b0,0 0 34px #f3c65a47;animation:mlGl .34s cubic-bezier(.15,.55,.3,1) var(--d) backwards,mlUp .56s linear var(--d),mlRi .7s ease-out var(--d) backwards}' +
       '.ml .ml-tl.ok.pr{background-image:linear-gradient(90deg,#f3c65a 70%,#f3c65a00);background-position:0 0;animation-name:mlGr,mlUp,mlRi}@keyframes mlGl{from{background-position:-222% 0}}@keyframes mlGr{from{background-position:322% 0}}@keyframes mlUp{0%,100%{scale:1;animation-timing-function:cubic-bezier(.37,0,.63,1)}40%{scale:1.04;animation-timing-function:cubic-bezier(.37,0,.63,1)}}@keyframes mlRi{from{box-shadow:inset 0 1px 0 #ffe9b0,0 0 0 0 #f3c65a8c,0 0 0 #f3c65a00}to{box-shadow:inset 0 1px 0 #ffe9b0,0 0 0 11px #f3c65a00,0 0 34px #f3c65a47}}' +
       '.ml-tl.ok small{color:#5b4300}.ml .ml-tl.go{opacity:0;transform:scale(.9)}.ml .ml-tl.pl.go{transform:translateX(18px) scale(.9)}.ml .ml-tl.pr.go{transform:translateX(-18px) scale(.9)}.ml-li{position:absolute;z-index:12;width:0;height:0;pointer-events:none}.ml-li i{display:block;border-radius:50%;background:#ffe3a1;box-shadow:0 0 10px 2px #f3c65ab0}.ml-tl svg{width:34px;height:34px}' +
-      '.ml-fn{text-align:center}.ml-fn div{position:relative;width:168px;height:168px;margin:0 auto 22px;display:grid;place-items:center}.ml-fn svg{position:absolute;inset:0;transform:rotate(-90deg)}.ml-fn circle{fill:none;stroke:#ffffff14;stroke-width:5}.ml-fn .r{stroke:var(--go);stroke-linecap:round;stroke-dasharray:100;filter:drop-shadow(0 0 8px #f3c65a66)}.ml-fn b{font-size:62px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ml-fn p{font-size:18px;font-weight:500;color:var(--dm);margin:0}.ml h3,.ml-s{transition:opacity .35s}.ml-done h3,.ml-done .ml-s{opacity:0}' +
       '@media(max-height:690px){.ml h3{font-size:22px;margin-top:4px}.ml .ml-s{margin-bottom:9px}.ml-t{min-height:126px;gap:8px;padding-top:10px}.ml-five .ml-t,.ml-sent .ml-t{min-height:166px}.ml .ml-ti{height:46px;min-width:60px;font-size:20px;border-radius:14px}.ml-w{gap:6px}.ml-sl i{height:36px}.ml-ro.big{padding:24px 12px!important;gap:16px}.ml-ro.se{padding:18px 10px!important}.se b{font-size:19px!important;margin-bottom:12px}.se .ml-sl i{height:42px}.ml-4{min-height:150px}.ml .ml-4 .ml-ti{height:62px}.ml-hu{font-size:28px;margin-bottom:4px}}' +
       '@media(prefers-reduced-motion:reduce){.ml,.ml *{animation:none!important;transition:none!important}}';
     document.head.appendChild(e);

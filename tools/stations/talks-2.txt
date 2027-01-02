@@ -1,6 +1,48 @@
 # The talks of A1 (from "Phone" on) and A2 (from "Relatives" on), the first ten stations of each (the owner: every level starts with ten talks).
 # @ station | place | left role(outfit) | right role(outfit), the player | what the end says
 # S/T/Q/A who act mood [set] | en | de | he | es (- : not in this course; "text ^ meaning": its own meaning) | the player's lines: what to say
+@ how-are-you | office | C | B | Coffee helps
+T C wave happy | Hi {B}, good morning! | Hallo {B}, guten Morgen! | היי {B}, בוקר טוב! | ¡Hola, {B}, buenos días!
+Q C offer ask | How are you? | Wie geht es dir? | מה שלומך? | ¿Cómo estás?
+A B chest happy | Very well, thank you! | Sehr [gut], [danke]! | [טוב] מאוד, [תודה]! | ¡Estoy muy [bien], [gracias]! | You're very well. Say thanks.
+Q B offer ask | And how are you? | Und dir? | ואיך את? | ¿Y tú, qué tal? | Ask back.
+A C palm sad | So-so. I'm tired. | Es [geht]. Ich bin [müde]. | [ככה ככה]. אני [עייפה]. | No muy bien. Estoy [cansada]. ^ Not very well. I'm tired.
+Q B both worried | Why? Is everything OK? | Warum? Ist alles okay? | למה? הכול בסדר? | ¿Por qué? ¿Todo bien? | Ask why, and if everything is OK.
+A C shrug cheeky | Yes, but I work a lot! | Ja, [aber] ich arbeite [viel]! | כן, [אבל] אני עובדת [הרבה]! | ¡Sí, [pero] trabajo [mucho]!
+S B fist aha | Come, we need coffee! | Komm, wir brauchen Kaffee! | בואי, צריך קפה! | ¡Ven, necesitamos café! | You need coffee!
+S C both laugh | Now I'm happy! | Jetzt bin ich glücklich! | עכשיו אני שמחה! | ¡Ahora estoy contenta!
+@ hobbies | beach | D | A | Everybody dance!
+Q D offer ask | What do you like doing? | Was machst du gern? | מה את אוהבת לעשות? | ¿Qué te gusta hacer?
+A A chest happy | I like reading. | Ich [lese] [gern]. | אני [אוהבת] [לקרוא]. | Me [gusta] mucho [leer]. ^ I like reading a lot. | You like reading.
+S D fist laugh | I love football! | Ich liebe Fußball! | אני אוהבת כדורגל! | ¡Me encanta el fútbol!
+Q A offer ask | Do you play every day? | Spielst du jeden Tag? | את משחקת כל יום? | ¿Juegas todos los días? | Ask if it's every day.
+A D palm cheeky | No, only on Sunday. | Nein, [nur] am [Sonntag]. | לא, [רק] ב[שבת]. ^ No, only on Saturday. | No, [solo] el [domingo].
+Q D waveup ask | Do you like music? | Magst du Musik? | את אוהבת מוזיקה? | ¿Te gusta la música?
+A A both laugh | Yes, I like dancing! | Ja, ich [tanze] gern! | כן, אני אוהבת [לרקוד]! | ¡Sí, me gusta [bailar]! | Yes! You like dancing.
+S D palm shy | I can't dance. | Ich kann nicht tanzen. | אני לא יודעת לרקוד. | No sé bailar.
+S A offer happy | No problem, it's easy! | Kein Problem, das ist leicht! | אין בעיה, זה קל! | ¡No pasa nada, es fácil! | No problem! Say it's easy.
+T D both laugh | I love this music! | Ich liebe diese Musik! | איזה מוזיקה! ^ What music! | ¡Me encanta esta música!
+@ family | home | A | B | A lovely family
+S B paper happy | This is my family. | Das ist meine Familie. | זאת המשפחה שלי. | Esta es mi familia. | Show your family.
+Q A point ask | Who is that? | Wer ist das? | מי זאת? | ¿Quién es?
+A B chest warm | That's my mother. | Das ist meine [Mutter]. | זאת [אמא] שלי. | Es mi [madre]. | It's your mother.
+S B pointL happy | And that's my father. | Und das ist mein Vater. | וזה אבא שלי. | Y este es mi padre. | And your father.
+Q A offer ask | Do you have brothers or sisters? | Hast du Geschwister? | יש לך אחים? | ¿Tienes hermanos?
+A B count happy | Yes, a brother and a sister. | Ja, einen [Bruder] und eine [Schwester]. | כן, [אח] ו[אחות]. | Sí, un [hermano] y una [hermana]. | Yes, one brother, one sister.
+Q B offer ask | And who do you live with? | Und wer wohnt bei dir? ^ And who lives with you? | ומי גר איתך? ^ And who lives with you? | ¿Y tú vives solo? ^ And you, do you live alone? | Ask about her home.
+A A count cheeky | Only my dog! | Nur mein [Hund]! | רק ה[כלב] שלי! | ¡No, con mi [perro]! ^ No, with my dog!
+S B both laugh | He's family too! | Er ist auch Familie! | גם הוא משפחה! | ¡Él también es familia! | The dog is family too!
+@ invite | rain | A | C | See you at eight
+Q A offer ask | Do you have time tomorrow? | Hast du morgen Zeit? | יש לך זמן מחר? | ¿Tienes tiempo mañana?
+A C chest happy | Yes, in the evening. | Ja, am [Abend]. | כן, ב[ערב]. | Sí, por la [tarde]. | Yes, in the evening.
+Q C both ask | Shall we go to the cinema? | Gehen wir ins Kino? | נלך לקולנוע? | ¿Vamos al cine? | You want to go to the cinema.
+A A fist happy | Yes, good idea! | Ja, gute [Idee]! | כן, [רעיון] טוב! | ¡Sí, buena [idea]!
+Q A think ask | When do we meet? | Wann treffen wir uns? | באיזו שעה ניפגש? ^ What time shall we meet? | ¿Cuándo quedamos?
+A C count happy | At eight. | Um [acht]. | ב[שמונה]. | ¡A las [ocho]! | At eight.
+Q C shrug ask | And where? | Und wo? | ואיפה? | ¿Y dónde? | Ask where.
+A A pointR warm | Here, at the café. | Hier, im [Café]. | פה, ב[בית הקפה]. | Aquí, en el [café].
+S C both laugh | Great, see you tomorrow! | Super, bis morgen! | אחלה, נתראה מחר! | ¡Genial, hasta mañana! | Great! See you tomorrow.
+T A palm laugh | And bring an umbrella! | Und bring einen Regenschirm mit! | ותביאי מטרייה! | ¡Y trae un paraguas!
 @ phone | phone | B | A | Talk to you later
 Q B offer ask | Hello, who is this? | Hallo, wer ist da? | הלו, מי זה? | ¿Sí? ¿Quién es?
 A A chest happy | Hello, it's me, {A}! | [Hallo], [ich] bin es, {A}! | [הלו], זאת [אני], {A}! | ¡[Hola], soy [yo], {A}! | Say hello and who you are.
@@ -199,7 +241,7 @@ S C both laugh item3 | First place! Bravo, Max! | - | מקום ראשון! כל 
 Q C offer cheeky | Why did he run so fast? | - | למה הוא רץ כל כך מהר? | -
 A B few laugh | He saw my sandwich! | - | הוא [ראה] את ה[כריך] שלי! | - | He saw your sandwich!
 @ date | planner | A | B | See you on Saturday
-Q A offer ask | When shall we meet? | Wann treffen wir uns? | מתי ניפגש? | ¿Cuándo quedamos?
+Q A offer ask | When shall we meet? | Wann treffen wir uns? | באיזו שעה ניפגש? ^ What time shall we meet? | ¿Cuándo quedamos?
 A B think happy | The day after tomorrow, in the afternoon? | [Übermorgen], am [Nachmittag]? | [מחרתיים], [אחר הצהריים]? | ¿[Pasado mañana], por la [tarde]? | The day after tomorrow, in the afternoon?
 S A no sad | I can't, I have a meeting. | Ich kann nicht, ich habe einen Termin. | אני לא יכולה, יש לי פגישה. | No puedo, tengo una reunión.
 Q B offer ask | And tonight? | Und heute Nacht? | והלילה? | ¿Y esta noche? | Ask about tonight.

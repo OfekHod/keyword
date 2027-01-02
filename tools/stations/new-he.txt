@@ -21,6 +21,8 @@ S r chest happy | I am studying for an hour today. | אני לומדת שעה ה
 Q l offer ask chest warm | Why are you learning Hebrew? | למה את לומדת עברית? | Because it's a beautiful language! | [כי] זאת [שפה] יפה!
 Q r point puzzled no cheeky | Can he answer? | הוא יכול לענות? | No, he doesn't know how. | לא, הוא לא [יודע] [איך].
 S r chest happy | My bag is pretty. | התיק שלי יפה.
+S! r fist happy | The egg is very tasty. | הביצה טעימה מאוד.
+S! l think worried | He's looking for a bag. | הוא מחפש תיק.
 @ cafe
 S l both happy | This is a good cafe. | זה בית קפה טוב.
 S r offer shy | Give me water, please. | תן לי מים, בבקשה.
@@ -33,6 +35,8 @@ Q r offer ask palm warm | What are you drinking? | מה את שותה? | Tea wit
 S l pointR sad | The boy is sad, he wants cake. | הילד עצוב, הוא רוצה עוגה.
 Q r offer ask point cheeky | What should we buy? | מה לקנות? | A red chair! | [כיסא] [אדום]!
 S r waveup happy | The sun is red. | השמש אדומה.
+S! l point calm | He wants to buy a chair. | הוא רוצה לקנות כיסא.
+S! r point calm | This is the waiter's coffee. | זה הקפה של המלצר.
 @ numbers-1
 S r count happy | Nine fish! | תשע דגים!
 S l count calm | One shekel, please! | שקל אחד, בבקשה!
@@ -60,6 +64,8 @@ S r waveup happy | He's big! | הוא גדול!
 S r point happy | His lunch! | הצהריים שלו!
 S l both happy | It's hot, we want to swim. | חם, אנחנו רוצים לשחות.
 S r palm annoyed | It's eleven, give me the bill! | השעה אחת עשרה, תן לי חשבון!
+S! l both happy | The wine goes very well with the meat. | היין טוב מאוד עם הבשר.
+S! r palm annoyed | What heat today! | איזה חום היום!
 @ toilet
 S l pointR calm | Go straight, then right. | ללכת ישר ואז ימינה.
 S r point warm | The door is there, on the left. | הדלת שם, שמאלה.
@@ -72,6 +78,10 @@ Q l offer ask pointR happy | Where are you going? | לאן את הולכת? | To
 Q r think ask pointL warm | Where is the key? | איפה המפתח? | On the bed. | על ה[מיטה].
 S r both happy | On Saturday I want to sleep. | בשבת אני רוצה לישון.
 S l palm sad | I'm tired and thirsty. | אני עייפה וצמאה.
+S! r point calm | The cash machine is in the corner. | הכספומט בפינה.
+S! l pointR calm | The shoes are in the wardrobe. | הנעליים בארון.
+S! r shrug puzzled | He can't find the church. | הוא לא מוצא את הכנסייה.
+S! l pointL calm | We have a bathroom. | יש לנו חדר אמבטיה.
 @ name
 S r count happy | Fifteen children are playing. | חמש עשרה ילדות משחקות.
 S l both warm | What a beautiful baby! | איזה תינוק יפה!
@@ -87,6 +97,10 @@ S l point happy | The shirt is cheap. | החולצה זולה.
 Q r shrug puzzled point cheeky | Who took the bread yesterday? | מי לקח את הלחם אתמול? | Your guest! | ה[אורח] [שלך]!
 S l shrug cheeky | The menu is expensive. | התפריט יקר.
 S r pointR warm | Who is your family? | מי המשפחה שלך?
+S! l waveup happy | He sings so beautifully! | הוא שר כל כך יפה!
+S! r chest happy | The T-shirt and the trousers are new. | הטי שרט והמכנסיים חדשים.
+S! l point ask | Who is she? | מי היא?
+S! r palm puzzled | This bread is from yesterday. | הלחם הזה מאתמול.
 @ from
 S r waveup proud | I'm Israeli, and you? | אני ישראלית, ואת?
 S l count happy | Seventeen, eighteen, nineteen! | שבע עשרה, שמונה עשרה, תשע עשרה!
@@ -97,6 +111,13 @@ Q l offer ask both warm | Where do you come from? | מאיפה את באה? | Fr
 Q r palm ask waveup happy | How is the weather? | איך מזג האוויר? {למזוג>מזג אוויר}{אוויר>} | Sun and wind! | [שמש] ו[רוח]!
 S r both happy | Tomorrow there's cheese at the shop. | מחר יש גבינה בחנות.
 S l chest shy | At the weekend it's cold in Israel. | בסוף השבוע קר בישראל. {סוף>סוף שבוע} {קר>קור}
+S! l waveup happy | What a beautiful shop! | איזו חנות יפה!
+S! r pointL calm | There's cheese on the bread. | יש גבינה על הלחם.
+S! l wave warm | See you at the weekend! | נתראה בסוף השבוע! {סוף>} {השבוע>סוף שבוע}
+S! r point calm | The price is on the shoe. | המחיר על הנעל.
+S! l shrug ask | Is there snow in Israel? | יש שלג בישראל?
+S! r pointR happy | This street is very beautiful. | הרחוב הזה יפה מאוד.
+S! l both warm | I'm here because it's nice here. | אני פה כי יפה פה.
 @ bus
 S l pointR calm | The bus stop is over there. | תחנת האוטובוס שם. {תחנה>תחנת אוטובוס}{אוטובוס>}
 S r stop worried | It's very early! | מוקדם מאוד!
@@ -108,6 +129,9 @@ Q r point ask pointR warm | Is this the bus stop? | זאת תחנת האוטוב
 S l pointR warm | My sister loves the restaurant. | אחות שלי אוהבת את המסעדה.
 S r pointR laugh | My brother is hungry! | אח שלי רעב!
 S l count calm | There's one window in the flat. | יש חלון אחד בדירה.
+S! l point calm | The tourist is waiting for the bus. | התייר מחכה לאוטובוס.
+S! r chest worried | It's so cold outside! | איזה קור בחוץ!
+S! l fist happy | The bus goes to the sea! | האוטובוס נוסע לים! {נוסע>לנסוע}
 @ sos
 S l stop shocked | We need the police! | צריך משטרה!
 S r chest sad | I'm sad today. | אני עצובה היום.
@@ -146,6 +170,8 @@ Q l offer ask count shocked | How much does the hamburger cost? | כמה עול�
 Q r point ask no cheeky | Can the manager drive? | המנהל יודע לנהוג? | Yes, but not here. | כן, [אבל] לא פה.
 S l pointR happy | The tourist is eating falafel. | התייר אוכל פלאפל.
 S r waveup happy | The sea here is wonderful! | הים פה נהדר!
+S! l offer happy | Falafel in a pita, please! | פלאפל בפיתה, בבקשה!
+S! r both happy | We're going abroad! | אנחנו נוסעים לחוץ לארץ!
 @ address
 S l paper happy | A letter from abroad! | מכתב מחוץ לארץ!
 S r pointR calm | The mailbox is upstairs. | תיבת הדואר למעלה. {דואר>תיבת דואר}
@@ -203,6 +229,9 @@ S l shrug sad | Nobody is on holiday. | אף אחד לא בחופשה.
 S l pointR warm | The old man is by my side. | הזקן בצד שלי.
 S r no annoyed | The cash machine is empty. | הכספומט ריק.
 S l pointR happy | The pupil goes to work with me. | התלמידה הולכת איתי לעבודה.
+S! r pointL calm | The teacher is standing quietly. | המורה עומדת בשקט. {מורה>מורה~mora}
+S! l palm sad | The bottle on the rug is empty. | הבקבוק על השטיח ריק.
+S! r chest calm | He gets dressed before breakfast. | הוא מתלבש לפני ארוחת הבוקר. {ארוחה>ארוחת בוקר}
 @ evening
 S l both happy | Pasta for dinner! | פסטה לארוחת ערב!
 S r stop worried | Careful, stairs! | זהירות, מדרגות!
@@ -230,6 +259,11 @@ S r point shocked | There is a cow in the garden! | יש פרה בגינה!
 Q l offer ask fist happy | What's the game today? | מה המשחק היום? | Football, it's interesting! | [כדורגל], זה [מעניין]!
 Q r point ask palm cheeky | Is there an elevator? | יש מעלית? | No, but you can run! | לא, אבל אפשר [לרוץ]!
 S l pointR cheeky | The soldier wants a beer. | החייל רוצה בירה.
+S! r point laugh | The monkey is on the horse! | הקוף על הסוס!
+S! l stop annoyed | There's no break in the middle of the game. | אין הפסקה באמצע המשחק.
+S! r both happy | We're out walking all day. | אנחנו מטיילים כל היום.
+S! l chest proud | My bicycle is red. | האופניים שלי אדומים.
+S! r offer happy | Pasta and a beer, please! | פסטה ובירה, בבקשה!
 @ party | party | B | C
 S l point puzzled | Where are my glasses? | איפה המשקפיים שלי?
 S r chest happy | I have a new job! | יש לי עבודה חדשה!
@@ -678,3 +712,15 @@ S r think calm | Modernization changed the village. | המודרניזציה ש�
 Q l offer ask paper warm | What is in the school bag? | מה יש בילקוט? | An apple, a pear and a book. | תפוח, [אגס] ו[ספר]. {ספר>ספר~sefer}
 S r both happy | The plum and the peach are tasty. | השזיף והאפרסק טעימים.
 S l pointR calm | The cook is carrying the food. | הטבח סוחב את האוכל.
+@ how-are-you
+S! l palm sad | My head hurts. | כואב לי הראש.
+S! r shrug worried | The boss is angry today. | הבוס כועס היום.
+S! l both laugh | The boss is great and funny. | הבוס נהדר ומצחיק.
+S! l point worried | Somebody is sad today. | מישהו עצוב היום.
+@ family
+S! l offer ask | Whose camera is this? | של מי המצלמה הזאת?
+S! r chest warm | Our cat is old. | החתול שלנו זקן.
+S! l waveup proud | Her brother is tall. | אח שלה גבוה.
+@ invite
+S! l pointR happy | There's a free spot next to the restaurant. | יש מקום פנוי ליד המסעדה.
+S! r offer ask | Maybe we'll drink something later? | אולי נשתה משהו אחר כך?

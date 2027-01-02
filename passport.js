@@ -1,7 +1,8 @@
 // KeyWord: the main screen, the passport (the owner's pick: Paper), three pages side by side (a tap on the bar below, or a swipe).
 // Stations (the owner's pick: "calm rows is perfect, but the grayed ones really pale gray"): every station of the path a row: its picture in a ring (gold
 // friends, violet the words met) and its name, nothing more; the one the train is at on a white card with its count and a play button; its own
-// game at the end of a row once all its words are met. Pale gray until it is opened (or has six friends), yet any of them can be opened at any time.
+// game at the end of a row once all its words are met. Pale gray until its Match and Build are done, a full gold ring once its Write is too (path.js
+// steps); any of them can be opened at any time.
 // A tap: the picture slides to the top, the page falls back, the station's steps come in under it, the next one filled; closed, it slides back.
 // Verbs: every verb a round picture with a ring in three parts, past, now and future, each lit by its Time Traveller ride.
 // Class (the owner): the class book, which page the class is at, before and after the lesson (classbook.js); gray where the course has no book yet.
@@ -13,9 +14,14 @@
   const T = function (s, v) { return root.KW_T ? root.KW_T(s, v) : v ? String(s).replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : s; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), still = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const GRAY = 6;   // (the owner) fewer friends than this and never opened: gray, its numbers there all the same
   const ART = () => (root.KW_STATIONMAP && root.KW_STATIONMAP.art) || { IC: {}, PLACES: {} };
-  const ic = (k, n) => '<svg viewBox="0 0 24 24" width="' + (n || 26) + '" height="' + (n || 26) + '" aria-hidden="true">' + ART().IC[k] + '</svg>';
+  // the three steps: two cards that go together, blocks put on each other, a pencil
+  const STEP = {
+    match: '<rect x="2.500" y="3.500" width="10" height="10" rx="3" fill="currentColor"/><rect x="11.500" y="10.500" width="10" height="10" rx="3" fill="currentColor" opacity=".55"/><path d="M15.500 4.500h2a2.500 2.500 0 0 1 2.500 2.500v1M8.500 19.500h-2A2.500 2.500 0 0 1 4 17v-1" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+    mystery: '<rect x="7" y="3" width="10" height="7.500" rx="2" fill="currentColor" opacity=".55"/><rect x="2" y="12.500" width="9.500" height="8" rx="2" fill="currentColor"/><rect x="12.800" y="12.500" width="9.200" height="8" rx="2" fill="currentColor"/>',
+    friends: '<path d="M4 20l1.100-5L15.300 4.800a2.400 2.400 0 0 1 3.400 0l.5.5a2.400 2.400 0 0 1 0 3.400L9 18.900z" fill="currentColor"/><path d="M14 20.500h6.500" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'
+  };
+  const ic = (k, n) => '<svg viewBox="0 0 24 24" width="' + (n || 26) + '" height="' + (n || 26) + '" aria-hidden="true">' + (STEP[k] || ART().IC[k]) + '</svg>';
   const PLAY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.2v13.6a1.2 1.2 0 0 0 1.8 1l10.6-6.8a1.2 1.2 0 0 0 0-2L9.8 4.2A1.2 1.2 0 0 0 8 5.2Z" fill="currentColor"/></svg>', DOWN = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const LOCK = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/></svg>';
   // the games' pictures: the map's for the market and the detective, its own for Speed Dating (a heart on a card swiped up or down) and the tales (a book at night)
@@ -30,16 +36,15 @@
   function show(host, o) {
     css();
     const V = o.V, ST = V.st, P = o.P, AU = o.AU, CALM = still(); let at = V.at;
-    const box = document.createElement('div'); box.className = 'pp'; host.appendChild(box);
+    const box = document.createElement('div'); box.className = DARK ? 'pp dk' : 'pp'; host.appendChild(box);
     const $ = (s, r) => (r || box).querySelector(s), $$ = (s, r) => Array.from((r || box).querySelectorAll(s));
     const wait = ms => new Promise(r => o.later(CALM ? Math.min(ms, 40) : ms, r)), tap = () => AU.tone(392, .1, .05, 'triangle');
     // ---- a station's numbers and steps (over: as they were before the ride, until the change is played)
     const over = {}, num = i => { const p = P.prog(i), z = over[i] && over[i].num; return { f: z ? z[0] : p.fr, m: z ? z[0] + z[1] : p.met, t: Math.max(1, p.tot) }; };   // (the owner) met: the friends among them too
-    const steps = i => { const l = P.steps(i), z = over[i]; return l.map((x, k) => ({ k: x.k, done: z && z.steps != null ? k < z.steps : x.done })); };
-    const colour = i => i === at && !(over[i] && over[i].gray) || o.opened(i) && !(over[i] && over[i].gray) || num(i).f >= GRAY;
+    const steps = i => { const l = P.steps(i), z = over[i]; return l.map(x => ({ k: x.k, done: z && z.steps ? z.steps.indexOf(x.k) >= 0 : x.done })); };   // (over.steps: the ones done before)
+    const colour = i => (i === at || P.passed(i)) && !(over[i] && over[i].gray), gold = i => { const l = steps(i); return l.length > 0 && l.every(x => x.done); };   // (the owner) in colour once Match and Build are done; gold: Write too
     const game = i => (o.game ? o.game(i) : null), full = i => { const c = num(i), g = c.m < c.t && game(i); return c.m >= c.t || !!(g && g.gift); };
-    const lineOf = l => ST.map((s, i) => i).filter(i => ST[i].line === l), does = (i, k) => (k === 'friends' ? T('Learn the words') : k === 'mystery' ? T('Build sentences') : P.talk(ST[i].id) ? T('Have a talk') : T('Follow a story'));
-    const stepIc = (i, k) => (k === 'tales' && P.talk(ST[i].id) ? 'talk' : k);
+    const lineOf = l => ST.map((s, i) => i).filter(i => ST[i].line === l), does = k => T({ match: 'Match', mystery: 'Build', friends: 'Write' }[k]);
     // where the train stands: at the stamp it was last seen at, until it has driven on
     const S0 = o.seen, i0 = S0 ? ST.findIndex(s => s.id === S0.id) : -1, moved = i0 >= 0 && i0 !== at; let tr = moved ? i0 : at;
     // ---- the page
@@ -47,11 +52,11 @@
     // words: what each number is, said with it (a stamp open)
     const nums = i => { const c = num(i), q = (k, n) => '<q class="' + k + '">' + n + '</q>'; return '<i class="f">' + q('f', c.f) + '&nbsp;' + esc(T('friends')) + '</i><i class="m">' + q('m', c.m) + '&nbsp;' + esc(T('met')) + '</i><i class="t">' + c.t + '&nbsp;' + esc(T('total')) + '</i>'; };
     const count = i => { const c = num(i); return '<span class="pp-no">' + (c.m || over[i] ? '<i class="m"><q>' + c.m + '</q></i>' + esc(T('of {n} words', { n: c.t })) : esc(T('{n} words', { n: c.t }))) + '</span>'; };
-    const ring = i => { const c = num(i); return '<svg class="pp-br" viewBox="0 0 100 100" aria-hidden="true" style="--f:' + (c.f / c.t * 100).toFixed(2) + ';--m:' + (c.m / c.t * 100).toFixed(2) + '"><circle cx="50" cy="50" r="46"/><circle class="m" cx="50" cy="50" r="46" pathLength="100"/><circle class="f" cx="50" cy="50" r="46" pathLength="100"/></svg>'; };
+    const ring = i => { const c = num(i); return '<svg class="pp-br' + (gold(i) ? ' gold' : '') + '" viewBox="0 0 100 100" aria-hidden="true" style="--f:' + (c.f / c.t * 100).toFixed(2) + ';--m:' + (c.m / c.t * 100).toFixed(2) + '"><circle cx="50" cy="50" r="46"/><circle class="m" cx="50" cy="50" r="46" pathLength="100"/><circle class="f" cx="50" cy="50" r="46" pathLength="100"/></svg>'; };
     const square = i => { const g = game(i); return !g || !full(i) ? '' : '<button type="button" class="pp-gq ' + g.k + (g.fresh ? ' new' : '') + '" aria-label="' + esc(g.name) + '">' + gart(g.k) + '</button>'; };
     const go = '<b class="pp-go" aria-hidden="true">' + PLAY + '</b>';
     const row = i => '<div class="pp-rw' + (colour(i) ? '' : ' gray') + (i === tr ? ' next' : '') + '" data-i="' + i + '"><button type="button" class="pp-rm"' + (i === tr ? ' aria-current="step"' : '') + '><span class="pp-di">' + ring(i) + o.pic(i) + '</span><span class="pp-nm"><b>' + esc(ST[i].name) + '</b>' + (i === tr ? count(i) : '') + '</span></button>' + (i === tr ? go : square(i)) + '</div>';
-    box.innerHTML = '<div class="pp-pg pp-sts">' + V.lines.map((n, l) => (lineOf(l).length ? '<h2>' + esc(n) + '</h2><div class="pp-rws">' + lineOf(l).map(row).join('') + '</div>' : '')).join('') + '</div>' + (VB ? '<div class="pp-pg pp-vs"></div>' : '') + (CL ? '<div class="pp-pg pp-cl"></div>' : '') + (BK ? '<div class="pp-pg pp-lb"></div>' : '') + '<div class="pp-pg pp-wo"></div>' +
+    box.innerHTML = '<div class="pp-pg pp-sts">' + V.lines.map((n, l) => (lineOf(l).length ? '<h2>' + esc(T(n)) + '</h2><div class="pp-rws">' + lineOf(l).map(row).join('') + '</div>' : '')).join('') + '</div>' + (VB ? '<div class="pp-pg pp-vs"></div>' : '') + (CL ? '<div class="pp-pg pp-cl"></div>' : '') + (BK ? '<div class="pp-pg pp-lb"></div>' : '') + '<div class="pp-pg pp-wo"></div>' +
       '<div class="pp-top"><div class="pp-hd">' + (o.all ? '<button type="button" class="pp-aw">' + ic('mix', 27) + esc(T('All my words')) + '</button>' : '') + (o.trips.length ? '<button type="button" class="pp-bag" aria-label="' + esc(T('Side trips')) + '">' + ic('ticket', 28) + (o.trips.some(t => t.fresh) ? '<em>' + esc(T('NEW')) + '</em>' : '') + '</button>' : '') + '</div>' +
       (VB ? '<div class="pp-hd pp-lg" hidden><i style="--c:var(--P)">' + esc(T('Past')) + '</i><i style="--c:var(--N)">' + esc(T('Now')) + '</i><i style="--c:var(--U)">' + esc(T('Future')) + '</i></div>' : '') +
       (CL ? '<div class="pp-hd" hidden></div>' : '') + (BK ? '<div class="pp-hd" hidden></div>' : '') + '<div class="pp-hd" hidden>' + (o.explore && o.fresh ? '<button type="button" class="pp-ex"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.4 7.6l-2.7 6.1-6.1 2.7 2.7-6.1z" fill="currentColor"/></svg>' + esc(T('Explore new words')) + '</button>' : '') + '</div></div>' +
@@ -123,14 +128,14 @@
     // back from its game with no new word: the ring lights up all the same
     async function shine(e) { const b = e && $('.pp-br', e); if (!b || CALM) return; b.classList.add('full'); [0, 4, 7, 12].forEach((n, j) => AU.tone(523.25 * Math.pow(2, n / 12), .4, .03, 'sine', j * .09)); await wait(900); b.classList.remove('full'); }
     // (the owner) the tutorial: a box under what to tap next says what it is. x: the element it stands under, k: a tap on it is this step's
-    const NOTE = { friends: 'Meet a few new words, then type them until they become friends.', mystery: 'Your new words in real sentences. Listen first, then build them yourself.', talk: 'Two people talk. Listen first, then it’s your turn to speak out loud.', tales: 'A short story with your new words. Listen, and help it along.' };
-    async function note(x, head, text, k) {
-      if (!x || !x.isConnected) return; $$('.pp-xb').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'pp-xb'; e.innerHTML = '<div><p' + (k ? ' data-k="' + k + '"' : '') + '><b>' + esc(head) + '</b>' + esc(text) + '</p></div>'; x.after(e); void e.offsetWidth; e.classList.add('on');
+    const NOTE = { match: 'Find each word’s meaning. That’s how you meet new words.', mystery: 'Your new words in real sentences. Listen, then put them together.', friends: 'Type your words until they become friends. You can also skip this and come back any time.' };
+    async function note(x, head, text, k, skip) {
+      if (!x || !x.isConnected) return; $$('.pp-xb').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'pp-xb'; e.innerHTML = '<div><p' + (k ? ' data-k="' + k + '"' : '') + '><b>' + esc(head) + '</b>' + esc(text) + '</p>' + (skip ? '<button type="button" class="pp-sk">' + esc(T('Skip for now')) + '</button>' : '') + '</div>'; x.after(e); if (skip) $('.pp-sk', e).onclick = v => { v.stopPropagation(); if (!busy) { busy = true; tap(); o.skip(); } }; void e.offsetWidth; e.classList.add('on');
       AU.tone(783.99, .25, .03, 'sine'); AU.tone(1174.66, .35, .022, 'sine', .09); await wait(480); const p = e.closest('.pp-op,.pp-pg'), d = p ? e.getBoundingClientRect().bottom + 14 - p.getBoundingClientRect().bottom + (p === pg ? 96 : 0) : 0; if (d > 0) p.scrollBy({ top: d, behavior: CALM ? 'auto' : 'smooth' });
     }
     function guide(i) {
       if (!o.tut || i !== at || open !== i) return; const l = steps(i), n = l.findIndex(x => !x.done), e = $('.pp-op'); if (n < 0 || !e) return;
-      const k = l[n].k; note($('.pp-pa.now', e), T('Step {a} of {b}', { a: n + 1, b: l.length }), T(NOTE[k === 'tales' && P.talk(ST[i].id) ? 'talk' : k]), k);
+      const k = l[n].k; note($('.pp-pa.now', e), T('Step {a} of {b}', { a: n + 1, b: l.length }), T(NOTE[k]), k, k === 'friends' && o.skip);
     }
     // (the owner) the tutorial's reward: its stamp's game opens, a present; the box says how the others open
     async function gift(i) {
@@ -146,7 +151,7 @@
     // ---- a station open: its picture on top, its steps under it, then its game.
     const gameRow = i => { const g = game(i), ok = full(i); return !g ? '' : '<button type="button" class="pp-pa pp-gq gr ' + g.k + (ok ? g.fresh ? ' new' : '' : ' lock') + '" style="--k:3"><i>' + gart(g.k) + '</i><span>' + esc(g.name) + '</span><em>' + (ok ? '' : LOCK) + '</em></button>'; };
     // The page itself never moves
-    const menu = i => { const l = steps(i), n = l.findIndex(x => !x.done); return l.map((x, k) => '<button type="button" class="pp-pa' + (k === n ? ' now' : x.done ? ' done' : '') + '" data-k="' + x.k + '" style="--k:' + k + '"><i>' + (x.done ? ic('check', 27) : ic(stepIc(i, x.k), 27)) + '</i><span>' + esc(does(i, x.k)) + '</span><em>' + (k === n ? PLAY : '') + '</em></button>').join('') + gameRow(i); };
+    const menu3 = l => { const n = l.findIndex(x => !x.done); return l.map((x, k) => '<button type="button" class="pp-pa' + (k === n ? ' now' : x.done ? ' done' : '') + '" data-k="' + x.k + '" style="--k:' + k + '"><i>' + (x.done ? ic('check', 27) : ic(x.k, 27)) + '</i><span>' + esc(does(x.k)) + '</span><em>' + (k === n ? PLAY : '') + '</em></button>').join(''); }, menu = i => menu3(steps(i)) + gameRow(i);
     const fly = (d, from, back) => {
       const a = from.getBoundingClientRect(), b = d.getBoundingClientRect(), r = getComputedStyle(from).getPropertyValue('--r').trim() || '0deg';
       const A = { transform: 'translate(' + (a.left + a.width / 2 - b.left - b.width / 2) + 'px,' + (a.top + a.height / 2 - b.top - b.height / 2) + 'px) scale(' + from.offsetWidth / d.offsetWidth + ') rotate(' + r + ')' }, B = { transform: 'none' };
@@ -204,7 +209,7 @@
         if (hd) hd.textContent = n0; words(); wo.scrollTop = 0; const l = $$('.pp-jm .pp-wd'); l.forEach(b => b.classList.add('wait')); await wait(620);
         const N = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33];
         for (let j = 0; j < l.length; j++) { l[j].classList.remove('wait'); l[j].classList.add('in'); if (hd) { hd.textContent = n0 + j + 1; if (hd.animate && !CALM) hd.animate([{ transform: 'none' }, { transform: 'scale(1.28)' }, { transform: 'none' }], { duration: 300 }); } AU.tone(392 * Math.pow(2, N[j % 15] / 12), .3, .035, 'sine'); await wait(130); }
-        chime(.035); ST.forEach((s, i) => redo(i)); if (VB) { VB.splice(0, VB.length, ...o.verbs()); vs.textContent = ''; } busy = false;
+        chime(.035); ST.forEach((s, i) => redo(i)); if (VB) { VB.splice(0, VB.length, ...o.verbs()); vs.textContent = ''; } busy = false; if (o.goal) setTimeout(() => { if (box.isConnected) o.goal(); }, 900);
       });
     }
     // ---- the verbs (the owner): each with a ring in three parts, past at the left, now on top, future at the right; one is lit once its ride was
@@ -214,7 +219,7 @@
     const vnext = () => { const t = ST[at].line, on1 = v => v.d.some(Boolean) && !v.d.every(Boolean), no = v => !v.d.some(Boolean), L = [v => on1(v) && v.line === t, on1, v => no(v) && v.s === 'f' && v.line === t, v => no(v) && v.s === 'f', v => no(v) && v.s === 'm', no]; for (const f of L) { const n = VB.findIndex(f); if (n >= 0) return n; } return -1; };
     let vat = -1; const verb = n => { const v = VB[n]; return '<button type="button" class="pp-vb' + (vgray(v) ? ' gray' : '') + (n === vat ? ' next' : '') + '" data-v="' + n + '" data-id="' + esc(v.id) + '"><span class="pp-vd" style="' + vring(v.d) + '"><s></s></span><b lang="' + esc(o.lang || '') + '" dir="auto">' + esc(v.t) + '</b><span dir="auto">' + esc(v.en) + '</span></button>'; };
     const vel = n => $('.pp-vb[data-v="' + n + '"]', vs), vmid = n => { const e = vel(n); if (e) vs.scrollTop = e.offsetTop - vs.clientHeight * .4; };
-    function verbs() { vat = vnext(); vs.innerHTML = V.lines.map((n, l) => { const a = VB.map((v, j) => j).filter(j => VB[j].line === l); return a.length ? '<section><h2>' + esc(n) + '</h2><div class="pp-vg">' + a.map(verb).join('') + '</div></section>' : ''; }).join(''); lazy(vs, '.pp-vb'); vmid(vat); }
+    function verbs() { vat = vnext(); vs.innerHTML = V.lines.map((n, l) => { const a = VB.map((v, j) => j).filter(j => VB[j].line === l); return a.length ? '<section><h2>' + esc(T(n)) + '</h2><div class="pp-vg">' + a.map(verb).join('') + '</div></section>' : ''; }).join(''); lazy(vs, '.pp-vb'); vmid(vat); }
     const vmenu = n => { const v = VB[n], nx = v.d.indexOf(0), F = o.forms(v.id); return [0, 1, 2].map(k => '<button type="button" class="pp-pa t ' + (v.d[k] ? 'done' : k === nx ? 'now' : 'wait') + '" data-k="' + k + '" style="--k:' + k + ';--c:var(' + TC[k] + ')"><i>' + TI[k] + '</i><span>' + esc(T(TN[k])) + (v.d[k] && F[k] ? '<small lang="' + esc(o.lang || '') + '" dir="auto">' + esc(F[k]) + '</small>' : '') + '</span><em>' + (k === nx ? PLAY : v.d[k] ? esc(T('Again')) : '') + '</em></button>').join(''); };
     async function vcard(n, quick, was) {
       if (open >= 0 || vopen >= 0) return; busy = true; vopen = n; const v = VB[n], cold = vgray(v), src = $('.pp-vd', vel(n)), e = document.createElement('div'), b = document.createElement('button');
@@ -246,7 +251,7 @@
     // (the owner: "other languages for now will have the class tab grayed out") it says so, nothing opens; a swipe goes past it
     const soon = b => { const was = $('.pp-tip', box), t = document.createElement('div'); if (was) was.remove(); AU.tone(196, .12, .05, 'triangle'); t.className = 'pp-tip cl'; t.textContent = T('Your class book, coming later'); b.parentNode.appendChild(t); setTimeout(() => t.remove(), 2000); };
     const clsPage = () => root.KW_CLASSBOOK.page(cl, {
-      B: CL, face: id => o.face(id).replace('<img ', '<img decoding="async" '), btn: (w, pic) => wordBtn(w, o.lang, '', pic), ring: (f, m, t) => '<svg class="pp-br" viewBox="0 0 100 100" aria-hidden="true" style="--f:' + f / t * 100 + ';--m:' + m / t * 100 + '"><circle cx="50" cy="50" r="46"/><circle class="m" cx="50" cy="50" r="46" pathLength="100"/><circle class="f" cx="50" cy="50" r="46" pathLength="100"/></svg>',
+      B: CL, at: o.was && o.was.c, menu: menu3, write: o.clsWrite, goal: o.goal, sparks: sparks, face: id => o.face(id).replace('<img ', '<img decoding="async" '), btn: (w, pic) => wordBtn(w, o.lang, '', pic), ring: (f, m, t) => '<svg class="pp-br" viewBox="0 0 100 100" aria-hidden="true" style="--f:' + f / t * 100 + ';--m:' + m / t * 100 + '"><circle cx="50" cy="50" r="46"/><circle class="m" cx="50" cy="50" r="46" pathLength="100"/><circle class="f" cx="50" cy="50" r="46" pathLength="100"/></svg>',
       hit: hit, tone: (...a) => AU.tone(...a), chime: chime, wait: wait, clamp: clamp, still: CALM, count: () => ['.s-met b', '.s-friends b'].map(s => document.querySelector('#stats ' + s)).filter(Boolean).map(e => ({ e: e, n: +e.textContent || 0 })),
       changed: () => { if (wo.firstChild) words(); ST.forEach((x, i) => redo(i)); }   // (met and friends outside the stations' rides: every number anew)
     });
@@ -261,25 +266,28 @@
     wo.addEventListener('click', ev => { const b = ev.target.closest('.pp-wd'); if (!b) return; hit(b.firstChild); o.say(b.dataset.id); });
     let X = null; box.addEventListener('touchstart', e => { X = e.touches.length === 1 && open < 0 && vopen < 0 && !$('.pp-sheet') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
     box.addEventListener('touchend', e => { if (!X || busy) return; const t = e.changedTouches[0], dx = t.clientX - X[0]; if (Math.abs(dx) > 60 && Math.abs(dx) > 2.2 * Math.abs(t.clientY - X[1])) side(on + (dx < 0 ? 1 : -1)); }, { passive: true });
+    // a word game over this page brought new words: every number anew
+    const fresh1 = () => { if (!box.isConnected) return; if (o.goal) setTimeout(() => { if (box.isConnected) o.goal(); }, 700); if (wo.firstChild) words(); ST.forEach((x, i) => { if (i !== open) redo(i); }); };
     // ---- the side trips
     function close() { const s = $('.pp-sheet:not(.out)'), w = $('.pp-veil:not(.out)'); if (!s) return; s.classList.add('out'); w.classList.add('out'); setTimeout(() => { s.remove(); w.remove(); }, 260); }
     function sides() {
       tap(); const w = document.createElement('button'), e = document.createElement('div'), PL = ART().PLACES; w.type = 'button'; w.className = 'pp-veil'; w.setAttribute('aria-label', T('Close')); w.onclick = close;
       e.className = 'pp-sheet'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', T('Side trips'));
       e.innerHTML = '<u></u><h2>' + esc(T('Side trips')) + '</h2><div class="pp-sds">' + o.trips.map((t, j) => '<button type="button" data-t="' + j + '" data-id="' + esc(t.kind) + '"' + (t.off ? ' disabled' : '') + '>' + (t.isNew ? '<em>' + esc(T('NEW')) + '</em>' : '') + '<svg viewBox="0 0 96 96" width="80" height="80" aria-hidden="true">' + (PL[t.kind] || root.KW_LAB && root.KW_LAB.ART[t.kind] || PL.tales) + '</svg><b>' + esc(t.name) + '</b><small>' + esc(t.off || t.hint) + '</small></button>').join('') + '</div>'; box.appendChild(w); box.appendChild(e);
-      $$('[data-t]', e).forEach(b => { b.onclick = () => { if (busy) return; busy = !o.trips[+b.dataset.t].lab; o.trip(+b.dataset.t, () => { if (!box.isConnected) return; words(); ST.forEach((x, i) => { if (i !== open) redo(i); }); }); }; });   // (a game brought new words: every number anew)
+      $$('[data-t]', e).forEach(b => { b.onclick = () => { if (busy) return; busy = !o.trips[+b.dataset.t].lab; o.trip(+b.dataset.t, fresh1); }; });   // (a game brought new words: every number anew)
       let y0 = null;
       e.addEventListener('touchstart', x => { y0 = e.scrollTop <= 0 ? x.touches[0].clientY : null; }, { passive: true }); e.addEventListener('touchmove', x => { const d = y0 === null ? 0 : x.touches[0].clientY - y0; if (d > 0) e.style.transform = 'translateY(' + d + 'px)'; }, { passive: true }); e.addEventListener('touchend', x => { if (y0 === null) return; e.style.transform = ''; if (x.changedTouches[0].clientY - y0 > 90) close(); });
       const n = $('.pp-bag em'); if (n) n.remove(); if (o.sidesSeen) o.sidesSeen();
     }
-    const aw = $('.pp-aw'), bag = $('.pp-bag'); if (aw) aw.onclick = () => { if (busy) return; busy = true; o.all(); }; if (bag) bag.onclick = () => { if (!busy) sides(); };
+    const aw = $('.pp-aw'), bag = $('.pp-bag'); if (aw) aw.onclick = () => { if (!busy) o.all(fresh1); }; if (bag) bag.onclick = () => { if (!busy) sides(); };
     pg.addEventListener('click', ev => { const b = ev.target.closest('.pp-rw'), q = b && ev.target.closest('.pp-gq'); if (!b || busy) return; if (q) play(+b.dataset.i, q); else card(+b.dataset.i); });
     // ---- first as it was left, then what the ride changed
-    const w0 = o.was ? ST.findIndex(s => s.id === o.was.id) : -1, nNow = P.steps(at).filter(x => x.done).length;
-    const stepped = i0 === at && S0.n < nNow, back = w0 >= 0 && !!o.was.ride && !moved;   // back: from a ride of a station still open
+    const w0 = o.was ? ST.findIndex(s => s.id === o.was.id) : -1, done1 = P.steps(at).filter(x => x.done).map(x => x.k), nNow = done1.length, was1 = i0 === at && S0.l || null, new1 = was1 ? done1.filter(k => was1.indexOf(k) < 0) : [];
+    const stepped = new1.length > 0, back = w0 >= 0 && !!o.was.ride && !moved;   // back: from a ride of a station still open
     if (w0 >= 0) { const p = P.prog(w0); if (p.fr !== o.was.f || p.met - p.fr !== o.was.m) over[w0] = { num: [o.was.f, o.was.m] }; }
-    if (stepped) (over[at] || (over[at] = {})).steps = S0.n;
-    if (moved && !o.opened(at) && P.prog(at).fr < GRAY) (over[at] || (over[at] = {})).gray = 1;
+    if (stepped) (over[at] || (over[at] = {})).steps = was1;
+    if (w0 >= 0 && w0 !== at && o.was.l && o.was.l.length < P.steps(w0).filter(x => x.done).length) (over[w0] || (over[w0] = {})).steps = o.was.l;   // (a station the train has left: its Write done now)
+    if (moved && !P.passed(at)) (over[at] || (over[at] = {})).gray = 1;
     [w0, at].forEach(i => { if (i >= 0 && over[i]) redo(i); });
     see(moved ? i0 : back || w0 >= 0 && o.was.g ? w0 : at); if (i0 < 0 && w0 < 0) $$('.pp-rw').forEach((e, n) => { const d = e.offsetTop - pg.scrollTop; if (d > -200 && d < pg.clientHeight) { e.classList.add('come'); e.style.setProperty('--w', Math.round(Math.max(0, d) / 95)); } });
     live = { host: host, busy: () => busy, disc: id => { const i = ST.findIndex(s => s.id === id); return i >= 0 ? disc(i) : null; } };
@@ -287,10 +295,15 @@
     (async () => {
       if (wv >= 0) { await vback(wv, o.was); return; }
       if (o.was && o.was.b && BK) { await bback(o.was); return; }
+      if (o.was && o.was.c && CL && !SOON) { side(CP); busy = false; return; }   // (the Class tab's Write: back where it was)
       if (back) {
         card(w0, true); await wait(o.wait + (over[w0] && over[w0].num ? 400 : 100)); const e = $('.pp-op');
         await grow(w0, e); if (o.was.g && !over[w0]) await shine(e);
-        if (stepped && w0 === at) { await wait(200); delete over[at]; $('.pp-fd', e).innerHTML = menu(at); const x = $$('.pp-pa i', e)[nNow - 1]; hit(x); sparks(x, 14); chime(.045); if (o.tut) await wait(450); }
+        if (over[w0] && over[w0].steps) {
+          const old = over[w0].steps, l = P.steps(w0); await wait(200); delete over[w0]; $('.pp-fd', e).innerHTML = menu(w0); l.forEach((y, j) => { if (!y.done || old.indexOf(y.k) >= 0) return; const x = $$('.pp-pa i', e)[j]; hit(x); sparks(x, 14); }); chime(.045);
+          if (gold(w0) && !$('.pp-br', e).classList.contains('gold')) { await wait(420); $('.pp-br', e).classList.add('gold'); hit($('.fly', e)); sparks($('.fly', e), 26); chime(.05, 1.12); }   // (the owner) Write done: the whole ring gold
+          if (o.tut) await wait(450);
+        }
         delete over[w0]; busy = false; guide(w0); return;
       }
       if (moved) {
@@ -304,8 +317,9 @@
   }
   // A word's circle with both languages under it: the words' page, an open station, the day's goal (rides.js goalScene). pic: its picture's HTML
   function css() { if (!document.getElementById('ppCss')) { const s = document.createElement('style'); s.id = 'ppCss'; s.textContent = CSS; document.head.appendChild(s); } }
-  function wordBtn(w, lang, c, pic) { css(); return '<button type="button" class="pp-wd ' + w.s + (c || '') + '" data-id="' + esc(w.id) + '"><i>' + (pic || '') + '</i><b lang="' + esc(lang || '') + '" dir="auto">' + esc(w.t) + '</b><span dir="auto">' + esc(w.en) + '</span>' + (w.f ? '<small dir="auto">' + esc(w.f) + '</small>' : '') + '</button>'; }
-  root.KW_PASSPORT = { wordBtn: wordBtn, show: show, GRAY: GRAY, busy: function () { return !!(live && live.host.isConnected && live.busy()); }, disc: function (id) { return live && live.host.isConnected ? live.disc(id) : null; } };
+  function wordBtn(w, lang, c, pic) { css(); return '<button type="button" class="pp-wd ' + w.s + (w.h ? ' h' : '') + (c || '') + '" data-id="' + esc(w.id) + '"><i>' + (pic || '') + '</i><b lang="' + esc(lang || '') + '" dir="auto">' + esc(w.t) + '</b><span dir="auto">' + esc(w.en) + '</span>' + (w.f ? '<small dir="auto">' + esc(w.f) + '</small>' : '') + '</button>'; }
+  root.KW_PASSPORT = { wordBtn: wordBtn, show: show, busy: function () { return !!(live && live.host.isConnected && live.busy()); }, disc: function (id) { return live && live.host.isConnected ? live.disc(id) : null; } };
+  const DARK = true;   // (the owner, 2027: "dark mode looking good, switch to it") the violet night; false: the paper look of before, kept
   const CSS = `
 .pp{--tx:#1c1840;--dm:#565080;--gy:#77738f;--fr:#e79a00;--mt:#7a55ee;--tr:#1c184022;--pn:#ffffffd6;--nx:#5b34d6;position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;color:var(--tx);background:linear-gradient(165deg,#dcebff,#ebe2ff 38%,#ffe1ee 70%,#dcf7ee);font:500 16px/1.3 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
 .pp *{box-sizing:border-box}.pp button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.pp button:focus-visible{outline:3px solid var(--nx);outline-offset:3px}.pp q{quotes:none}.pp i{font-style:normal}
@@ -319,6 +333,7 @@
 .pp-di{position:relative;display:block;flex:none;width:var(--sz);height:var(--sz);border-radius:50%}.pp-rw .pp-di{--sz:68px}.pp-rm:active .pp-di{scale:.95}.pp-di img{position:absolute;inset:9%;display:block;width:82%;height:82%;border-radius:50%;object-fit:cover;pointer-events:none;background:#fff4de;transition:filter .9s,opacity .9s}
 .pp-br{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg;overflow:visible;transition:filter .3s}.pp-br circle{fill:none;stroke:#1c184017;stroke-width:7;stroke-linecap:round;transition:stroke .7s}.pp-br .m{stroke:var(--mt);stroke-width:calc(min(var(--m)*20,7)*1px);stroke-dasharray:calc(var(--m)*1px) 300px}.pp-br .f{stroke:#f5a300;stroke-width:calc(min(var(--f)*20,7)*1px);stroke-dasharray:calc(var(--f)*1px) 300px}.fly .pp-br circle{stroke-width:5.5}.fly .pp-br .m{stroke-width:calc(min(var(--m)*20,5.5)*1px)}.fly .pp-br .f{stroke-width:calc(min(var(--f)*20,5.5)*1px)}.pp-br.go,.pp-br.full{filter:brightness(1.12) drop-shadow(0 0 5px #ffc63acc)}
 /* not opened yet (the owner: "really pale gray") */
+.pp-br.gold circle:first-child{stroke:#f5a300}.pp-br.gold .m,.pp-br.gold .f{opacity:0}.pp-br.gold{filter:drop-shadow(0 0 5px #f5a30073)}
 .pp-rw.gray img,.cold img{filter:grayscale(1) contrast(.3) brightness(1.5);opacity:.6}.pp-rw.gray .pp-nm>b{color:#a7a4b6;font-weight:600}.pp-rw.gray .pp-br circle{stroke:#1c18400b}.pp-rw.gray .pp-br .m,.pp-rw.gray .pp-br .f{stroke:#c3c0cf}
 .pp .pp-gq{position:relative;flex:none;width:50px;height:50px;border-radius:17px;display:grid;place-items:center;background:var(--g)}.pp-gq svg{width:37px;height:37px}.pp-gq.market{--g:#ffd45e;--h:#dba520}.pp-gq.detective{--g:#8fc7ff;--h:#4f93d6}.pp-gq.swipe{--g:#ffa9c9;--h:#dd6f9a}.pp-gq.tales{--g:#a594ff;--h:#7462dc}.pp .pp-gq:active{scale:.95}
 .pp-gq.shk{animation:ppShk .46s linear}@keyframes ppShk{12%{transform:translateX(-5px)}32%{transform:translateX(5px)}52%{transform:translateX(-3px)}72%{transform:translateX(2px)}}.pp-gq.pop:not(.gr),.pop>i{animation:ppPop .9s cubic-bezier(.2,1.4,.4,1)}@keyframes ppPop{0%{scale:.4;opacity:0}35%{scale:1.24;rotate:-5deg;opacity:1}60%{scale:.97;rotate:3deg}}.pp-gq.new:not(.gr),.new>i{animation:ppBr 1.3s ease-in-out infinite alternate}
@@ -342,17 +357,30 @@
 .pp .pp-bk{position:absolute;inset-inline-start:12px;top:12px;z-index:7;width:46px;height:46px;border-radius:50%;background:var(--pn);display:grid;place-items:center;animation:ppFu .3s backwards}
 .pp-roll{position:relative;display:inline-block;text-align:center;transition:scale .3s cubic-bezier(.3,1.5,.5,1);-webkit-mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%);mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%)}.pp-roll.on{scale:1.32}.pp-roll u{visibility:hidden;text-decoration:none}.pp-roll s{position:absolute;left:-4px;right:-4px;top:0;text-decoration:none;will-change:transform}.pp-roll s span{display:block}
 .pp-wo h2{font-size:21px;margin:24px 6px 14px}.pp-sw{width:100%;max-width:400px;margin:30px 0 70px;z-index:1;animation:ppFu .5s .62s cubic-bezier(.22,1,.36,1) backwards}.pp-op.quick .pp-sw{animation:none}.pp-op.shut .pp-sw{animation:ppFo .15s forwards}
-.pp-xb{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),opacity .35s;position:relative;z-index:3}.pp-xb.on{grid-template-rows:1fr;opacity:1}.pp-xb>div{overflow:hidden;min-height:0}.pp-xb p{position:relative;margin:13px 0 12px;padding:12px 16px 13px;border-radius:20px;background:#fff0b8;color:#3a2c00;font-size:17px;line-height:1.35;font-weight:500;text-align:start;text-wrap:pretty;cursor:pointer}.pp-xb p::before{content:"";position:absolute;inset-inline-start:30px;top:-9px;width:20px;height:20px;rotate:45deg;border-radius:4px;background:#fff0b8}.pp-xb b{display:block;position:relative;font-size:18px;font-weight:800;margin-bottom:2px}.pp-rws .pp-xb p{margin:10px 0 4px}
+.pp-xb{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1),opacity .35s;position:relative;z-index:3}.pp-xb.on{grid-template-rows:1fr;opacity:1}.pp-xb>div{overflow:hidden;min-height:0}.pp-xb p{position:relative;margin:13px 0 12px;padding:12px 16px 13px;border-radius:20px;background:#fff0b8;color:#3a2c00;font-size:17px;line-height:1.35;font-weight:500;text-align:start;text-wrap:pretty;cursor:pointer}.pp-xb p::before{content:"";position:absolute;inset-inline-start:30px;top:-9px;width:20px;height:20px;rotate:45deg;border-radius:4px;background:#fff0b8}.pp .pp-sk{display:block;min-height:44px;margin:-4px 0 8px;margin-inline-start:16px;padding:0 4px;font-size:17px;font-weight:700;color:var(--nx)}.pp-xb b{display:block;position:relative;font-size:18px;font-weight:800;margin-bottom:2px}.pp-rws .pp-xb p{margin:10px 0 4px}
 /* a verb: its ring in three parts, past left, now on top, future right */
 .pp{--P:#2b8ff0;--N:#f0447f;--U:#10a37f}.pp-vg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 4px;margin-bottom:30px}.pp .pp-vb{display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;min-width:0;--sz:96px}.pp-vd{position:relative;display:block;flex:none;width:var(--sz);height:var(--sz);border-radius:50%;padding:calc(var(--sz)*.085);background:conic-gradient(from -57deg,var(--N) var(--a1),var(--tr) 0 114deg,#0000 0 120deg,var(--U) 0 var(--a2),var(--tr) 0 234deg,#0000 0 240deg,var(--P) 0 var(--a3),var(--tr) 0 354deg,#0000 0);margin-bottom:5px}.pp-vb .pp-vd{content-visibility:visible}
 .pp-vd s{display:block;width:100%;height:100%;border-radius:50%;background:#fff4de;overflow:hidden;text-decoration:none;transition:filter .9s}.pp-vd .kr-im{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.pp-vd .kr-em{object-fit:contain}.pp-vd .kr-lt{width:100%;height:100%;font-size:30px}.pp-vb.gray s,.pp-vd.cold s{filter:grayscale(1) contrast(.42) brightness(1.28)}.pp-vb b{font-size:16px;line-height:1.15;font-weight:800;max-width:100%;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}.pp-vb>span:last-child{font-size:14.5px;line-height:1.2;color:var(--dm);font-weight:600;max-width:100%}.pp-vb.gray b{color:var(--gy);font-weight:500}.pp-vb.gray>span:last-child{color:var(--gy);font-weight:400}.pp-vb:active .pp-vd{scale:.95}
 .pp-vb.next .pp-vd{animation:ppBr 1.5s ease-in-out infinite alternate}.pp-vb.next .pp-vd::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--N);animation:ppRi 1.5s ease-out infinite}.pp-op .pp-vd{--sz:clamp(132px,25vh,196px);z-index:2;margin:0}.pp-pa.t>i{color:#fff;background:var(--c)}.pp .pp-pa.t.now>i{color:var(--c);background:#fff}.pp-pa.t.wait>i{background:var(--tr);color:var(--gy)}.pp-pa small{display:block;width:fit-content;font-size:16px;font-weight:600;color:var(--dm)}
 .pp-jm{padding-bottom:10px}.pp-wd{position:relative}.pp-wd.k::after{content:"✓";position:absolute;right:calc(50% - 36px);top:-2px;width:23px;height:23px;border-radius:50%;background:#23854a;color:#fff;font-size:14px;font-weight:800;line-height:23px}.pp-wd.wait{opacity:0}.pp-wd.in{animation:ppLd .5s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes ppLd{from{opacity:0;transform:scale(.3) translateY(-30px)}}
 
-.pp-wg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 4px}.pp .pp-wd,.kr-gl .pp-wd{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;min-width:0;--c:var(--tr);--sz:70px}.pp-wd>i{display:block;width:var(--sz);height:var(--sz);border-radius:50%;border:4px solid var(--c);background:#fff4de;background-clip:padding-box;margin-bottom:6px;overflow:hidden}.pp-wd .kr-im{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.pp-wd .kr-em{object-fit:contain}.pp-wd .kr-lt{width:100%;height:100%;font-size:24px}.pp-wd b{font-size:15px;line-height:1.18;font-weight:800;max-width:100%;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.pp-wd span{font-size:14px;line-height:1.2;color:var(--dm);font-weight:600;max-width:100%;overflow-wrap:anywhere}.pp-wd.n>small{opacity:.75}.pp-wd>small{font-size:12.5px;line-height:1.15;color:var(--gy);font-weight:500;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}.pp-wd.f{--c:var(--fr)}.pp-wd.m{--c:var(--mt)}.pp-wd.n>i{filter:grayscale(1) brightness(1.12) contrast(.6);opacity:.75}.pp-wd.n b{color:var(--gy);font-weight:500}.pp-wd.n span{color:var(--gy);font-weight:400}
+.pp-wg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 4px}.pp .pp-wd,.kr-gl .pp-wd{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;min-width:0;--c:var(--tr);--sz:70px}.pp-wd>i{display:block;width:var(--sz);height:var(--sz);border-radius:50%;border:4px solid var(--c);background:#fff4de;background-clip:padding-box;margin-bottom:6px;overflow:hidden}.pp-wd .kr-im{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}.pp-wd.h>i{border-color:transparent;background:linear-gradient(#fff4de,#fff4de) padding-box,conic-gradient(from 180deg,var(--c) 50%,#7a55ee30 0) border-box}.pp-wd .kr-em{object-fit:contain}.pp-wd .kr-lt{width:100%;height:100%;font-size:24px}.pp-wd b{font-size:15px;line-height:1.18;font-weight:800;max-width:100%;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.pp-wd span{font-size:14px;line-height:1.2;color:var(--dm);font-weight:600;max-width:100%;overflow-wrap:anywhere}.pp-wd.n>small{opacity:.75}.pp-wd>small{font-size:12.5px;line-height:1.15;color:var(--gy);font-weight:500;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}.pp-wd.f{--c:var(--fr)}.pp-wd.m{--c:var(--mt)}.pp-wd.n>i{filter:grayscale(1) brightness(1.12) contrast(.6);opacity:.75}.pp-wd.n b{color:var(--gy);font-weight:500}.pp-wd.n span{color:var(--gy);font-weight:400}
 .pp .pp-veil{position:absolute;inset:0;z-index:40;width:100%;background:#1c184080;animation:ppFo .2s reverse}.pp-veil.out{opacity:0;transition:.25s}.pp-sheet{position:absolute;z-index:41;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 20px);border-radius:26px 26px 0 0;background:#fbf9ff;animation:ppUp .34s cubic-bezier(.2,.9,.3,1)}.pp-sheet.out{translate:0 100%;transition:.26s}@keyframes ppUp{from{translate:0 100%}}.pp-sheet>u{display:block;width:42px;height:5px;border-radius:3px;margin:0 auto 12px;background:#cfc9e6}.pp-sheet h2{margin:0}
 .pp-sds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pp .pp-sds button{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;padding:12px 10px 14px;border-radius:20px;background:#ece7fb}.pp-sds button:active{transform:scale(.97)}.pp-sds button[disabled]{opacity:.6;cursor:default}.pp-sds button[disabled] svg{filter:saturate(.25)}.pp-sds b{font-size:17px;line-height:1.2;margin-top:4px}.pp-sds small{font-size:15px;color:var(--dm);line-height:1.25;margin-top:2px}.pp-sds em{top:8px;right:8px}
 .pp-spk{position:absolute;z-index:30;width:10px;height:10px;border-radius:50%;pointer-events:none}
+/* the dark look (DARK): only colours, over the ones above */
+.pp.dk{--tx:#f5f3ff;--dm:#aaa5c4;--gy:#8f8aa8;--mt:#9b7bff;--tr:#ffffff1c;--fr:#f5a300;--pn:#2b2a39}
+.dk .pp-br circle{stroke:#ffffff17}.dk .pp-br .m{stroke:var(--mt)}.dk .pp-br .f{stroke:#ffb020}.dk .pp-br.gold circle:first-child{stroke:#ffb020}.dk .pp-br.gold{filter:drop-shadow(0 0 7px #ffb02059)}
+.dk .pp-rw.next,.dk .pp-mv{background:var(--cd);box-shadow:var(--sh)}
+.dk .pp-rw.gray img,.dk .cold img{filter:grayscale(1) brightness(.62) contrast(.85);opacity:.5}.dk .pp-rw.gray .pp-nm>b{color:#6d6985}.dk .pp-rw.gray .pp-br circle{stroke:#ffffff0d}.dk .pp-rw.gray .pp-br .m,.dk .pp-rw.gray .pp-br .f{stroke:#5b5673}
+.pp.dk .pp-pa{color:#b4afcd}.pp.dk .pp-pa.done{color:var(--tx)}.dk .pp-pa>i{--on:#34314a}.dk .pp-pa.done>i{background:#ffb020}.pp.dk .pp-pa.now{color:#fff;box-shadow:var(--sh)}.dk .pp-pa.now>i{--on:var(--nx)}
+.pp.dk .pp-pa.gr.lock{color:#77728f}.dk .gr.lock>i{background:#ffffff12}.dk .gr.lock>i svg{filter:grayscale(1) brightness(.8);opacity:.5}.dk .gr em{color:#6d6985}
+.pp.dk .pp-vw{background:var(--nv);box-shadow:0 8px 28px #0009,inset 0 0 0 1px #ffffff12}.pp.dk .pp-vw button{color:#a6a1bf}.pp.dk .pp-vw::before{background:var(--pl)}.pp.dk .pp-vw button[aria-pressed=true]{color:var(--pt)}
+.pp.dk .pp-top button{box-shadow:0 6px 20px #0007}.dk .pp-wd.h>i{background:linear-gradient(#fff4de,#fff4de) padding-box,conic-gradient(from 180deg,var(--c) 50%,#ffffff1f 0) border-box}.dk .pp-wd.n>i{filter:grayscale(1) brightness(.6);opacity:.55}.dk .pp-lg{background:var(--cd);box-shadow:0 6px 20px #0006}
+.dk .pp-no.lab i.t::before{box-shadow:inset 0 0 0 2.5px #6d6985}.dk .pp-sheet{background:var(--cd)}.pp.dk .pp-sds button{background:#ffffff12}.dk .pp-vb.gray s,.dk .pp-vd.cold s{filter:grayscale(1) brightness(.6)}.dk .pp-vb.gray b{color:#8f8aa8}.dk .pp-pa.t.wait>i{background:#ffffff14}.dk .pp-bo>span{box-shadow:0 4px 14px #0006}.pp.dk .pp-veil{background:#0009}
+.pp.dk{--nx:#7350f2;--cd:#262338;--sh:0 10px 30px #0006,inset 0 0 0 1px #ffffff0f;--nv:#221f33f2;--pl:#7350f2;--pt:#fff;background:radial-gradient(120% 46% at 50% -6%,#3b2c7a 0,#3b2c7a00 100%),linear-gradient(180deg,#1b1830,#15141f 60%)}
+.pp.dk .pp-sk,.pp.dk .cl-bk{color:#b9a5ff}
+.pp.dk .cl-sg{background:#ffffff12}.pp.dk .cl-sg [aria-pressed=true]{background:#4a4370;box-shadow:none}.pp.dk .cl-pk{background:var(--cd);box-shadow:var(--sh)}.pp.dk .cl-pn button,.pp.dk.dk .pp-cl .pp-rw:not(.next) .pp-go{background:#3b3654;color:#d3c6ff}.pp.dk .cl-br i{background:#ffffff1a}.pp.dk .cl-br .u{background:#6a57b8}.pp.dk .cl-br .c{background:#a68cff}.pp.dk .cl-sl i{background:#ffffff1f}.pp.dk .cl-sl .th{background:var(--nx);border-color:#f5f3ff;box-shadow:0 3px 12px #0008}
 @media(max-width:350px){.pp-rw .pp-di{--sz:60px}.pp-rw,.pp .pp-rm{min-height:80px}.pp-nm>b{font-size:17.5px}.pp .pp-rm{gap:11px}.pp .pp-no.lab{gap:11px;font-size:16px}.pp .pp-vb{--sz:88px}.pp .pp-wd{--sz:62px}.pp .pp-pa{font-size:17.5px}.pp-op h1{font-size:26px}}
 @media(prefers-reduced-motion:reduce){.pp *{animation:none!important;transition:none!important}}
 `;
