@@ -1533,6 +1533,11 @@
    "Kameramann": "der-kameramann",
    "Mathematik": "die-mathematik",
    "Professor": "der-professor",
-   "Chinesisch": "chinesisch"
+   "Chinesisch": "chinesisch",
+   "Bart": "der-bart",
+   "lockig": "lockig",
+   "Hut": "der-hut",
+   "Schal": "der-schal",
+   "Krawatte": "die-krawatte"
   };
 })(typeof self !== 'undefined' ? self : this);

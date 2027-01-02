@@ -3021,6 +3021,11 @@ check('order card: its words, its two answers and its verdict share one place, t
   check('taken out: nothing of them left', left.slice(0, 4), []);
   const w = {}; require('vm').runInNewContext(fs.readFileSync('audio-en-words.js', 'utf8'), { self: w });
   check('taken out: every English recording kept from them is there', [w.AUDIO_EN_MORE.length > 200, w.AUDIO_EN_MORE.filter(function (f) { return !fs.existsSync('audio-en/' + f + '.mp3'); })], [true, []]);
+  // (the owner: a German square "doesn't speak" at times) der Bart, der Hut and three more had no recording: the browser's or an online voice spoke them, late or not at all
+  [['de', './a2.js', 'audio.js', 'AUDIO', 'audio/'], ['he', './he-words.js', 'audio-he.js', 'AUDIO_HE', 'audio-he/'], ['es', './es-words.js', 'audio-es.js', 'AUDIO_ES', 'audio-es/']].forEach(function (c) {
+    const W = require(c[1]), o = {}; require('vm').runInNewContext(fs.readFileSync(c[2], 'utf8'), { self: o }); const R = o[c[3]] || {};
+    check('every word of ' + c[0] + ' has its recording', [W.length > 1400, W.filter(function (x) { return !R[x.id] || !fs.existsSync(c[4] + R[x.id] + '.mp3'); }).map(function (x) { return x.id; })], [true, []]);
+  });
   const eh = require('./eh-words.js').audio;
   check('english for Hebrew speakers: every word\'s recording is there', Object.keys(eh).filter(function (k) { return !fs.existsSync(eh[k] + '.mp3'); }), []);
 })();

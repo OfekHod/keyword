@@ -9550,7 +9550,7 @@ body.phone .card.is-pier .big-go{display:none}
     const words = function () { return apart(shuf(mixIds()).map(one)); };   // the words met, no two of one meaning or one spelling
     // (the owner: "I don't always hear it immediately") the words of a round are fetched and decoded as it opens and rung from memory by the one
     // sound engine, from where the voice begins (a recording has about .1 s of silence before it); not there yet, or the engine asleep: as everywhere
-    const BUF = {}; let src = null; const quiet = function () { if (src) { try { src.stop(); } catch (e) { /* over */ } src = null; } hush(); };
+    const BUF = {}; let src = null; const quiet = function () { sureRun++; sayOwed = null; if (src) { try { src.stop(); } catch (e) { /* over */ } src = null; } hush(); };
     const load = function (ids) {
       const a = window.KW_SND && KW_SND.ctx(); if (!a || data.muted) return;
       ids.forEach(function (id) {
