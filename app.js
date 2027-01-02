@@ -1235,14 +1235,15 @@
     addEventListener('resize', headTop); addEventListener('orientationchange', headTop); addEventListener('scroll', headTop, { passive: true });
     headTop();
   })();
-  // ---- (the owner) the daily goal: 6 new friends a day. A day starts at 4 a.m. local time. At its start the friends and the
+  // ---- (the owner) the daily goal: 30 words a day, about one station: each word met for the first time counts, and each new friend (so a day of
+  // writing counts too). A course with no stations: 6 new friends, as before. A day starts at 4 a.m. local time. At its start the friends and the
   // words in play are noted (data.day); today's are the ones not in those lists. rides.js shows the goal's scene
-  const DAY_GOAL = 6;
+  const DAY_DOTS = 6, dayGoal = function () { return pathOn() ? 30 : 6; }, dayLine = function (a) { return T(pathOn() ? '{a} of {b} words' : '{a} of {b} new friends', { a: a, b: dayGoal() }); };
   function dayKey() { const d = new Date(Date.now() - 4 * 3600000); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function dayIds() {
     const S = data.lad, fr = [], inp = [];
     Object.keys(S.words).forEach(function (id) { if (!byId[id] || (S.words[id].from === 'known' && !S.words[id].seen)) return; inp.push(id); if (S.words[id].from !== 'known' && isFriend(id)) fr.push(id); });
-    const more = Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).filter(function (id, i, l) { return byId[id] && !S.words[id] && l.indexOf(id) === i; });   // (met on a line only, a sentence or the talk: the header counts them, so does the day)
+    const more = Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || [], Object.keys(S.held || {})).filter(function (id, i, l) { return byId[id] && !S.words[id] && l.indexOf(id) === i; });   // (met on a line only, a sentence or the talk: the header counts them, so does the day)
     return { fr: fr, met: inp.concat(more), more: more };
   }
   function dayNow() {
@@ -1251,27 +1252,29 @@
     if (!data.day.ln) { data.day.met0 = data.day.met0.concat(n.more); data.day.ln = 1; save(); }   // (a day begun before the words of lines counted: those met so far are not today's)
     const f0 = {}, m0 = {};
     data.day.fr0.forEach(function (x) { f0[x] = 1; }); data.day.met0.forEach(function (x) { m0[x] = 1; });
-    return { k: k, goal: DAY_GOAL, friends: n.fr.filter(function (id) { return !f0[id]; }), met: n.met.filter(function (id) { return !m0[id]; }) };
+    const fr = n.fr.filter(function (id) { return !f0[id]; }), mt = n.met.filter(function (id) { return !m0[id]; });
+    return { k: k, goal: dayGoal(), friends: fr, met: mt, n: pathOn() ? fr.length + mt.length : fr.length };
   }
   window.KW_DAY = dayNow;
-  // (the owner) a new friend today: the goal grows out of the header's dots into a glowing panel (big gold places, three in a row), the
-  // new one fills with its check and a burst, then the panel shrinks back into the dots (done: what the dots show now)
+  // (the owner) a new friend today, or the goal reached: it grows out of the header's dots into a glowing panel (six gold places, three in a row;
+  // with the goal of 30 each is 5 words), a new one fills with its check and a burst, then the panel shrinks back into the dots (done: what
+  // the dots show now). from, dn: places; n0, n1: the numbers
   // its sounds, as clips for a phone too (a name with no clip rang the wrong-answer sound there: the owner's "few beeps")
   const GP_UP = [[783.99, 0], [1174.66, 0.06, 0.3]], GP_CHECK = [[1318.5, 0], [1760, 0.07], [2637, 0.14, 0.4]], GP_DONE = [[1046.5, 0], [1318.5, 0.08], [1567.98, 0.16], [2093, 0.26, 0.6]];
   FX_MORE.gpup = { uri: function () { return fxClip(GP_UP, 'sine', 0.3, 0.16); }, dur: 250 };
   FX_MORE.gdcheck = { uri: function () { return fxClip(GP_CHECK, 'sine', 0.45, 0.24); }, dur: 400 };
   FX_MORE.gddone = { uri: function () { return fxClip(GP_DONE, 'sine', 0.75, 0.26); }, dur: 600 };
-  function goalPop(gd, from, dn, done) {
+  function goalPop(gd, from, dn, n0, n1, done) {
     document.querySelectorAll('.kw-gp').forEach(function (x) { x.remove(); });
-    const r = gd.getBoundingClientRect(), W = 236, full = dn >= DAY_GOAL;
+    const r = gd.getBoundingClientRect(), W = 236, full = dn >= DAY_DOTS;
     const p = el('div', 'kw-gp' + (full ? ' full' : ''));
     p.setAttribute('aria-hidden', 'true');
     const ttl = el('div', 'kw-gp-t', T('Today’s goal'));
     p.appendChild(ttl);
     const row = el('div', 'kw-gp-r'), cs = [];
-    for (let i = 0; i < DAY_GOAL; i++) { const c = el('i', i < from ? 'on' : ''); c.appendChild(el('b', '', '✓')); row.appendChild(c); cs.push(c); }
+    for (let i = 0; i < DAY_DOTS; i++) { const c = el('i', i < from ? 'on' : ''); c.appendChild(el('b', '', '✓')); row.appendChild(c); cs.push(c); }
     p.appendChild(row);
-    const n = el('div', 'kw-gp-n', T('{a} of {b} new friends', { a: from, b: DAY_GOAL }));
+    const n = el('div', 'kw-gp-n', dayLine(n0));
     p.appendChild(n);
     const left = Math.max(10, Math.min(innerWidth - W - 10, r.left + r.width / 2 - W / 2));
     p.style.left = left + 'px'; p.style.top = Math.round(r.bottom + 10) + 'px'; p.style.width = W + 'px';
@@ -1279,11 +1282,12 @@
     document.body.appendChild(p);
     tones('gpup', GP_UP, 'sine', 0.07, 0.3);
     setTimeout(function () {   // the new places fill, one after another
-      for (let i = from; i < Math.min(dn, DAY_GOAL); i++) (function (i, k) {
+      if (dn <= from) n.textContent = dayLine(n1);
+      for (let i = from; i < Math.min(dn, DAY_DOTS); i++) (function (i, k) {
         setTimeout(function () {
           const c = cs[i]; c.classList.add('on', 'new');
           for (let j = 0; j < 8; j++) { const sp = el('u'); sp.style.setProperty('--a', (j * 45) + 'deg'); c.appendChild(sp); }
-          n.textContent = T('{a} of {b} new friends', { a: i + 1, b: DAY_GOAL });
+          n.textContent = dayLine(i === dn - 1 ? n1 : Math.round(n0 + (n1 - n0) * (i - from + 1) / (dn - from)));
           tones('gdcheck', GP_CHECK, 'sine', 0.1, 0.45);
         }, k * 260);
       })(i, i - from);
@@ -1302,7 +1306,7 @@
       if (S.words[id].from === 'known') { o.met.push(id); return; }   // (assumed known and seen in a line: met, no friend until answered)
       (isFriend(id) ? o.friends : nearFriend(id) >= 4 ? o.almost : o.learning).push(id);
     });
-    Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !seen[id]) { seen[id] = 1; o.met.push(id); } });
+    Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || [], Object.keys(S.held || {})).forEach(function (id) { if (byId[id] && !S.words[id] && !seen[id]) { seen[id] = 1; o.met.push(id); } });
     o.friends.sort(function (a, b) { return (S.words[b].fr || 0) - (S.words[a].fr || 0) || S.words[b].at - S.words[a].at; });
     [o.almost, o.learning].forEach(function (l) { l.sort(function (a, b) { return nearFriend(b) - nearFriend(a) || S.words[b].at - S.words[a].at; }); });
     return o;
@@ -1359,7 +1363,7 @@
     // Every word met so far: the words in play and the ones swiped in the Lazy Lagoon (not counted twice)
     let met = inPlay;
     const metAlso = {};   // (the Lazy Lagoon's words, and words looked up in a story or a sentence, waiting for their first card)
-    Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || []).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
+    Object.keys(S.bank || S.lag || {}).filter(function (id) { return !S.bank || S.bank[id].n > 0; }).concat(S.wanted || [], Object.keys(S.held || {})).forEach(function (id) { if (byId[id] && !S.words[id] && !metAlso[id]) { metAlso[id] = true; met++; } });
     const mt = tile(met, T('met'), 's-met', T('Every word you have met: the words in play, the ones from Speed Dating and the ones you looked up'));
     if (metShown !== null && met > metShown) { hop(mt.kwNum, 550, 'cubic-bezier(.3, 1.6, .5, 1)'); pulse('pulse-m'); }   // the count gives a little hop
     metShown = met;
@@ -1373,20 +1377,21 @@
       if (!still && glow.animate) glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1000, easing: 'ease-out' });
       ft.appendChild(el('i', 'plus1', '+1'));
     }
-    // (the owner) the daily goal: six small dots after "friends", one filled for each new friend today; all of them: a gold ✓
+    // (the owner) the daily goal: six small dots after "friends", filled as the day's goal is (dayNow); all of them: a gold ✓. Its panel: for a new
+    // friend and for the goal reached, not for every word met
     let gd = ft.querySelector(':scope > .kw-gd');
     if (hdMin && window.KW_RIDES && window.KW_RIDES.goalOn && window.KW_RIDES.goalOn()) {
-      const dn = Math.min(DAY_GOAL, Math.max(0, dayNow().friends.length - held));
+      const dy = dayNow(), dv = Math.min(dy.goal, Math.max(0, dy.n - held)), dn = Math.floor(dv * DAY_DOTS / dy.goal), df = Math.max(0, dy.friends.length - held);
       if (!gd) {
         gd = el('span', 'kw-gd'); 
-        for (let i = 0; i < DAY_GOAL; i++) gd.appendChild(el('i'));
+        for (let i = 0; i < DAY_DOTS; i++) gd.appendChild(el('i'));
         gd.appendChild(el('em', 'kw-gd-ok', '✓'));
         ft.appendChild(gd);
-        gd.kwN = dn;
+        gd.kwN = dn; gd.kwV = dv; gd.kwF = df;
       }
       // (the owner) a new friend today: the dots open up into gold-check places, the new one fills with its check, then they
       // fold back; the last: all shine, then become one gold check
-      const dots = Array.from(gd.querySelectorAll('i')), grewN = dn > gd.kwN && gd.kwN != null;
+      const dots = Array.from(gd.querySelectorAll('i')), grewN = gd.kwN != null && dv > gd.kwV && (df > gd.kwF || dn >= DAY_DOTS);
       const fill = function () {
         dots.forEach(function (d, i) {
           const nw = i < dn && i >= gd.kwN;
@@ -1398,13 +1403,13 @@
         clearTimeout(gd.kwT);
         gd.classList.remove('done');
         dots.forEach(function (d, i) { d.classList.toggle('on', i < gd.kwN); });
-        const from = gd.kwN;
-        gd.kwN = dn;
+        const from = gd.kwN, v0 = gd.kwV;
+        gd.kwN = dn; gd.kwV = dv; gd.kwF = df;
         gd.kwPop = true;
-        goalPop(gd, from, dn, function () { gd.kwPop = false; gd.kwN = from; fill(); gd.kwN = dn; gd.classList.toggle('done', dn >= DAY_GOAL); });
+        goalPop(gd, from, dn, v0, dv, function () { gd.kwPop = false; gd.kwN = from; fill(); gd.kwN = dn; gd.classList.toggle('done', dn >= DAY_DOTS); });
       } else {
-        if (!gd.kwPop) { dots.forEach(function (d, i) { d.classList.toggle('on', i < dn); }); gd.classList.toggle('done', dn >= DAY_GOAL); }
-        gd.kwN = dn;
+        if (!gd.kwPop) { dots.forEach(function (d, i) { d.classList.toggle('on', i < dn); }); gd.classList.toggle('done', dn >= DAY_DOTS); }
+        gd.kwN = dn; gd.kwV = dv; gd.kwF = df;
       }
     } else if (gd) gd.remove();
     // How far the vocabulary of the current mode is known: its friends out of all its words (a count, never a percentage)
@@ -1926,7 +1931,7 @@
   // (a swipe-bank word: once swiped; a word the level assumes known, suspectKnown's from 'known', never shows: the owner, "for an
   // A2 player A1 is just empty")
   // (an ignored word is never asked again: it never keeps the train waiting)
-  function pathMet(id) { if (data.ignored[id]) return true; const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && b && b.n > 0)); }
+  function pathMet(id) { if (data.ignored[id]) return true; const S = data.lad, b = (S.bank || {})[id], w = S.words[id]; return !!((w && w.from !== 'known') || (!w && (b && b.n > 0 || S.held && S.held[id]))); }
   function pathFr(id) { const w = data.lad.words[id]; return !!w && w.from !== 'known' && L.isFriend(data.lad, id); }
   function pathS() {
     const S = data.lad;
@@ -1956,7 +1961,9 @@
     if (!now || now.id !== S.path.id) { const k = PATHD.st.findIndex(function (s) { return s.id === S.path.id; }); S.path.at = k >= 0 ? k : Math.min(S.path.at, PATHD.st.length - 1); S.path.id = PATHD.st[S.path.at].id; }
     if (S.path.rel !== S.path.at) { pathRelease(S.path.at); S.path.rel = S.path.at; }
     // (one Bond Lane a station: a game from before that already rode it where it is now goes on with the sentences; the tutorial's mark of before)
-    if (!S.path.bonds) { const p = S.path; p.bonds = {}; if (p.bond) p.bonds[p.bond] = 1; if ((p.talk && p.talk[p.id]) || KW_PATH.prog(PATHD, p.at, pathMet, pathFr).met >= KW_PATH.LITE.words) p.bonds[p.id] = 1; delete p.bond; }
+    if (!S.path.bonds) { const p = S.path; p.bonds = {}; if (p.bond) p.bonds[p.bond] = 1; if ((p.talk && p.talk[p.id]) || KW_PATH.prog(PATHD, p.at, pathMet, pathFr).met >= 3) p.bonds[p.id] = 1; delete p.bond; }
+    // (the owner: Match, Build, Write) a game from before them: a station finished stays finished; one still open begins with its Match
+    if (!S.path.match) { const p = S.path; p.match = {}; PATHD.st.forEach(function (s, i) { const m = pathMore(i); if (m.ok) p.bonds[s.id] = p.bonds[s.id] || 1; if (m.ok || m.bond && (m.noTalk || m.talk) && (m.noTale || m.tale)) p.match[s.id] = KW_PATH.ROUNDS; }); }
     return S.path;
   }
   // the train's station: its words the level assumed known (suspectKnown, parked for good: never asked) become new words, so
@@ -1967,7 +1974,7 @@
   function talkOf(id) { return window.KW_LIVE && KW_LIVE.talkOf(id) ? 't-' + id : ''; }
   function pathMore(i) {
     const id = PATHD.st[i].id, p = data.lad.path || {};
-    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, bond: !!(p.bonds && p.bonds[id]), talk: !!(p.talk && p.talk[id]), tale: !!(p.tale && p.tale[id]), noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
+    return { ok: !!(p.ok && p.ok[id]), lite: p.lite === id, match: (p.match && p.match[id]) || 0, bond: !!(p.bonds && p.bonds[id]), talk: (p.talk && p.talk[id]) | 0, tale: (p.tale && p.tale[id]) | 0, noTalk: !LINEST[id] || !has('sentences') || voiceOn(), noTale: !(talkOf(id) || LINEST['s-' + id]) || voiceOn() };
   }
   function pathRelease(i) {
     const S = data.lad, st = PATHD.st[i];
@@ -1979,6 +1986,25 @@
     });
     if (n) courseC = null;
   }
+  // ---- (the owner) Match, a station's first step: 16 of its words, those not met yet; fewer than 16 left: then the ones the player has had the most
+  // trouble with (missed in Match, in Build or on a card). The first 8 go on in it. All 16 are met by it, none is a friend (ladder.js matched)
+  function trouble(id) { const S = data.lad, m = (S.path || {}).miss || {}; return 2 * (m[id] || 0) + E.DIRS.reduce(function (n, d) { const it = S.items[id + '|' + d]; return n + (it ? it.wrong || 0 : 0); }, 0) - (isFriend(id) ? .5 : 0); }
+  function missed(id) { const p = pathOn() && pathS(); if (!p || !byId[id]) return; const m = p.miss || (p.miss = {}); m[id] = Math.min(9, (m[id] || 0) + 1); }
+  function matchOrder(keys) {   // ids, or a class book's forms (id#n)
+    const of = function (k) { return String(k).split('#')[0]; }, no = keys.filter(function (k) { return !pathMet(of(k)); });
+    return no.concat(mixed(keys.filter(function (k) { return no.indexOf(k) < 0; })).sort(function (a, b) { return trouble(of(b)) - trouble(of(a)); }));
+  }
+  // (the owner: "Write keeps starting with the swipes") the words a Write ride can ask before it: the station's that are no friends yet: first the ones
+  // Match took further, then the other ones never asked, then those already on their way, the one seen longest ago first
+  function writeIds() {
+    const S = data.lad, it = function (id, f) { return E.DIRS.map(function (d) { return S.items[id + '|' + d]; }).filter(Boolean).map(f); };
+    const asked = function (id) { return it(id, function (x) { return x.asks || 0; }).some(Boolean); }, last = function (id) { return Math.max.apply(null, [0].concat(it(id, function (x) { return x.seen || 0; }))); };
+    const rank = function (id) { const w = S.words[id]; return w && asked(id) ? 2 : w && w.deep ? 0 : 1; };
+    return (S.only && S.only.cls ? Object.keys(S.only.ids) : PATHD.st[pathCur()].ids).filter(function (id) { const w = byId[id]; return w && !data.ignored[id] && !w.custom && Array.isArray(w.en) && w.en.length && !pathFr(id); })
+      .map(function (id, i) { return [id, rank(id), i]; }).sort(function (a, b) { return (a[1] - b[1]) || (a[1] === 2 ? last(a[0]) - last(b[0]) : 0) || (a[2] - b[2]); }).map(function (x) { return x[0]; });
+  }
+  // (the owner: "a bit of a later stage, so we can mark it somehow") a word met that was taken further: by Match's second half, or asked on a card
+  function wordDeep(id) { const S = data.lad, w = S.words[id] || S.held && S.held[id] && S.held[id].w; return !!w && (!!w.deep || E.DIRS.some(function (d) { const it = S.items[id + '|' + d]; return !!it && it.right > 0; })); }
   const MEM_FROM = 20;   // (the owner) All my words and the memory stops: from so many words met on
   function mixIds() { const S = data.lad; return Object.keys(S.words).filter(function (id) { return byId[id] && !data.ignored[id] && id.indexOf('@') < 0 && (S.words[id].from !== 'known' || S.words[id].seen); }); }
   // ---- (the owner) a stamp's own game, at the end of its row, open once all its words are met: Station Market (its things), Speed Dating,
@@ -2028,8 +2054,11 @@
   // trip's filler words: these became met by playing it to its end. Shown under "Just met" like Explore's. Returns how many were new
   function metByGame(ids) {
     const q = ids.filter(function (id, i) { return ids.indexOf(id) === i && byId[id] && pathNewOk(id) && L.explore(data.lad, [{ id: id }]).length; }); if (!q.length) return 0;
-    const day = new Date().toDateString(), j = data.just, old = j && j.day === day && Array.isArray(j.ids) ? j.ids : [];
-    data.just = { day: day, ids: q.map(function (id) { return [id, 0]; }).concat(old).slice(0, 30) }; courseC = null; save(); renderStats(); return q.length;
+    justMet(q); courseC = null; save(); renderStats(); return q.length;
+  }
+  function justMet(q) {
+    if (!q.length) return; const day = new Date().toDateString(), j = data.just, old = j && j.day === day && Array.isArray(j.ids) ? j.ids : [];
+    data.just = { day: day, ids: q.map(function (id) { return [id, 0]; }).concat(old).slice(0, 30) };
   }
   // Station Market's stall when the player's own words are too few for it: those, then things of the level never met
   function shopFill(n) {
@@ -2062,6 +2091,7 @@
     // the tutorial's station, passed with some of its words not met yet: they come right after this station's own
     const lt = pathS().lite, ls = lt && lt !== PATHD.st[at].id ? PATHD.st.filter(function (x) { return x.id === lt; })[0] : null;
     if (ls) ls.ids.forEach(function (id) { if ((pathNewOk(id) || pathHeld(id)) && held.indexOf(id) < 0) held.push(id); });
+    if (S.only && S.only.cls) return Object.keys(S.only.ids).filter(function (id) { return pathNewOk(id) || pathHeld(id); }).slice(0, max);
     if (S.only) return S.only.all ? [] : ids.filter(function (id) { return pathNewOk(id) || pathHeld(id); }).slice(0, max);   // (its own new words, no later station's)
     if (!held.length) return KW_PATH.newOrder(PATHD, at, back, pathNewOk, max);
     const own = ids.filter(pathNewOk);
@@ -2070,7 +2100,7 @@
   // (the owner) a word not met yet that an earlier station left behind: two stops of a Bond Lane ride bring one (deckRun, ladder.js
   // olderCard). The stations the train has been past, in turn: the one after the station of the last such word (S.oldId). null: none
   function pathOlder(S) {
-    if (!pathOn() || (S.only && S.only.all)) return null;
+    if (!pathOn() || (S.only && (S.only.all || S.only.cls))) return null;
     const p = pathS(), at = pathCur(), from = Math.min(p.start || 0, at), n = at - from, li = S.oldId ? PATHD.of[S.oldId] : undefined;
     const shown = {}; (S.ride && S.ride.show || []).forEach(function (id) { shown[id] = 1; });
     for (let k = 0; k < n; k++) {
@@ -2101,7 +2131,11 @@
     return out;
   }
   // [path] for the tickets, the map and the scenes (rides.js, pathmap.js)
+  function clsMark(key, k) { const c = data.cls; if (!c || !key) return; const d = c.done || (c.done = {}), q = d[key] || (d[key] = {}); q[k] = (q[k] || 0) + 1; save(); }
   window.KW_PATHV = {
+    clsMark: clsMark,
+    // the Class tab's Write: a ride with these words only; how many its swipes can ask
+    clsOnly: function (ids) { const S = data.lad, o = {}; ids.forEach(function (id) { if (byId[id]) o[id] = 1; }); S.only = { cls: 'cls' + ids.length + ids[0], ids: o, fresh: 0 }; courseC = null; save(); return writeIds().length; },
     on: pathOn,
     view: function () {
       if (!pathOn()) return null;
@@ -2115,16 +2149,24 @@
     tut: function () { const p = pathS(); if (!p.lite && PATHD.st[p.at]) { p.lite = PATHD.st[p.at].id; save(); } },
     // (the owner) a station's steps, and the one it is at (path.js); said: its sentences were ridden; story: its own story's id
     steps: function (i) { return pathOn() ? KW_PATH.steps(PATHD, i === undefined ? pathS().at : i, pathMet, pathFr, pathMore) : []; },
-    said: function (id, k) { const p = pathS(), w = k === 'tales' ? 'tale' : 'talk'; const l = p[w] || (p[w] = {}); l[id] = (l[id] || 0) + 1; save(); },
+    said: function (id, k) { const p = pathS(), w = k === 'match' ? 'match' : k === 'tales' ? 'tale' : 'talk'; const l = p[w] || (p[w] = {}); l[id] = (l[id] || 0) + 1; save(); },
     // how often each step of a station was ridden (the map: ×2, ×3)
-    ridden: function (id, k) { const p = pathS(), l = p[k === 'friends' ? 'bonds' : k === 'tales' ? 'tale' : 'talk']; return (l && l[id]) || 0; },
-    // (the owner: "I can replay it") a station's Bond Lane ridden again: its words chosen as on its first ride, 3 of every 4 cards the station's (ladder.js
+    ridden: function (id, k) { const p = pathS(), l = p[k === 'match' ? 'match' : k === 'friends' ? 'bonds' : k === 'tales' ? 'tale' : 'talk']; return (l && l[id]) || 0; },
+    // (the owner) Match at station i: a round of its words (matchlab.js); done(how many words were new, played to its end)
+    match: function (i, done) {
+      const s = PATHD.st[i], G = window.KW_APP.lab; if (!s || !window.KW_LAB) return false; pathRelease(i);
+      const lite = pathS().lite === s.id && !(pathS().match || {})[s.id];
+      G.cls({ round: matchOrder(stationWords(s.id)), n: lite ? KW_PATH.LITE.words : 16, name: s.name });
+      if (!window.KW_LAB.open('match', function (n, end) { if (end) window.KW_PATHV.said(s.id, 'match'); done(n, end); })) { G.cls(null); return false; } return true;
+    },
+    // (the owner: "I can replay it") a station's Write ridden again: its words chosen as on its first ride, 3 of every 4 cards the station's (ladder.js
     // ownNext). S.only until the ride is over (ladder.js rideEnd); its words the level assumed known are asked too. The new words it still has
     only: function (id) {
       const S = data.lad, i = PATHD.st.findIndex(function (s) { return s.id === id; }); if (i < 0) return 0;
       pathRelease(i); S.only = { st: id, fresh: 0 }; S.only.fresh = pathOrder(99).length; courseC = null; save();
-      return S.only.fresh;
+      return writeIds().length;
     },
+    writeN: function () { return pathOn() ? writeIds().length : -1; },   // how many words the next Write can ask in its swipes
     game: function (i) { return pathOn() ? stationGames()[i] : null; },   // (the owner) a stamp's own game: { k: the ride, arg: its story }
     // (the owner) the Verbs tab: every verb of the stations with its three tenses, in their order. s as words(); d: a tense ridden (path.verbs) or
     // all its forms known. rode(part): its ride came to its end, the verb is met
@@ -2151,11 +2193,14 @@
       return {
         name: M.name, full: M.full, pages: M.pages, lessons: M.lessons, pack: pack, lesson: function (i) { return les[i] || (les[i] = M.lesson(i, ok, basic)); },
         page: function () { return M.near(c.page || M.pages[0]); }, setPage: function (p) { c.page = p; save(); },
-        word: function (k) { const i = id(k); return ok(k) ? { id: k, t: one[k].d, en: one[k].e, f: one[k].fm, s: pathFr(i) ? 'f' : pathMet(i) ? 'm' : 'n' } : { id: k, t: '', en: '', f: '', s: 'n' }; },
+        word: function (k) { const i = id(k); return ok(k) ? { id: k, t: one[k].d, en: one[k].e, f: one[k].fm, s: pathFr(i) ? 'f' : pathMet(i) ? 'm' : 'n', h: pathMet(i) && !pathFr(i) && !wordDeep(i) } : { id: k, t: '', en: '', f: '', s: 'n' }; },
         say: function (k) { G.sayOne(k); },
-        before: function (ids, p, done) { if (p && !c.packs[p]) { const x = pack(p); c.packs[p] = { v: 2, ids: x.ids, a: x.from, b: x.to }; save(); } G.cls({ ids: ids }); if (!window.KW_LAB.open('match', done)) G.cls(null); },
-        after: function (p, done) {
-          G.cls({ forms: function (n, age) { return M.forms(n, p, age).map(function (s) { if (!s.e) { const x = SENTENCES.concat(LINESC ? LINESC.S : []).find(function (y) { return y[0] === s.t; }); s.e = x ? x[1] : ''; } return s; }).filter(function (s) { return s.e; }); } }); if (!window.KW_LAB.open('form', done)) G.cls(null);
+        // (the owner: Match, Build, Write, "either for a class part or a station") key: a page ('p130') or a lesson's part ('2.0'); what of its steps is done
+        steps: function (key, ids) { const q = c.done && c.done[key] || {}, n = q.m || 0; return [{ k: 'match', done: n >= window.KW_PATH.ROUNDS || n > 0 && ids.every(function (k) { return pathMet(id(k)); }) }, { k: 'mystery', done: !!q.b }, { k: 'friends', done: !!q.w, opt: true }]; },
+        mark: clsMark,
+        before: function (ids, p, done) { if (p && !c.packs[p]) { const x = pack(p); c.packs[p] = { v: 2, ids: x.ids, a: x.from, b: x.to }; save(); } G.cls({ round: matchOrder(mixed(ids)), n: 16 }); if (!window.KW_LAB.open('match', done)) G.cls(null); },
+        after: function (p, done, ids) {   // ids: a lesson's part: its words' sentences
+          G.cls({ forms: function (n, age) { return M.forms(n, p, age, null, ids).map(function (s) { if (!s.e) { const x = SENTENCES.concat(LINESC ? LINESC.S : []).find(function (y) { return y[0] === s.t; }); s.e = x ? x[1] : ''; } return s; }).filter(function (s) { return s.e; }); } }); if (!window.KW_LAB.open('form', done)) G.cls(null);
         }
       };
     },
@@ -2196,7 +2241,7 @@
     friends: function (i) { const s = PATHD && PATHD.st[i]; return s ? s.ids.filter(function (id) { return byId[id] && pathFr(id); }) : []; },   // a station's friends (its finish: their faces)
     words: function (i) {   // a station's words: { t, s: 'f' friend | 'm' met | 'n' not yet }
       const s = PATHD && PATHD.st[i];
-      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, t: E.display(byId[id]), en: String((byId[id].en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (byId[id].en || [])[0] || '', f: byId[id].form || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n' }; }) : [];
+      return s ? s.ids.filter(function (id) { return byId[id]; }).map(function (id) { return { id: id, t: E.display(byId[id]), en: String((byId[id].en || [])[0] || '').replace(/\s*\([^)]*\)/g, '') || (byId[id].en || [])[0] || '', f: byId[id].form || '', s: pathFr(id) ? 'f' : pathMet(id) ? 'm' : 'n', h: !pathFr(id) && pathMet(id) && !wordDeep(id) }; }) : [];
     },
     advance: function () {   // at a ride's end: { from, to } when the train moved on, else null
       if (!pathOn()) return null;
@@ -2247,7 +2292,7 @@
     return S.order;
   }
   function course() {
-    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : '', data.lad.only ? data.lad.only.st || 'all' + (data.lad.only.mem || '') : ''].join('|');
+    const only = modeOnly(), show = (data.lad.ride && data.lad.ride.show) || [], k = [data.lad.deckN || 0, show.join(','), data.mode, Object.keys(data.ignored).length, data.custom.length, voiceOn() ? 1 : 0, sentHear() ? 1 : 0, (data.sent.flagged || []).length, Object.keys(picFailed).length, storyReady ? data.lad.storyTo || '' : '', data.lad.only ? data.lad.only.st || (data.lad.only.cls || 'all') + (data.lad.only.mem || '') : ''].join('|');
     if (courseC && courseKey === k && courseC._w === WORDS) return courseC;
     const seen = {}, words = [];
     // a word met (of any level: Stranger Express's deck brings words of the levels next to the player's) stays in the
@@ -2322,8 +2367,9 @@
     };
     const easeMemo = {};   // (the owner) Bond Lane's easy half of the focus set: any word's ease (ladder.js, course.ease)
     const ease = function (id) { if (!(id in easeMemo)) { const w = byId[id]; easeMemo[id] = w ? easeOf(w) : Infinity; } return easeMemo[id]; };
-    const pathAt = function (id) { return data.lad.only && data.lad.only.all ? true : PATHD.of[id] === pathCur(); };   // a word of the very station the train is at
-    const pathHere = function (id) { return data.lad.only && data.lad.only.all ? true : KW_PATH.here(PATHD, pathCur(), id); }, pathRank = function (id) { return data.lad.only && data.lad.only.all ? 0 : KW_PATH.rank(PATHD, pathCur(), id); };
+    const clsO = data.lad.only && data.lad.only.cls ? data.lad.only.ids : null;   // (the Class tab's Write: its own words are the station's)
+    const pathAt = function (id) { return clsO ? !!clsO[id] : data.lad.only && data.lad.only.all ? true : PATHD.of[id] === pathCur(); };   // a word of the very station the train is at
+    const pathHere = function (id) { return clsO ? !!clsO[id] : data.lad.only && data.lad.only.all ? true : KW_PATH.here(PATHD, pathCur(), id); }, pathRank = function (id) { return clsO ? (clsO[id] ? 0 : 9) : data.lad.only && data.lad.only.all ? 0 : KW_PATH.rank(PATHD, pathCur(), id); };
     courseC = { _w: WORDS, build: buildPick, easy: easy, ease: ease, front: front, pathNew: pathAll ? pathNew : null, pathBank: pathAll ? pathBank : null, pathHere: pathAll ? pathHere : null, pathRank: pathAll ? pathRank : null, pathAt: pathAll ? pathAt : null, older: pathAll ? pathOlder : null, words: words, sentences: sentences, questions: questions, grammar: grammar, singles: singles, scenes: scenes, lagoon: lagoon, known: checkKnown, suspect: susCan, shop: pierCan, story: storyCan, hear: has('hearing') };   // [story] storyCan: a story can be shown now   // [suspect] susCan: a case can be made now
     courseKey = k;
     return courseC;
@@ -2359,28 +2405,28 @@
   function deckRun(done) {
     const S = data.lad, D = window.KW_DECK;
     if (!D || !S.ride || S.ride.half !== 1 || voiceOn()) { done(); return; }
-    const N = S.ride.show0 || 4, tutP = pathOn() && S.ride.first, st = S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops)   // tutP: [path] the tutorial's rides: the station's own words, all of them (no deck, none from the level check)
+    const N = S.ride.show0 || 4, st = !pathOn() && S.ride.first && (data.start || {});   // (no level check: no deck on the first ride either, or it grew to 13 stops; a course with stations: Write always begins with its swipes)
     // (the owner) one of its three new words is an earlier station's, never met: in the deck like the others, right after its first word;
     // swiped left at the start, or no deck at all: one of the words that come by themselves
-    const own = pathOn() ? pathOrder(60).filter(function (id) { return PATHD.of[id] === pathCur(); }) : [];   // (the station's words not met yet)
+    const own = pathOn() ? writeIds() : [];   // (the station's words that are no friends yet: matched ones too)
     const show0 = S.ride.show; S.ride.show = [];   // (rideStart's own pick is not in the way)
     const old = !st && pathOn() ? pathOlder(S) : null;
     S.ride.show = show0;
-    let pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id] && (!tutP || PATHD.of[id] === pathS().at); }), N) : pathOn() ? L.deckPre(S, own.slice(0, 12).filter(swipedNew), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
+    let pre = st ? L.deckPre(S, (st.newIds || []).filter(function (id) { return byId[id] && !data.ignored[id]; }), N) : pathOn() ? L.deckPre(S, own.slice(0, 12).filter(function (id) { return !S.words[id] && swipedNew(id); }), N) : [];   // (a later ride: the start's left swipes among the words its deck would ask: introduced, not asked again)
     const join = function (seq) {
+      if (pathOn()) L.stepOut(S, seq.map(function (x) { return x.id; }));
       // the deck's words in the course first (a word of the level next to the player's is in it once met, or aboard)
       S.ride.show = pre.concat(seq.map(function (x) { return x.id; }));
       S.deckN = (S.deckN || 0) + 1;
       L.deckJoin(S, course(), seq, pre);
       S.deckN++;
     };
-    if (old && pre.indexOf(old.id) < 0) { if (pre.length >= N) pre = pre.slice(0, N - 1).concat(old.id); else if (swipedNew(old.id)) pre.push(old.id); }
+    if (old && pre.indexOf(old.id) < 0) { if (pre.length >= N) pre = pre.slice(0, N - 1).concat(old.id); else if (swipedNew(old.id) && !S.words[old.id]) pre.push(old.id); }
     if (pre.length >= N || (!st && pre.length && pre.length === N - 1)) { join([]); save(); renderStats(); done(); return; }   // all of them from the level check (or all but one: no deck for one card)
-    if (tutP) { join(pathOrder(40).filter(function (id) { return pre.indexOf(id) < 0; }).slice(0, N - pre.length).map(function (id) { return { id: id, know: false }; })); save(); renderStats(); done(); return; }
     const asked = {};
-    pre.concat(st ? st.knownIds || [] : [], data.start && data.start.newIds || []).forEach(function (id) { asked[id] = 1; });   // (the owner) a word swiped left at the start is never asked again
+    pre.concat(st ? st.knownIds || [] : [], data.start && data.start.newIds || []).forEach(function (id) { if (!pathOn() || !S.words[id]) asked[id] = 1; });   // (the owner) a word swiped left at the start is never asked again (one matched since then is)
     const dw = deckWords();
-    if (pathOn() && !st) dw.words[0] = (function () { const P = dw.words[0][1].filter(function (w) { return own.indexOf(w.id) >= 0; }); return [[], P, P, P]; })();   // (the station's own; no later station's)
+    if (pathOn() && !st) dw.words[0] = (function () { const P = own.map(function (id) { return byId[id]; }).filter(function (w) { return !w.fn && Array.from(E.display(w)).length <= 22; }); return [[], P, P, P]; })();   // (the station's own; no later station's)
     if (old && pre.indexOf(old.id) < 0) { const P = dw.words[0][1], i = P.indexOf(old); if (i >= 0) P.splice(i, 1); if (Array.from(E.display(old)).length <= 22 && !old.fn) P.splice(Math.min(1, P.length), 0, old); }
     // (the owner) the first ride never asks for swipes again right after the level check's: the strangers it did not bring
     // are new words of the player's level, the easiest first (the deck's own pick, LOGIC.deckNext), none it asked
@@ -2390,7 +2436,7 @@
       while (pre.length + fill.length < N) { const nx = SL.deckNext(dw.words, s0, used); if (!nx) break; used[nx.w.id] = 1; fill.push({ id: nx.w.id, know: false }); }
       join(fill); save(); renderStats(); done(); return;
     }
-    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, n: N - pre.length, used: asked, sub: pathOn() ? T(PATHD.st[pathCur()].name) : '', done: function (res) {
+    D.run({ words: dw.words, base: dw.base, lo: dw.lo, hi: dw.hi, at: S.deck || null, n: N - pre.length, used: asked, sub: S.only && S.only.cls ? T('Class') : pathOn() ? T(PATHD.st[pathCur()].name) : '', done: function (res) {
       if (res.at) S.deck = res.at;
       if (res.seq && res.seq.length || pre.length) join(res.seq || []);
       save();
@@ -2687,7 +2733,7 @@
   const SENT_KIND = { orderHeard: { kind: 'order', ear: true }, orderSeen: { kind: 'order', ear: false }, gap: { kind: 'gap' } };
   function roundItem(c) {
     if (c.type === 'grammar') { const i = +String(c.key).slice(1); return gramItem(i) ? i : null; }
-    if (c.type === 'question') return qaPair(c.key) ? { qa: c.key, kind: c.form } : null;
+    if (c.type === 'question') return qaPair(c.key) ? { qa: c.key, kind: c.form === 'type' && choosing() ? 'pick' : c.form } : null;
     if (/^st:/.test(c.key)) { const t = storyLineOf(c.key); return t ? { t: t, kind: 'order', ear: c.form === 'orderHeard' && sentHear() } : null; }   // [story] a story's line: put in order
     if (/^ss:/.test(c.key)) { const p = c.key.split(':'); return groupById[p[1]] && groupById[p[1]].sents && groupById[p[1]].sents[+p[2]] ? { heard: p[1], i: p[2] } : null; }
     const t = sentByDe(c.key), i = SENTENCES.indexOf(t);
@@ -4336,7 +4382,7 @@
   function showSentence(item) {
     if (item.qa) { showQA(item); return; }
     if (item.kind === 'order') { showOrder(item); return; }
-    qaTyped(sentGap(SENTENCES[item.i]), item);   // [gap]
+    (choosing() ? qaPick : qaTyped)(sentGap(SENTENCES[item.i]), item);   // [gap]
   }
   // (the owner) a sentence or question said, then typed: as a story's word (storyTell): its picture in the keys' place while it
   // is said (sceneOf: current.boxAfter), then the box and the keys together. The phone, with sound; else the box at once
@@ -4483,7 +4529,45 @@
     });
     return Math.max(0, last - 120);
   }
+  // (the owner) Build, a station's second step: nothing is typed in it, every word and every sentence is chosen or put together
+  function choosing() { const r = data.lad.ride; return !!r && r.kind === 'mystery' && pathOn(); }
+  // the marked word with its right answer and two others of its kind, a verb's in the same form, the station's own words first
+  function waskOthers(k) {
+    const W = byId[k.id], gap = k.side === 'gap', right = gap ? k.w : k.mean, kind = STY.kindOf(W), here = current.sent ? gap ? current.sent.de : current.sent.en : current.qa ? current.qa.p.qen : '', has = {}, got = {}, out = [];
+    String(here || '').split(/\s+/).forEach(function (x) { has[lo(ordClean(x))] = 1; });
+    const F = gap && kind === 'verb' ? verbForms(k.id) : null, at = F ? F.findIndex(function (x) { return String(x).split(/ \/ | /).some(function (y) { return lo(y) === lo(k.w); }); }) : -1;
+    const say = function (w) {
+      let t = gap ? '' : STY.mainMeaning(w);
+      if (gap) { const f = at >= 0 ? verbForms(w.id) : null; t = at >= 0 ? f && f[at] ? String(f[at]).split(' / ')[0] : '' : lettersText(w).split('~')[0]; if (/\s/.test(t) && t.split(' ').length > String(right).split(' ').length) return ''; if (right.charAt(0) !== lo(right.charAt(0))) t = t.charAt(0).toUpperCase() + t.slice(1); }
+      return t;
+    };
+    const mine = W.en.map(lo), near = {}; PATHD.st[pathCur()].ids.forEach(function (id) { near[id] = 1; });
+    const L0 = mixed(Object.keys(near).concat(mixIds())).filter(function (id, i, a) { const w = byId[id]; return w && a.indexOf(id) === i && id !== k.id && !w.fn && !data.ignored[id] && STY.kindOf(w) === kind && !w.en.some(function (e) { return mine.indexOf(lo(e)) >= 0; }); });
+    const rate = function (t, id) { const a = lo(t), b = lo(right); return LZ.edits(a, b) / Math.max(a.length, b.length) - (near[id] ? .25 : 0) - (!!W.art && byId[id].art === W.art ? .1 : 0); };
+    L0.map(function (id) { const t = say(byId[id]); return [t, t ? rate(t, id) : 9]; }).filter(function (x) { return x[1] < 9; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (x) { const t = lo(x[0]); if (out.length < 6 && t !== lo(right) && !got[t] && !has[t]) { got[t] = 1; out.push(x[0]); } });
+    return mixed(out).slice(0, 2);
+  }
+  function waskChoose(k) {
+    const cur = current, right = k.side === 'gap' ? k.w : k.mean, others = waskOthers(k), box = el('div', 'w-opts' + (k.side === 'gap' && HE ? ' rtl' : '')); let miss = 0;
+    if (!others.length) { k.done = true; k.result = 'right'; k.out = true; k.marks.forEach(function (n) { n.classList.remove('w-ask', 'w-blank', 'w-gap'); }); $('card').classList.remove('w-asking'); k.then(true); return; }   // (nothing to choose from: on)
+    mode = 'sort'; k.opts = box; cur.boxAfter = 0;
+    k.show = function () { const b = Array.from(box.children).find(function (x) { return x.textContent === right; }); if (b) { miss = 9; b.click(); } };
+    mixed([right].concat(others)).forEach(function (t) {
+      const b = box.appendChild(el('button', 'vs-tile', t)); b.type = 'button'; b.dir = 'auto';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation(); if (current !== cur || k.done || b.classList.contains('bad')) return;
+        if (t !== right) { miss++; missed(k.id); shake(b); nope(); b.classList.add('bad'); return; }
+        b.classList.add('ok'); tick();
+        k.result = miss > 8 ? 'skip' : miss ? 'wrong' : 'right';
+        setTimeout(function () { if (current === cur) waskEnd(k, !miss, t); }, knewMotion() ? 260 : 0);
+      });
+    });
+    if (k.q) { const h = k.host, top = h.offsetTop; box.style.cssText = 'position:absolute;left:14px;right:14px;top:' + Math.round(top + Math.min(60, h.offsetHeight / 5)) + 'px'; $('card').appendChild(box); } else k.host.appendChild(box);
+    if (k.side === 'mean') wordAskSay(k);
+    goSync();
+  }
   function waskBox(k) {
+    if (choosing()) { waskChoose(k); return; }
     mode = 'question';
     k.typing = true;
     current.boxAfter = 2;   // (its picture goes on under the keys: sceneOf)
@@ -4547,10 +4631,14 @@
     let g = 'wrong';
     if (t) g = k.side === 'mean' ? E.grade(byId[k.id], 'd2e', t, WORDS).grade : lo(abPlain(t)) === lo(abPlain(k.w)) ? 'correct' : FL === 'de' ? gradeGerman(k.w, t) : same(t) === same(k.w) ? 'correct' : 'wrong';
     const ok = g === 'correct' || g === 'almost', slip = ok && (g === 'almost' || cur.hint || (cur.noN || 0) > 0);
-    k.done = true; k.typing = false;
     k.result = !t ? 'skip' : !ok ? 'wrong' : slip ? 'almost' : 'right';
+    waskEnd(k, ok, t);
+  }
+  function waskEnd(k, ok, t) {
+    const cur = current, S = data.lad;
+    k.done = true; k.typing = false;
     const res = S.ride && S.ride.res, dots = res && res.length;
-    storyBook(k.id, k.side === 'gap' ? 'e2d' : 'd2e', ok ? k.result : 'wrong', ok && !!cur.hint);
+    if (!k.opts) storyBook(k.id, k.side === 'gap' ? 'e2d' : 'd2e', ok ? k.result : 'wrong', ok && !!cur.hint);
     if (res) res.length = dots;   // (the ride's dots are its cards)
     save();
     k.marks.forEach(function (n) { n.classList.remove('w-blank'); });
@@ -4559,11 +4647,12 @@
     $('sub').appendChild(el('b', '', T(k.result === 'right' ? '✓ Right' : k.result === 'almost' ? 'Close enough' : k.result === 'skip' ? 'Here it is' : 'Not quite')));
     const m = el('span', '', k.w + ' = ' + k.mean); m.dir = 'auto';
     $('sub').appendChild(m);
-    if (ok) { okLine(); if (k.side === 'mean') chimeNow(); } else if (t) { shake($('answer')); buzz(); }
+    if (ok) { okLine(); if (k.side === 'mean') chimeNow(); } else if (t && !k.opts) { shake($('answer')); buzz(); }
     cur.boxAfter = 0;
     if (!k.keep) mode = 'sort';
-    if (k.keep && ok) { cur.kbOn = true; kbFold(t); cur.kbOn = false; } else if (!k.keep) sceneSink(ok);
-    const ar = $('answerArea'), gone = function () {
+    if (k.opts) { /* (no keys came up) */ } else if (k.keep && ok) { cur.kbOn = true; kbFold(t); cur.kbOn = false; } else if (!k.keep) sceneSink(ok);
+    const ar = k.opts || $('answerArea'), gone = function () {
+      if (k.opts) { k.opts.remove(); if (current === cur && !k.out) document.body.classList.add('sorting'); return; }
       ar.style.opacity = ''; ar.style.transition = ''; ar.style.top = '';
       if (current !== cur || k.out) return;
       ar.hidden = true;
@@ -4571,7 +4660,7 @@
     };
     if (knewMotion()) { ar.style.transition = 'opacity .18s ease'; ar.style.opacity = '0'; setTimeout(gone, 190); } else gone();
     goSync();
-    afterLook(cur, ok ? (k.side === 'gap' ? 420 : 950) : 1900, function () { return current === cur; }, function () {
+    afterLook(cur, ok ? (k.side === 'gap' ? 420 : 950) : k.opts ? 1300 : 1900, function () { return current === cur; }, function () {
       gone();
       k.out = true;
       $('card').classList.remove('w-asking');
@@ -4581,7 +4670,7 @@
       if (cur.sort && cur.sort.up && k.side === 'gap') { $('sub').className = 'sub w-tr'; $('sub').textContent = cur.sent.en; $('sub').dir = 'auto'; }   // (its meaning stays under it)
       else if ($('sub').firstChild) $('sub').firstChild.remove();   // (the card's own verdict or its next part comes now: only what the word means stays)
       k.then(ok);
-      waskBack(k);
+      if (!k.opts) waskBack(k);
       goSync();
     });
   }
@@ -9586,18 +9675,20 @@ body.phone .card.is-pier .big-go{display:none}
     partyOn: function () { return !!partyOn || partyQ.length > 0 || !!document.querySelector('.kw-party'); },
     lab: labOf()
   };
-  // (the owner) the word games without a keyboard among the side trips (matchlab.js): what they ask of the game. They write nothing of a word
-  // (no step, no friend), but the level's words that filled a game up for a player with too few met (plan) are met once it is played to its end (done)
+  // (the owner) the word games without a keyboard (matchlab.js): what they ask of the game. Among the side trips they write nothing of a word (no step,
+  // no friend), but the level's words that filled a game up for a player with too few met (plan) are met once it is played to its end (done). As a
+  // station's Match, or the class book's (cls.round), all its words are met by it, and it notes what was missed (missed)
   function labOf() {
     const HUBS = { he: ['יום +', 'בית +', 'בן +', 'כל +', 'שם +', '+ עשרה', '+ עשר', '+ טוב'], de: ['-zimmer', '-zeit', '-nummer', '-zehn', '-steigen', '-machen', '-kommen', '-sehen', 'Haus-', 'unter-', 'über-', 'sich +', '+ sein', 'wie +'],
       es: ['tener +', 'por +', '+ de', 'de +', 'en +', '-mente', '-ería', '-ista'], en: ['-teen', 'take +', 'get +', 'how +', 'be +', '+ machine', '+ up', '+ off', 'grand-'], eh: ['get +', 'be +', 'good +', 'two +', '-room', '-teen', '-ness', '+ up'] };
     const NOT = { mushroom: 1, business: 1 };   // (no room, no -ness in them)
     const txt = function (w) { return lettersText(w); }, low = function (x) { return String(x).toLowerCase(); }, shuf = function (a) { return a.map(function (x) { return [Math.random(), x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; }); };
-    const one = function (id) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return c && e ? { id: id, t: txt(w), d: E.display(w), e: e, fm: w.form || '', r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null; };
+    const one = function (id, whole) { const w = byId[id], c = w && !data.ignored[id] && buildCut(w), e = w && picMeaning(w); return (c || whole) && e ? { id: id, t: txt(w), d: E.display(w), e: e, fm: w.form || '', r: HE && w.tr ? w.tr : '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null; };
     const apart = function (a) { const k = {}; return a.filter(function (x) { if (!x || k['e' + low(x.e)] || k['t' + low(x.t)]) return false; k['e' + low(x.e)] = k['t' + low(x.t)] = 1; return true; }); };
     // the words met, no two of one meaning or one spelling; under 16 of them: new ones of the level too, as many as the game needs at most (plan)
-    const POOL = 16; let fill = [], got = [], sentNew = {}, cls = null, clsNext = null;   // (cls: a game of the Class tab, { ids: its words, forms(n, age) }; for that one round)
-    const words = function () { if (cls) return apart(shuf(cls.ids || []).map(clsOne)); return apart(shuf(mixIds()).map(one).concat(fill.map(one))); };
+    const POOL = 16; let fill = [], got = [], sentNew = {}, cls = null, clsNext = null;   // (cls: a station's Match or a game of the Class tab, { round: its words in the order they are taken (matchOrder), n: how many of them, forms(n, age) }; for that one round)
+    let slip = {};
+    const words = function () { if (cls) { if (!cls.pool) cls.pool = apart((cls.round || []).map(clsOne)); return cls.pool; } return apart(shuf(mixIds()).map(one).concat(fill.map(one))); };
     const plan = function (need) {
       fill = []; got = []; sentNew = {}; if (cls) return; const n = words().length; if (n >= POOL) return; const k = Math.min(POOL - n, Math.max(need, need - n)), q = shuf(exploreIds());
       const have = words(); while (fill.length < k && q.length) { const id = q.pop(), x = one(id); if (x && apart(have.concat([x])).length > have.length) { have.push(x); fill.push(id); } }
@@ -9605,7 +9696,8 @@ body.phone .card.is-pier .big-go{display:none}
     // a word of the class book: an id, or id#n, a verb as it stands there (form n of its table): "קונה", "he buys", now · from לקנות
     const clsId = function (k) { return String(k).split('#')[0]; }, clsSay = function (k) { const p = k.split('#'); if (verbForms(p[0])) formSay(verbItem(p[0], +p[1])); };
     const clsOne = function (k) {
-      const p = String(k).split('#'), id = p[0]; if (p.length < 2) return one(id); const w = byId[id], f = verbForms(id), i = +p[1]; if (!w || !f || !f[i] || !VSLOTS[i] || data.ignored[id]) return null;
+      const p = String(k).split('#'), id = p[0]; if (p.length < 2) return one(id, 1);   // (1: also one too short or too long to be put together, "y": matched, not taken further)
+      const w = byId[id], f = verbForms(id), i = +p[1]; if (!w || !f || !f[i] || !VSLOTS[i] || data.ignored[id]) return null;
       const t = f[i].split(' / ')[0], c = LZ ? LZ.twoParts(t, FL) : null, e = vEnglish(id, i, 1); return c && e ? { id: k, t: t, d: t, e: e, fm: T({ present: 'now', past: 'past', future: 'future' }[VSLOTS[i][2]]) + ' · ' + T('from {w}', { w: E.display(w) }), r: '', f: L.isFriend(data.lad, id), nw: !met(id), cut: c } : null;
     };
     const inLevel = function (id) { const lv = function (i) { return PATHD.st.findIndex(function (s) { return s.lvl === PATHD.st[i].lvl; }); }; return PATHD && PATHD.of[id] !== undefined && pathNewOk(id) && lv(PATHD.of[id]) <= lv(pathS().at); };
@@ -9625,20 +9717,41 @@ body.phone .card.is-pier .big-go{display:none}
       const q = BUF[id], a = q && q.b && window.KW_SND.live(); if (!a) return false;
       try { const n = a.createBufferSource(); n.buffer = q.b; n.connect(KW_SND.out(a)); n.start(0, q.at); src = n; return true; } catch (e) { return false; }
     };
+    // (the owner: "when you show a word that I need to swipe, say it") the word on the swipe card in front (intro.js crown): at the start, before Write and in
+    // Explore. As soon as its recording is there, if it is still that card. '': the cards are over
+    let onCard = '';
+    const sayCard = function (id) {
+      onCard = id || ''; if (!onCard || data.muted || !byId[id]) return; quiet(); if (sayFast(id)) return;
+      if (!AUDIO[id] || !(window.KW_SND && KW_SND.ctx())) { sayNow(byId[id]); return; }
+      load([id]); const t0 = Date.now(); (function w() { if (onCard !== id || sayFast(id) || Date.now() - t0 > 2500) return; setTimeout(w, 60); })();
+    };
     // what was played in these games, and in which round of them (all six share it): { n: the round, w: { id | '+part' | '=sentence': round } }, on this
     // device only; it decides what comes next here and nothing else
     const PK = 'keyword.lab.' + CO.id; let past = null; const was = function () { if (!past) { try { past = JSON.parse(localStorage.getItem(PK)); } catch (e) { /* none */ } if (!past || !past.w) past = { n: 0, w: {} }; } return past; };
     const age = function (k) { return was().w[k] || (fill.indexOf(k) >= 0 ? Math.max(0, was().n - 3) + .5 : 0); },   // (a new word: after the ones met and never played here, before those of the last rounds)
       played = function (k) { const p = was(); got.push.apply(got, sentNew[k] || [k]); if (p.w[k] === p.n) return; p.w[k] = p.n; try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) { /* full: by chance then */ } };
+    // (the owner) the words one struggles with: a mistake anywhere in the matching game puts a word on the list; it comes first in the next games of All my
+    // words, up to half of them (8), the one waiting longest first, and goes through every stage; all of them without a mistake takes it off
+    const hardL = function () { const p = was(); return p.h || (p.h = []); }, keepPK = function () { try { localStorage.setItem(PK, JSON.stringify(was())); } catch (e) { /* full: forgotten then */ } };
     return {
-      age: age, played: played, round: function (need) { cls = clsNext; clsNext = null; was().n++; plan(need || 0); },
+      hard: function (n) { const h = hardL(); return h.map(function (id) { return words().filter(function (x) { return x.id === id; })[0]; }).filter(Boolean).slice(0, n); },
+      learnt: function (keys) { const ok = {}; keys.forEach(function (k) { if (!slip[clsId(k)]) ok[clsId(k)] = 1; }); was().h = hardL().filter(function (id) { return !ok[id]; }); keepPK(); },   // keys: the words that went through every stage
+      age: age, played: played, round: function (need) { cls = clsNext; clsNext = null; slip = {}; was().n++; plan(need || 0); },
       can: function (n) { cls = null; return mixIds().length >= n + 4 || words().length >= n || pathOn() && exploreIds().length >= n + 8; },   // enough words for a game of n, the level's among them
-      // (the Class tab) match: the words that went all the way are friends; forms: the sentences of after class
-      cls: function (o) { clsNext = o; }, one: clsOne, sayOne: function (k) { if (data.muted) return; quiet(); if (k.indexOf('#') > 0) clsSay(k); else if (byId[k]) sayNow(byId[k]); }, deep: function (ids) { if (!cls) return 0; const q = L.befriend(data.lad, ids.map(clsId)); got = got.filter(function (id) { return ids.indexOf(id) < 0; }); courseC = null; save(); renderStats(); return q.length; }, forms: function (n) { return cls ? cls.forms(n, age) : []; },
+      // fixed(): a station's or the class book's Match: its words, the ones to go on first; null: a side trip's (any words). miss: one got wrong in it
+      fixed: function () { return cls ? words().slice(0, cls.n || 16) : null; }, title: function () { return cls && cls.name || ''; },
+      miss: function (k) { const id = clsId(k); if (slip[id]) return; slip[id] = 1; if (hardL().indexOf(id) < 0) { hardL().push(id); keepPK(); } if (cls && cls.round || mixIds().indexOf(id) >= 0) { missed(id); save(); } },
+      // it is over: all its words are met, deep: the ones that went on. What was right this time is less of a trouble from now on
+      matched: function (keys, deep) {
+        const ids = keys.map(clsId).filter(function (x, i, a) { return byId[x] && a.indexOf(x) === i; }), q = L.matched(data.lad, ids, deep.map(clsId)), m = pathOn() && pathS().miss || {};
+        ids.forEach(function (id) { if (!slip[id] && m[id]) { m[id] = m[id] >> 1; if (!m[id]) delete m[id]; } }); justMet(q); courseC = null; got = []; save(); renderStats(); return q.length;
+      },
+      // the Class tab: forms: the sentences of after class
+      cls: function (o) { clsNext = o; }, one: clsOne, sayOne: function (k) { if (data.muted) return; quiet(); if (k.indexOf('#') > 0) clsSay(k); else if (byId[k]) sayNow(byId[k]); }, forms: function (n) { return cls ? cls.forms(n, age) : []; },
       done: function () { if (cls) { const c = metByGame(got.filter(function (k) { return k[0] !== '='; }).map(clsId)); got = []; return c; } const k = pathOn() ? metByGame(got.filter(function (id) { return byId[id] && (fill.indexOf(id) >= 0 || inLevel(id)); })) : 0; fill = []; got = []; return k; },   // played to its end: how many words were new
       get rtl() { return FL === 'he'; }, load: load, fast: function () { return Object.keys(BUF).filter(function (k) { return BUF[k].b; }).length; },
       ear: function () { return !data.muted && !(window.KW_NOEAR && window.KW_NOEAR()); },
-      words: words, hush: quiet, say: function (id) { if (data.muted) return; if (cls && id.indexOf('#') > 0) { quiet(); clsSay(id); return; } if (!byId[id]) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
+      words: words, hush: quiet, sayCard: sayCard, say: function (id) { if (data.muted) return; if (cls && id.indexOf('#') > 0) { quiet(); clsSay(id); return; } if (!byId[id]) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
       // n other words met that look like this one
       alike: function (id, n) { const me = cls ? clsOne(id) : one(id), t = low(me.t); return words().filter(function (x) { return x.id !== id && low(x.e) !== low(me.e) && low(x.d) !== low(me.d); }).map(function (x) { const u = low(x.t); return [LZ.edits(t, u) / Math.max(t.length, u.length) - (t[0] === u[0] ? .15 : 0), x.d]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, n).map(function (x) { return x[1]; }); },
       // a part that stands in three or four words of the course: the ones met first, then new ones of the player's level, then others (none met yet: the level's only)
@@ -14949,6 +15062,7 @@ body.phone .card.is-pier .big-go{display:none}
     else if (mode === 'note') { if (performance.now() - noteAt >= 500) noteGo(); }   // a note card: its main button
     else if (mode === 'bonus') { if (performance.now() - bonusAt >= 500) bonusGo(); }   // Enter: yes, the bonus round (Esc skips it)
     else if (mode === 'sort' && current && current.sus && current.sus.cover) suspectOpen();   // [suspect] the case's cover: open it
+    else if (mode === 'sort' && current && current.wask && current.wask.opts && !current.wask.out) { if (!current.wask.done) current.wask.show(); }   // [wask] its choice: the right one
     else if (mode === 'sort' && current && current.qa && current.qa.pick) qaPickHint();   // a question's template: the next gap is filled for you (a slip)
     else if (mode === 'sort' && current && current.sort && current.sort.order) orderHint();   // an ordering card: the next word is put in (a slip)
     else if ((mode === 'sort' || mode === 'sorted') && current && current.sort && current.sort.match) { if (data.group) data.group.matched = true; next(); }   // the matching, done or skipped

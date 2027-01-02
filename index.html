@@ -715,7 +715,11 @@ window.KW_V = '20270102161945';
   .ord-room.w-room { min-height: 62px; transition: height .34s cubic-bezier(.3, 0, .2, 1); }
   .card.w-asking > .answer-area, body.phone .card.w-asking.ab-mid > .answer-area { position: absolute; left: 14px; right: 14px; margin: 0; padding: 0; animation: wIn .28s ease-out; z-index: 2; }
   body:not(.phone) .ord-room.w-room { min-height: 96px; }
-  .card.w-asking .ord-room > * { opacity: 0; transition: opacity .2s; }
+  .card.w-asking .ord-room > *:not(.w-opts) { opacity: 0; transition: opacity .2s; }
+  /* Build: the word asked is chosen from three (app.js waskChoose) */
+  .w-opts { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px; z-index: 3; } .w-opts.rtl { direction: rtl; }
+  .w-opts .vs-tile { animation: wIn .32s cubic-bezier(.22, 1, .36, 1) backwards; font-size: 20px; min-height: 52px; padding: 10px 18px; } .w-opts .vs-tile:nth-child(2) { animation-delay: .05s; } .w-opts .vs-tile:nth-child(3) { animation-delay: .1s; }
+  .w-opts .vs-tile.bad { opacity: .4; } .w-opts .vs-tile.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--card)); color: var(--good); }
   /* the card too short for the word's box with the keys up: first the air under the line goes, then the words get smaller (a small phone) */
   .card.w-near .ord-line { height: auto !important; min-height: 0 !important; padding-bottom: 2px !important; border-bottom-color: transparent !important; }
   .card.w-near > .go-row, body.phone .card.w-near > .go-row { margin-top: 0 !important; padding-top: 0 !important; }
