@@ -21,7 +21,8 @@
   // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of A1.1, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2
   function place(P, level) {
-    const last = P.st.length ? P.st[P.st.length - 1].line : 0, want = level >= 4 && last >= 6 ? 6 : level >= 3 && last >= 4 ? 4 : level >= 2 ? 2 : level >= 1 ? 1 : 0;
+    const last = P.st.length ? P.st[P.st.length - 1].line : 0, e = P.lines[0] === 'Essentials' ? 1 : 0,   // (the Essentials come before A1.1)
+      want = level >= 4 && last >= 6 + e ? 6 + e : level >= 3 && last >= 4 + e ? 4 + e : level >= 1 ? Math.min(level, 2) + e : 0;
     for (let i = 0; i < P.st.length; i++) if (P.st[i].line >= want) return i;
     return 0;
   }

@@ -12,7 +12,7 @@ const fs = require('fs'), path = require('path'), C = require('./content.js'), K
 const file = n => { const f = path.join(__dirname, n); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/) : null; }, memo = {}, once = (k, f) => memo[k] || (memo[k] = f()), FIRST = 12, RIDE = 10, OTHERS = 12;
 const stations = c => once('st' + c, () => {
   const l = file('mix-' + c + '.txt'); if (!l) return null; const out = [], at = {}; let line = '';
-  l.forEach(x => { if (!x.trim()) return; if (x[0] === '#') { const m = /^# ([AB]\d\.\d)$/.exec(x.trim()); if (m) line = m[1]; return; }
+  l.forEach(x => { if (!x.trim()) return; if (x[0] === '#') { const m = /^# ([AB]\d\.\d|Essentials)$/.exec(x.trim()); if (m) line = m[1]; return; }
     const k = x.indexOf(':'), id = x.slice(0, k).trim(), [a, b] = x.slice(k + 1).split(' / ').map(y => (y || '').split(',').map(z => z.trim()).filter(Boolean)), all = a.concat(b || []), er = t => { throw Error('mix-' + c + '.txt: ' + id + ': ' + t); };
     if (!C.LINE[id] || !line) er('no such station'); if (out.some(s => s.id === id)) er('twice'); if (a.length !== FIRST) er(a.length + ' first words');
     const ids = all.map(z => z.replace(/^\*/, '')); ids.forEach(w => { if (!C.BY[c][w]) er('no such word: ' + w); if (at[w]) er('also at ' + at[w] + ': ' + w); at[w] = id; });

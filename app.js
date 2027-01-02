@@ -2771,7 +2771,7 @@
   // rising up through it, the picture, a chime; then the word is written once, as on every new word's card (no Continue).
   // It is met (ladder.js 'met': its first step, as a word not known; a done dot on the ride's bar).
   // [path] a new word's tag on its card: its line and station (A1.1 · Café 1), else its topic
-  function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? st.sub + ' · ' + st.name : T(word.topic || 'General'); }
+  function stationTag(word) { const st = window.KW_PATHV.stationOf(word.id); return st ? T(st.sub) + ' · ' + st.name : T(word.topic || 'General'); }
   // (the owner) a word swiped left at the start (the level check's data.start.newIds) is introduced with its meaning the first time it
   // comes, whenever and wherever that is: never a guess. The words that come as a guess are the ones never asked in a swipe.
   function swipedNew(id) { return !!data.start && (data.start.newIds || []).indexOf(id) >= 0; }
