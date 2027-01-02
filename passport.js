@@ -41,14 +41,14 @@
     const wait = ms => new Promise(r => o.later(CALM ? Math.min(ms, 40) : ms, r)), tap = () => AU.tone(392, .1, .05, 'triangle');
     // ---- a station's numbers and steps (over: as they were before the ride, until the change is played)
     const over = {}, num = i => { const p = P.prog(i), z = over[i] && over[i].num; return { f: z ? z[0] : p.fr, m: z ? z[0] + z[1] : p.met, t: Math.max(1, p.tot) }; };   // (the owner) met: the friends among them too
-    const steps = i => { const l = P.steps(i), z = over[i]; return l.map(x => ({ k: x.k, done: z && z.steps ? z.steps.indexOf(x.k) >= 0 : x.done })); };   // (over.steps: the ones done before)
+    const steps = i => { const l = P.steps(i), z = over[i]; const was = k => z.steps.indexOf(k) >= 0; return l.map(x => z && z.steps ? { k: x.k, done: was(x.k), lock: !was(x.k) && (x.k === 'mystery' ? !was('match') : x.k === 'friends' && !was('mystery')) } : { k: x.k, done: x.done, lock: x.lock }); };   // (over.steps: the ones done before)
     const all = (i, k) => { const c = num(i); return c.t > 0 && c[k] >= c.t; }, colour = i => (i === at || P.passed(i) || all(i, 'm')) && !(over[i] && over[i].gray), gold = i => all(i, 'f');   // (the owner: "a filling purple circle with gold in it as number of friends") in colour once all its words are met; the whole ring gold only when all are friends
     const game = i => (o.game ? o.game(i) : null), full = i => { const c = num(i), g = c.m < c.t && game(i); return c.m >= c.t || !!(g && g.gift); };
     const lineOf = l => ST.map((s, i) => i).filter(i => ST[i].line === l), does = k => T({ match: 'Match', mystery: 'Build', friends: 'Write' }[k]);
     // where the train stands: at the stamp it was last seen at, until it has driven on
     const S0 = o.seen, i0 = S0 ? ST.findIndex(s => s.id === S0.id) : -1, moved = i0 >= 0 && i0 !== at; let tr = moved ? i0 : at;
     // ---- the page
-    const VB = o.verbs ? o.verbs() : null, BK = o.books ? o.books() : null, CL = o.cls ? o.cls() : null, SOON = CL === 'soon', CP = CL ? 1 + !!VB : -1, TABS = ['Stations'].concat(VB ? ['Verbs'] : [], CL ? ['Class'] : [], BK ? ['Library'] : [], ['Words']), WP = TABS.length - 1; box.style.setProperty('--n', TABS.length); box.style.setProperty('--on', 0);
+    const VB = o.verbs ? o.verbs() : null, BK = o.books ? o.books() : null, CL = o.cls ? o.cls() : null, SOON = CL === 'soon', CP = CL ? 1 + !!VB : -1, TABS = ['Lessons'].concat(VB ? ['Verbs'] : [], CL ? ['Class'] : [], BK ? ['Library'] : [], ['Words']), WP = TABS.length - 1; box.style.setProperty('--n', TABS.length); box.style.setProperty('--on', 0);
     // words: what each number is, said with it (a stamp open)
     const nums = i => { const c = num(i), q = (k, n) => '<q class="' + k + '">' + n + '</q>'; return '<i class="f">' + q('f', c.f) + '&nbsp;' + esc(T('friends')) + '</i><i class="m">' + q('m', c.m) + '&nbsp;' + esc(T('met')) + '</i><i class="t">' + c.t + '&nbsp;' + esc(T('total')) + '</i>'; };
     const count = i => { const c = num(i); return '<span class="pp-no">' + (c.m || over[i] ? '<i class="m"><q>' + c.m + '</q></i>' + esc(T('of {n} words', { n: c.t })) : esc(T('{n} words', { n: c.t }))) + '</span>'; };
@@ -61,7 +61,7 @@
       LIST = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="M9 6.500h11M9 12h11M9 17.500h11" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><g fill="currentColor"><circle cx="4.700" cy="6.500" r="1.500"/><circle cx="4.700" cy="12" r="1.500"/><circle cx="4.700" cy="17.500" r="1.500"/></g></svg>';
     // (the owner: "the other levels which are not mine should be automatically folded") a level: its name, how many stations, three of their pictures; a tap
     // folds it out. Open at the start: the one the player is at (and the one a ride or the train comes from)
-    const lvOn = {}, said = l => { const L = lineOf(l), d = L.filter(i => all(i, 'm')).length; return d === L.length ? T('{n} stations, all finished', { n: L.length }) : d ? T('{a} of {b} finished', { a: d, b: L.length }) : T('{n} stations', { n: L.length }); };
+    const lvOn = {}, said = l => { const L = lineOf(l), d = L.filter(i => all(i, 'm')).length; return d === L.length ? T('{n} lessons, all finished', { n: L.length }) : d ? T('{a} of {b} finished', { a: d, b: L.length }) : T('{n} lessons', { n: L.length }); };
     [at, tr, o.was ? ST.findIndex(s => s.id === o.was.id) : -1].forEach(i => { if (i >= 0) lvOn[ST[i].line] = 1; });
     const lvl = (n, l) => { const L = lineOf(l), yes = !!lvOn[l]; return '<section class="pp-lv' + (yes ? ' on' : '') + (L.some(colour) ? '' : ' far') + '" data-l="' + l + '"><button type="button" class="pp-lh" aria-expanded="' + yes + '"><span><b>' + esc(T(n)) + '</b><small>' + esc(said(l)) + '</small></span><span class="pc" aria-hidden="true">' + L.slice(0, 3).map(i => '<u>' + o.pic(i) + '</u>').join('') + '</span>' + CHEV + '</button><div class="pp-lf"><div><div class="pp-rws">' + L.map(row).join('') + '</div></div></div></section>'; };
     box.innerHTML = '<div class="pp-pg pp-sts">' + V.lines.map((n, l) => (lineOf(l).length ? lvl(n, l) : '')).join('') + '</div>' + (VB ? '<div class="pp-pg pp-vs"></div>' : '') + (CL ? '<div class="pp-pg pp-cl"></div>' : '') + (BK ? '<div class="pp-pg pp-lb"></div>' : '') + '<div class="pp-pg pp-wo"></div>' +
@@ -129,6 +129,7 @@
     // all its words met: its game comes in with a pop, rays and sparks, then breathes: at the end of its row, or under the steps of the station open
     async function unlock(i, e) {
       const b = $('.pp-br', e), UP = [0, 2, 4, 7, 9, 12]; b.classList.add('full'); UP.forEach((n, j) => AU.tone(523.25 * Math.pow(2, n / 12), .18, .028, 'triangle', j * .07)); await wait(470);
+      if (!EXTRA && e.classList.contains('pp-op')) { sparks($('.fly', e), 20); await wait(500); b.classList.remove('full'); return; }
       if (o.gameOpened) o.gameOpened(i); const h = document.createElement('div'), old = $('.pp-gq', e) || $('.pp-go', e); h.innerHTML = e.classList.contains('pp-op') ? gameRow(i) : square(i); const q = h.firstChild; if (!q) return;
       if (old) old.replaceWith(q); else e.appendChild(q); q.classList.remove('new'); q.classList.add('pop'); const ray = document.createElement('s'), c = $('i', q) || q, u = c.getBoundingClientRect(), v = q.parentNode.getBoundingClientRect(); ray.className = 'pp-ray'; q.before(ray); ray.style.left = u.left - v.left + u.width / 2 + 'px'; ray.style.top = u.top - v.top + u.height / 2 + 'px';
       AU.tone(130.81, .7, .08, 'sine'); [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, j) => { AU.tone(f, 1.4, .042, 'sine', .03 + j * .05); AU.tone(f * 2.01, 1, .011, 'sine', .06 + j * .05); }); [2093, 2637, 3136].forEach((f, j) => AU.tone(f, .6, .011, 'sine', .4 + j * .11));
@@ -148,39 +149,52 @@
     // (the owner) the tutorial's reward: its stamp's game opens, a present; the box says how the others open
     async function gift(i) {
       const e = el(i); if (!game(i) || full(i)) { o.gifted(); return; }
-      o.gifted(); await unlock(i, e); await note(e, T('Your reward: your first game!'), T('Every station has one. It opens once you have met all of its words.')); await wait(900);
+      o.gifted(); await unlock(i, e); await note(e, T('Your reward: your first game!'), T('Every lesson has one. It opens once you have met all of its words.')); await wait(900);
     }
     // a game tapped: open, it plays; gray, it says what it waits for
     function play(i, q) {
       if (busy) return; if (!q.classList.contains('lock')) { busy = true; tap(); o.gameGo(i); return; }
-      const c = num(i), n = c.t - c.m, was = $('.pp-tip', box), t = document.createElement('div'); q.classList.remove('shk'); void q.offsetWidth; q.classList.add('shk'); AU.tone(196, .12, .05, 'triangle'); if (was) was.remove();
-      t.className = 'pp-tip'; t.textContent = n === 1 ? T('1 more word to meet') : T('{n} more words to meet', { n: n }); q.appendChild(t); setTimeout(() => t.remove(), 2000);
+      const c = num(i); shut(q, 'mystery', c.t - c.m);
+    }
+    // something not open yet: a short shake, and what it waits for (n words to meet; Write: Build first)
+    function shut(q, k, n) {
+      const was = $('.pp-tip', box), t = document.createElement('div'); q.classList.remove('shk'); void q.offsetWidth; q.classList.add('shk'); AU.tone(196, .12, .05, 'triangle'); if (was) was.remove();
+      t.className = 'pp-tip'; t.textContent = k === 'friends' && n < 1 ? T('Build first') : n === 1 ? T('1 more word to meet') : n > 1 ? T('{n} more words to meet', { n: n }) : T('Match first'); q.appendChild(t); setTimeout(() => t.remove(), 2000);
     }
     // ---- a station open: its picture on top, its steps under it, then its game.
     const gameRow = i => { const g = game(i), ok = full(i); return !g ? '' : '<button type="button" class="pp-pa pp-gq gr ' + g.k + (ok ? g.fresh ? ' new' : '' : ' lock') + '" style="--k:3"><i>' + gart(g.k) + '</i><span>' + esc(g.name) + '</span><em>' + (ok ? '' : LOCK) + '</em></button>'; };
-    // The page itself never moves
-    const menu3 = l => { const n = l.findIndex(x => !x.done); return l.map((x, k) => '<button type="button" class="pp-pa' + (k === n ? ' now' : x.done ? ' done' : '') + '" data-k="' + x.k + '" style="--k:' + k + '"><i>' + (x.done ? ic('check', 27) : ic(x.k, 27)) + '</i><span>' + esc(does(x.k)) + '</span><em>' + (k === n ? PLAY : x.done ? AGAIN : '') + '</em></button>').join(''); }, menu = i => menu3(steps(i)) + gameRow(i);
+    // The page itself never moves. (the owner: "for now hide the extra step like station market, put just words below it": EXTRA; the game stays at the end of its row)
+    const EXTRA = false;
+    const menu3 = l => { const n = l.findIndex(x => !x.done); return l.map((x, k) => '<button type="button" class="pp-pa' + (x.lock ? ' lock' : k === n ? ' now' : x.done ? ' done' : '') + '" data-k="' + x.k + '" style="--k:' + k + '"><i>' + (x.done ? ic('check', 27) : ic(x.k, 27)) + '</i><span>' + esc(does(x.k)) + '</span><em>' + (x.lock ? LOCK : k === n ? PLAY : x.done ? AGAIN : '') + '</em></button>').join(''); }, menu = i => menu3(steps(i)) + (EXTRA ? gameRow(i) : '');
     // a station's words: two columns, the word and its meaning, a dot for where it stands (gold: a friend, violet: met, a ring: not yet)
     const list = l => '<div class="pp-wl"><div><ul>' + l.map((w, n) => '<li class="' + w.s + '" style="--i:' + Math.min(n, 16) + '"><button type="button" data-id="' + esc(w.id) + '"><b lang="' + esc(o.lang || '') + '" dir="auto">' + esc(w.t) + '</b><span dir="auto">' + esc(w.en) + '</span>' + (w.f ? '<small dir="auto">' + esc(w.f) + '</small>' : '') + '</button></li>').join('') + '</ul></div></div>';
     function fold(e, wf) { const l = $('.pp-wl', e), yes = l.classList.toggle('on'); e.classList.toggle('rd', yes); wf.classList.toggle('on', yes); wf.setAttribute('aria-expanded', yes); tap(); glide(e, 560, () => (yes ? wf.getBoundingClientRect().top - e.getBoundingClientRect().top + e.scrollTop - 68 : 0)); }
     const fly = (d, from, back) => {
-      const a = from.getBoundingClientRect(), b = d.getBoundingClientRect(), r = getComputedStyle(from).getPropertyValue('--r').trim() || '0deg';
+      const a = back || from.getBoundingClientRect(), b = d.getBoundingClientRect(), r = getComputedStyle(from).getPropertyValue('--r').trim() || '0deg';
       const A = { transform: 'translate(' + (a.left + a.width / 2 - b.left - b.width / 2) + 'px,' + (a.top + a.height / 2 - b.top - b.height / 2) + 'px) scale(' + from.offsetWidth / d.offsetWidth + ') rotate(' + r + ')' }, B = { transform: 'none' };
-      return d.animate ? d.animate(back ? [B, A] : [A, B], { duration: CALM ? 1 : back ? 460 : 620, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }).finished.catch(() => {}) : Promise.resolve();
+      return d.animate ? d.animate(back ? [B, A] : [A, B], { duration: CALM ? 1 : back ? 500 : 620, easing: back ? 'cubic-bezier(.32,.72,0,1)' : 'cubic-bezier(.22,1,.36,1)', fill: 'both' }).finished.catch(() => {}) : Promise.resolve();
     };
+    // (the owner: "minimizing is not smooth into the little circle") closed: its picture glides into the small one: measured where that one will
+    // stand once the page is back in place, its ring and its colours on the way already what they are there; then one melts into the other
+    async function land(e, src, gray) {
+      const d = $('.fly', e); src.style.visibility = 'hidden'; box.classList.add('snap'); box.classList.remove('away'); void box.offsetWidth; const to = src.getBoundingClientRect(); box.classList.add('away'); void box.offsetWidth; box.classList.remove('snap'); void box.offsetWidth;
+      e.classList.remove('quick', 'rd'); e.classList.add('shut'); if (gray) d.classList.add('cold'); AU.tone(493.88, .1, .035, 'sine'); box.classList.remove('away'); await fly(d, src, to);
+      src.style.visibility = ''; if (d.animate && !CALM) await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'both' }).finished.catch(() => {}); e.remove();
+    }
     async function card(i, quick) {   // quick: it was open when the ride began: there at once
       if (open >= 0) return; busy = true; const src = disc(i), cold = !colour(i), e = document.createElement('div'), b = document.createElement('button'); open = i;
-      e.className = 'pp-op' + (quick ? ' quick' : ''); e.innerHTML = '<span class="pp-di fly' + (cold ? ' cold' : '') + '">' + ring(i) + o.pic(i).replace(' loading="lazy"', '') + '</span><h1>' + esc(ST[i].name) + '</h1><button type="button" class="pp-no lab" aria-label="' + esc(T('Words')) + '">' + nums(i) + '</button><div class="pp-fd">' + menu(i) + '</div><div class="pp-fd pp-w1"><button type="button" class="pp-pa pp-wf" aria-expanded="false" style="--k:4"><i>' + LIST + '</i><span>' + esc(T('Words')) + '</span><em><q>' + P.words(i).length + '</q>' + CHEV + '</em></button></div>' + list(P.words(i));   // (the owner: "a button for the words that will fold smoothly the words list, more elegant, formal") a tap on a word says it
+      e.className = 'pp-op' + (quick ? ' quick' : ''); e.innerHTML = '<span class="pp-di fly' + (cold ? ' cold' : '') + '">' + ring(i) + o.pic(i).replace(' loading="lazy"', '') + '</span><h1>' + esc(ST[i].name) + '</h1><button type="button" class="pp-no lab" aria-label="' + esc(T('Words')) + '">' + nums(i) + '</button><div class="pp-fd">' + menu(i) + '</div><div class="pp-fd pp-w1"><button type="button" class="pp-pa pp-wf" aria-expanded="false" style="--k:3"><i>' + LIST + '</i><span>' + esc(T('Words')) + '</span><em><q>' + P.words(i).length + '</q>' + CHEV + '</em></button></div>' + list(P.words(i));   // (the owner: "a button for the words that will fold smoothly the words list, more elegant, formal") a tap on a word says it
       b.type = 'button'; b.className = 'pp-bk'; b.setAttribute('aria-label', T('Close')); b.innerHTML = DOWN; b.onclick = () => hide(); box.appendChild(e); box.appendChild(b);
       const d = $('.fly', e); o.open(i); if (cold) requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove('cold')));
-      e.onclick = x => { const wf = x.target.closest('.pp-wf,.pp-no') && $('.pp-wf', e); if (wf) { fold(e, wf); return; } if (busy) return; const k = x.target.closest('[data-k]'), q = x.target.closest('.pp-gq'), w = x.target.closest('.pp-wl button'); if (w) { hit(w); o.say(w.dataset.id); } else if (k) ride(i, k.dataset.k); else if (q) play(i, q); else if (x.target.closest('.fly')) hide(); };
+      e.onclick = x => { const wf = x.target.closest('.pp-wf,.pp-no') && $('.pp-wf', e); if (wf) { fold(e, wf); return; } if (busy) return; const k = x.target.closest('[data-k]'), q = x.target.closest('.pp-gq'), w = x.target.closest('.pp-wl button'); if (w) { hit(w); o.say(w.dataset.id); } else if (k) { if (k.classList.contains('lock')) { const c = num(i); shut(k, k.dataset.k, c.t - c.m); } else ride(i, k.dataset.k); } else if (q) play(i, q); else if (x.target.closest('.fly')) hide(); };
       let y0 = null; e.addEventListener('touchstart', x => { y0 = e.scrollTop <= 0 ? x.touches[0].clientY : null; }, { passive: true }); e.addEventListener('touchend', x => { if (y0 !== null && x.changedTouches[0].clientY - y0 > 80) hide(); }, { passive: true });
       src.style.visibility = 'hidden'; if (quick) { box.classList.add('away', 'snap'); void box.offsetWidth; box.classList.remove('snap'); return; }
       const f = fly(d, src); box.classList.add('away'); AU.tone(392, .12, .05, 'sine'); AU.tone(587.33, .2, .04, 'sine', .12); await f; busy = false; guide(i);
     }
     async function hide() {
-      if (busy || open < 0) return; busy = true; const i = open, e = $('.pp-op'), src = $('.pp-di', redo(i)), b = $('.pp-bk'); src.style.visibility = 'hidden'; e.classList.remove('quick'); e.classList.add('shut'); if (b) b.remove(); AU.tone(493.88, .1, .035, 'sine'); await wait(170);
-      box.classList.remove('away'); await fly($('.fly', e), src, true); src.style.visibility = ''; e.remove(); open = -1; busy = false;
+      if (busy || open < 0) return; busy = true; const i = open, e = $('.pp-op'), src = $('.pp-di', redo(i)), b = $('.pp-bk'), v = src.closest('.pp-lv'); if (b) b.remove();
+      if (v && !v.classList.contains('on')) { box.classList.add('snap'); v.classList.add('on'); $('.pp-lh', v).setAttribute('aria-expanded', true); void box.offsetWidth; see(i); }   // (its level folded: open, so its circle is there to glide into)
+      await land(e, src, !colour(i)); open = -1; busy = false;
     }
     // (the owner) any station at any time: one it is not at becomes the one it is at with its first ride from here
     function ride(i, k) { if (busy) return; if (i !== at && !P.passed(i) && !o.go(i)) return; busy = true; o.ride(i, k); }
@@ -243,8 +257,8 @@
       const f = fly(d, src); box.classList.add('away'); AU.tone(392, .12, .05, 'sine'); AU.tone(587.33, .2, .04, 'sine', .12); await f; o.say(v.id); busy = false;
     }
     async function vhide() {
-      if (busy || vopen < 0) return; busy = true; const n = vopen, e = $('.pp-op'), b = $('.pp-bk'), old = vel(n), h = document.createElement('div'); h.innerHTML = verb(n); $('s', h).innerHTML = $('s', e).innerHTML; old.replaceWith(h.firstChild); const src = $('.pp-vd', vel(n)); src.style.visibility = 'hidden';
-      e.classList.remove('quick'); e.classList.add('shut'); if (b) b.remove(); AU.tone(493.88, .1, .035, 'sine'); await wait(170); box.classList.remove('away'); await fly($('.fly', e), src, true); src.style.visibility = ''; e.remove(); vopen = -1; busy = false;
+      if (busy || vopen < 0) return; busy = true; const n = vopen, e = $('.pp-op'), b = $('.pp-bk'), old = vel(n), h = document.createElement('div'); h.innerHTML = verb(n); $('s', h).innerHTML = $('s', e).innerHTML; old.replaceWith(h.firstChild); const src = $('.pp-vd', vel(n));
+      if (b) b.remove(); await land(e, src); vopen = -1; busy = false;
     }
     // back from a verb's ride: its tense fills in the ring, its form said
     async function vback(n, w) {
@@ -262,7 +276,7 @@
     // (the owner: "other languages for now will have the class tab grayed out") it says so, nothing opens; a swipe goes past it
     const soon = b => { const was = $('.pp-tip', box), t = document.createElement('div'); if (was) was.remove(); AU.tone(196, .12, .05, 'triangle'); t.className = 'pp-tip cl'; t.textContent = T('Your class book, coming later'); b.parentNode.appendChild(t); setTimeout(() => t.remove(), 2000); };
     const clsPage = () => root.KW_CLASSBOOK.page(cl, {
-      B: CL, at: o.was && o.was.c, menu: menu3, write: o.clsWrite, goal: o.goal, sparks: sparks, face: id => o.face(id).replace('<img ', '<img decoding="async" '), btn: (w, pic) => wordBtn(w, o.lang, '', pic), ring: (f, m, t) => '<svg class="pp-br" viewBox="0 0 100 100" aria-hidden="true" style="--f:' + f / t * 100 + ';--m:' + m / t * 100 + '"><circle cx="50" cy="50" r="46"/><circle class="m" cx="50" cy="50" r="46" pathLength="100"/><circle class="f" cx="50" cy="50" r="46" pathLength="100"/></svg>',
+      B: CL, at: o.was && o.was.c, menu: menu3, write: o.clsWrite, goal: o.goal, sparks: sparks, face: id => o.face(id).replace('<img ', '<img decoding="async" '), shut: shut, btn: (w, pic) => wordBtn(w, o.lang, '', pic), ring: (f, m, t) => '<svg class="pp-br" viewBox="0 0 100 100" aria-hidden="true" style="--f:' + f / t * 100 + ';--m:' + m / t * 100 + '"><circle cx="50" cy="50" r="46"/><circle class="m" cx="50" cy="50" r="46" pathLength="100"/><circle class="f" cx="50" cy="50" r="46" pathLength="100"/></svg>',
       hit: hit, tone: (...a) => AU.tone(...a), chime: chime, wait: wait, clamp: clamp, still: CALM, count: () => ['.s-met b', '.s-friends b'].map(s => document.querySelector('#stats ' + s)).filter(Boolean).map(e => ({ e: e, n: +e.textContent || 0 })),
       changed: () => { if (wo.firstChild) words(); ST.forEach((x, i) => redo(i)); }   // (met and friends outside the stations' rides: every number anew)
     });
@@ -349,7 +363,7 @@
 .pp-br{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg;overflow:visible;transition:filter .3s}.pp-br circle{fill:none;stroke:#1c184017;stroke-width:7;stroke-linecap:round;transition:stroke .7s}.pp-br .m{stroke:var(--mt);stroke-width:calc(min(var(--m)*20,7)*1px);stroke-dasharray:calc(var(--m)*1px) 300px}.pp-br .f{stroke:#f5a300;stroke-width:calc(min(var(--f)*20,7)*1px);stroke-dasharray:calc(var(--f)*1px) 300px}.fly .pp-br circle{stroke-width:5.5}.fly .pp-br .m{stroke-width:calc(min(var(--m)*20,5.5)*1px)}.fly .pp-br .f{stroke-width:calc(min(var(--f)*20,5.5)*1px)}.pp-br.go,.pp-br.full{filter:brightness(1.12) drop-shadow(0 0 5px #ffc63acc)}
 /* not opened yet (the owner: "really pale gray") */
 .pp-br.gold circle:first-child{stroke:#f5a300}.pp-br.gold .m,.pp-br.gold .f{opacity:0}.pp-br.gold{filter:drop-shadow(0 0 5px #f5a30073)}
-.pp-rw.gray img,.cold img{filter:grayscale(1) contrast(.3) brightness(1.5);opacity:.6}.pp-rw.gray .pp-nm>b{color:#a7a4b6;font-weight:600}.pp-rw.gray .pp-br circle{stroke:#1c18400b}.pp-rw.gray .pp-br .m,.pp-rw.gray .pp-br .f{stroke:#c3c0cf}
+.pp-rw.gray img,.cold img{filter:grayscale(1) contrast(.3) brightness(1.5);opacity:.6}.pp-rw.gray .pp-nm>b{color:#a7a4b6;font-weight:600}:is(.pp-rw.gray,.shut .cold) .pp-br circle{stroke:#1c18400b}:is(.pp-rw.gray,.shut .cold) .pp-br .m,:is(.pp-rw.gray,.shut .cold) .pp-br .f{stroke:#c3c0cf}
 .pp .pp-gq{position:relative;flex:none;width:50px;height:50px;border-radius:17px;display:grid;place-items:center;background:var(--g)}.pp-gq svg{width:37px;height:37px}.pp-gq.market{--g:#ffd45e;--h:#dba520}.pp-gq.detective{--g:#8fc7ff;--h:#4f93d6}.pp-gq.swipe{--g:#ffa9c9;--h:#dd6f9a}.pp-gq.tales{--g:#a594ff;--h:#7462dc}.pp .pp-gq:active{scale:.95}
 .pp-gq.shk{animation:ppShk .46s linear}@keyframes ppShk{12%{transform:translateX(-5px)}32%{transform:translateX(5px)}52%{transform:translateX(-3px)}72%{transform:translateX(2px)}}.pp-gq.pop:not(.gr),.pop>i{animation:ppPop .9s cubic-bezier(.2,1.4,.4,1)}@keyframes ppPop{0%{scale:.4;opacity:0}35%{scale:1.24;rotate:-5deg;opacity:1}60%{scale:.97;rotate:3deg}}.pp-gq.new:not(.gr),.new>i{animation:ppBr 1.3s ease-in-out infinite alternate}
 .pp-ray{position:absolute;z-index:1;width:250px;height:250px;margin:-125px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(#ffd45ecc 0 11deg,#ffd45e00 11deg 30deg);-webkit-mask:radial-gradient(#000 20%,#0000 68%);mask:radial-gradient(#000 20%,#0000 68%);animation:ppRay 1.8s ease-out both}@keyframes ppRay{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.15) rotate(70deg)}}.pp-tip{position:absolute;z-index:8;inset-inline-end:6px;top:-26px;padding:6px 12px;border-radius:13px;background:#1c1840;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;animation:ppFu .25s}
@@ -368,7 +382,8 @@
 .pp-pa,.pp-fd>.pp-xb{animation:ppFu .46s calc(.16s + var(--k,0)*60ms) cubic-bezier(.22,1,.36,1) backwards}.pp-op.quick h1,.pp-op.quick .pp-no.lab,.pp-op.quick .pp-en,.pp-op.quick .pp-pa{animation:none}.pp-op.shut h1,.pp-op.shut .pp-no.lab,.pp-op.shut .pp-en,.pp-op.shut .pp-pa{animation:ppFo .17s forwards}@keyframes ppFo{to{opacity:0}}
 .pp-pa>i{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;--on:#efe6ff}.pp-pa span{flex:1;min-width:0}.pp-pa em{font-size:16px}.pp-pa.done>i{background:#f5a300;color:#3a2600}
 .pp .pp-pa.now{background:var(--nx);color:#fff;font-weight:800;min-height:70px;border-radius:36px;z-index:2;box-shadow:0 8px 22px #2b186640}.pp-pa.now>i{--on:var(--nx)}.pp-pa.now em{display:grid;place-items:center;width:30px}.pp-pa:active{filter:brightness(.95)}
-.pp .pp-pa.gr{display:flex;height:auto;background:none;color:var(--tx);font-weight:600}.gr>i{background:var(--g)}.gr>i svg{width:32px;height:32px}.pp .pp-pa.gr.lock{color:#8b88a0;font-weight:500}.gr.lock>i{background:#1c184010}.gr.lock>i svg{filter:grayscale(1) contrast(.4) brightness(1.3);opacity:.7}.gr em{display:grid;place-items:center;width:30px;color:#a7a4b6}.gr em svg{width:20px;height:20px}
+.pp .pp-pa.gr{display:flex;height:auto;background:none;color:var(--tx);font-weight:600}.gr>i{background:var(--g)}.gr>i svg{width:32px;height:32px}.pp .pp-pa.gr.lock{color:#8b88a0;font-weight:500}.gr.lock>i{background:#1c184010}.gr.lock>i svg{filter:grayscale(1) contrast(.4) brightness(1.3);opacity:.7}.gr em{display:grid;place-items:center;width:30px;color:#a7a4b6}.pp .pp-pa.lock:not(.gr){color:#8b88a0;font-weight:500}.pp-pa.lock:not(.gr)>i{opacity:.45}.pp-pa.lock em{display:grid;place-items:center;width:30px;color:#a7a4b6}.pp-pa.lock em svg{width:20px;height:20px}.pp-pa.lock.shk{animation:ppShk .46s linear}.pp-pa.lock .pp-tip{top:50%;translate:0 -50%;inset-inline-end:48px;background:#3a3558;color:#f1eeff}
+.pp-op.shut{pointer-events:none}.shut .fly .pp-br circle{transition:stroke-width .45s,stroke .35s;stroke-width:7}.shut .fly .pp-br .m{stroke-width:calc(min(var(--m)*20,7)*1px)}.shut .fly .pp-br .f{stroke-width:calc(min(var(--f)*20,7)*1px)}.shut .fly img{transition:filter .35s,opacity .35s}.gr em svg{width:20px;height:20px}
 .pp .pp-bk{position:absolute;inset-inline-start:12px;top:12px;z-index:7;width:46px;height:46px;border-radius:50%;background:var(--pn);display:grid;place-items:center;animation:ppFu .3s backwards}
 .pp-roll{position:relative;display:inline-block;text-align:center;transition:scale .3s cubic-bezier(.3,1.5,.5,1);-webkit-mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%);mask:linear-gradient(transparent 4%,#000 24% 76%,transparent 96%)}.pp-roll.on{scale:1.32}.pp-roll u{visibility:hidden;text-decoration:none}.pp-roll s{position:absolute;left:-4px;right:-4px;top:0;text-decoration:none;will-change:transform}.pp-roll s span{display:block}
 .pp-wo h2{font-size:21px;margin:24px 6px 14px}
@@ -387,9 +402,9 @@
 .pp.dk{--tx:#f5f3ff;--dm:#aaa5c4;--gy:#8f8aa8;--mt:#9b7bff;--tr:#ffffff1c;--fr:#f5a300;--pn:#2b2a39}
 .dk .pp-br circle{stroke:#ffffff17}.dk .pp-br .m{stroke:var(--mt)}.dk .pp-br .f{stroke:#ffb020}.dk .pp-br.gold circle:first-child{stroke:#ffb020}.dk .pp-br.gold{filter:drop-shadow(0 0 7px #ffb02059)}
 .dk .pp-rw.next,.dk .pp-mv{background:var(--cd);box-shadow:var(--sh)}
-.dk .pp-rw.gray img,.dk .cold img{filter:grayscale(1) brightness(.62) contrast(.85);opacity:.5}.dk .pp-rw.gray .pp-nm>b{color:#6d6985}.dk .pp-rw.gray .pp-br circle{stroke:#ffffff0d}.dk .pp-rw.gray .pp-br .m,.dk .pp-rw.gray .pp-br .f{stroke:#5b5673}
+.dk .pp-rw.gray img,.dk .cold img{filter:grayscale(1) brightness(.62) contrast(.85);opacity:.5}.dk .pp-rw.gray .pp-nm>b{color:#6d6985}.dk :is(.pp-rw.gray,.shut .cold) .pp-br circle{stroke:#ffffff0d}.dk :is(.pp-rw.gray,.shut .cold) .pp-br .m,.dk :is(.pp-rw.gray,.shut .cold) .pp-br .f{stroke:#5b5673}
 .pp.dk .pp-pa{color:#b4afcd}.pp.dk .pp-pa.done{color:var(--tx)}.dk .pp-pa>i{--on:#34314a}.dk .pp-pa.done>i{background:#ffb020}.pp.dk .pp-pa.now{color:#fff;box-shadow:var(--sh)}.dk .pp-pa.now>i{--on:var(--nx)}
-.pp.dk .pp-pa.gr.lock{color:#77728f}.dk .gr.lock>i{background:#ffffff12}.dk .gr.lock>i svg{filter:grayscale(1) brightness(.8);opacity:.5}.dk .gr em{color:#6d6985}
+.pp.dk .pp-pa.gr.lock{color:#77728f}.dk .gr.lock>i{background:#ffffff12}.dk .gr.lock>i svg{filter:grayscale(1) brightness(.8);opacity:.5}.dk .gr em{color:#6d6985}.pp.dk .pp-pa.lock:not(.t){background:#211f30;color:#77728f;font-weight:600;box-shadow:inset 0 0 0 1px #ffffff0c}.dk .pp-pa.lock em{color:#6d6985}
 .pp.dk .pp-vw{background:var(--nv);box-shadow:0 8px 28px #0009,inset 0 0 0 1px #ffffff12}.pp.dk .pp-vw button{color:#a6a1bf}.pp.dk .pp-vw::before{background:var(--pl)}.pp.dk .pp-vw button[aria-pressed=true]{color:var(--pt)}
 .pp.dk .pp-top button{box-shadow:0 6px 20px #0007}.dk .pp-wd.h>i{background:linear-gradient(#fff4de,#fff4de) padding-box,conic-gradient(from 180deg,var(--c) 50%,#ffffff1f 0) border-box}.dk .pp-wd.n>i{filter:grayscale(1) brightness(.6);opacity:.55}.dk .pp-lg{background:var(--cd);box-shadow:0 6px 20px #0006}
 .dk .pp-no.lab i.t::before{box-shadow:inset 0 0 0 2.5px #6d6985}.dk .pp-sheet{background:var(--cd)}.pp.dk .pp-sds button{background:#ffffff12}.dk .pp-vb.gray s,.dk .pp-vd.cold s{filter:grayscale(1) brightness(.6)}.dk .pp-vb.gray b{color:#8f8aa8}.dk .pp-pa.t.wait>i{background:#ffffff14}.dk .pp-bo>span{box-shadow:0 4px 14px #0006}.pp.dk .pp-veil{background:#0009}

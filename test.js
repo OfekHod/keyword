@@ -1025,7 +1025,7 @@ check('the weather', g('Wetter', 'd2e', 'the weather'), 'correct');
     check('ladder: every lane is used', [lanes.W > 0, lanes.F > 0, lanes.R > 0], [true, true, true]);
     fBack.sort(function (a, b) { return a - b; });
     check('ladder: a friend got right on a word card does not come again that day', [Object.keys(lastF).length > 5, fBack.length], [true, 0]);
-    check('the library: between Verbs and Words, a ride of its own story', [/\['Stations'\]\.concat\(VB \? \['Verbs'\] : \[\], CL \? \['Class'\] : \[\], BK \? \['Library'\] : \[\], \['Words'\]\)/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8')), /R\('tales', 'b:' \+ b\.id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8'))], [true, true]);
+    check('the library: between Verbs and Words, a ride of its own story', [/\['Lessons'\]\.concat\(VB \? \['Verbs'\] : \[\], CL \? \['Class'\] : \[\], BK \? \['Library'\] : \[\], \['Words'\]\)/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8')), /R\('tales', 'b:' \+ b\.id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8'))], [true, true]);
     check('the day\'s goal: its words in the words\' page\'s circles', [/KW_PASSPORT\.wordBtn\(Object\.assign\(a\.tile\(id\)/.test(require('fs').readFileSync(__dirname + '/rides.js', 'utf8')), /wordHTML = \(w, c\) => wordBtn\(/.test(require('fs').readFileSync(__dirname + '/passport.js', 'utf8'))], [true, true]);
     (function () {   // (the owner: "I asked a clue for a word and it became my friend") a clue makes no friend, whatever the card, the steps or where the word is from
       let n = 0, bad = [];
@@ -2346,7 +2346,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     s0.ids.slice(0, 5).forEach(function (id) { fr[id] = 1; });
     s0.ids.slice(5, 11).forEach(function (id) { met[id] = 1; });
     const BL = function (x) { return function (i) { return Object.assign({ noTalk: true, noTale: true, match: i === 0 ? 2 : 0 }, x); }; };
-    check('path: Match not played yet, the train stays, whatever its words; played, on (no sentences or story here), whatever its words', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function () { return false; }, function () { return false; }, BL())], [0, 1, 1]);
+    check('path: the train stays until every word of its station is met (or none is left that Match can bring); then on (no sentences or story here)', [PA.advance(P, 0, M, F), PA.advance(P, 0, M, F, BL()), PA.advance(P, 0, function (id) { return P.of[id] === 0; }, F, BL()), PA.advance(P, 0, M, F, BL({ left: function () { return 0; } }))], [0, 0, 1, 1]);
     s0.ids.forEach(function (id) { met[id] = 1; });
     (function () {   // (the owner) fewer and bigger stations: about 30 words, goal words and others; a game of before keeps what it finished
       const n = P.st.map(function (s) { return s.ids.length; }), was = P.was, mv = function (id, start, k) { const ok = {}; was.slice(was.indexOf(start), k === undefined ? was.indexOf(id) : k).forEach(function (x) { ok[x] = 1; }); const m = PA.moved(P, was, id, was.indexOf(start), ok); return [P.st[m.at].sub, P.st[m.start].id, P.st.slice(m.start, m.at).every(function (s) { return ok[s.id] || s.line < P.st[m.at].line; }), !ok[P.st[m.at].id]]; };
@@ -2377,7 +2377,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
         check('path ' + y[1] + ': a game of the order before keeps every finished station and goes on where it was', bad, []);
       });
     })();
-    const more = { match: 2, bond: false, talk: 0, tale: 0 }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
+    const more = { match: 2, bond: false, talk: 0, tale: 0, left: function () { return 0; } }, MO = function (i) { return i ? {} : more; }, k = function () { return PA.steps(P, 0, M, F, MO).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '); }, r = [k(), PA.advance(P, 0, M, F, MO)];
     more.talk = 1; r.push(k()); more.tale = 1; r.push(k(), PA.advance(P, 0, M, F, MO)); more.bond = true; r.push(k());
     check('path: Match, then Build (sentences, then the talk): on to the next station; Write stays open and can be skipped', r, ['match+ mystery- friends-', 0, 'match+ mystery- friends-', 'match+ mystery+ friends-', 1, 'match+ mystery+ friends+']);
     (function () {   // (the owner) the tutorial's station: one short ride a step, none asked twice, however many words it has
@@ -2385,7 +2385,9 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       const say = function (m, f, x) { return PA.steps(P, big, on(m), on(f), function () { return Object.assign({ lite: true }, x); }).map(function (s) { return s.a + '/' + s.b + (s.done ? '+' : ''); }).join(' '); };
       check('path: the tutorial\'s station: each step done after one ride, whatever the words met', [say(0, 0), say(4, 1), say(16, 0, { match: 1 }), say(16, 0, { match: 1, talk: 1, tale: 1 }), PA.passed(P, big, on(16), on(0), function () { return { lite: true, match: 1, talk: 1, tale: 1 }; })],
         ['0/1 0/2 0/1', '0/1 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 2/2+ 0/1', true]);
-      check('path: every other station: two rounds of Match, one if every word is met by then, none if they are met already', [say(16, 0, { lite: false, match: 1 }), say(99, 0, { lite: false, match: 1 }), say(99, 0, { lite: false })], ['1/2 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 0/2 0/1']);
+      check('path: every other station: Match until every word is met, none if they are met already', [say(16, 0, { lite: false, match: 1 }), say(99, 0, { lite: false, match: 1 }), say(99, 0, { lite: false })], ['0/1 0/2 0/1', '1/1+ 0/2 0/1', '1/1+ 0/2 0/1']);
+      const lk = function (m, x) { return PA.steps(P, big, on(m), on(0), function () { return x || {}; }).map(function (s) { return s.lock ? 'x' : s.done ? '+' : '-'; }).join(''); };
+      check('path: (the owner) Build opens once every word is met, Write after Build; one passed before, or a step done before, stays open', [lk(0), lk(5, { match: 3 }), lk(99, { match: 2 }), lk(99, { match: 2, talk: 1 }), lk(99, { match: 2, talk: 1, tale: 1 }), lk(5, { match: 3, left: function () { return 0; } }), lk(3, { ok: true }), lk(3, { match: 1, bond: true }), lk(99, { noTalk: true, noTale: true })], ['-xx', '-xx', '+-x', '+--', '++-', '+-x', '++-', '-x+', '+-']);
       check('path: a station finished before stays finished, its gold is for writing', PA.steps(P, big, on(3), on(0), function () { return { ok: true }; }).map(function (x) { return x.k + (x.done ? '+' : '-'); }).join(' '), 'match+ mystery+ friends-');
     })();
     check('path: a station passed for good stays passed', PA.passed(P, 3, M, F, function () { return { ok: true }; }), true);

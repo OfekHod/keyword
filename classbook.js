@@ -93,7 +93,7 @@
     c.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled || busy) return; const d = b.dataset;
       if (d.t !== undefined) { tab = +d.t; les = part = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.p) turn(pg + +d.p); else if (b.classList.contains('pp-wd')) { o.hit(b.firstChild); B.say(d.id); }
-      else if (d.k) go(d.k); else if (d.l !== undefined) { les = d.l === 'b' ? 'b' : +d.l; part = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.pt !== undefined) { part = +d.pt; o.tone(440, .08, .03, 'triangle'); draw(true); }
+      else if (d.k) { if (b.classList.contains('lock')) o.shut(b, d.k, mine().ids.filter(k => B.word(k).s === 'n').length); else go(d.k); } else if (d.l !== undefined) { les = d.l === 'b' ? 'b' : +d.l; part = -1; o.tone(440, .08, .03, 'triangle'); draw(true); } else if (d.pt !== undefined) { part = +d.pt; o.tone(440, .08, .03, 'triangle'); draw(true); }
     });
     draw(true); return { draw: draw };
   }

@@ -136,7 +136,7 @@
       e.g.className = 'km-g ' + st; e.band.classList.toggle('dim', st === 'ahead'); e.band.style.setProperty('--b', st === 'ahead' ? mix(FIELD[i % 7], DARK, .45) : FIELD[i % 7]);
       const r = ringOf(i).split(';'); r.forEach(x => { const q = x.split(':'); e.disc.style.setProperty(q[0], q[1]); });
       e.lbl.innerHTML = '<b>' + esc(ST[i].name) + '</b>' + (st === 'ahead' && !num(i).f && !num(i).m ? '<small>' + esc(ST[i].goal) + '</small>' : counts(i));
-      const g = e.g.querySelector('.km-gate small'); if (g) { const c = level(ST[i].line); g.textContent = c[0] ? T('{a} of {b} words are friends', { a: c[0], b: c[1] }) : T('{a} stations, {b} words', { a: lineOf(ST[i].line).length, b: c[1] }); }
+      const g = e.g.querySelector('.km-gate small'); if (g) { const c = level(ST[i].line); g.textContent = c[0] ? T('{a} of {b} words are friends', { a: c[0], b: c[1] }) : T('{a} lessons, {b} words', { a: lineOf(ST[i].line).length, b: c[1] }); }
     }
     function lit(i) { const e = on[i]; if (!e) return; const x = clamp((tq - v[i] - e.span[0]) / (e.span[1] - e.span[0]) * 100, 0, 100).toFixed(2); if (e.lx === x) return; e.lx = x; e.lit.setAttribute('stroke-dasharray', x + ' 200'); e.lit.style.opacity = +x ? 1 : 0; }
     function near() {
