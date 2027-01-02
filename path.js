@@ -7,6 +7,7 @@
   const FIRST = 12;   // of a station of about 30 words: so many met make it one known well (known)
   const STEPS = ['match', 'mystery', 'friends'];   // Match, Build, Write (rides.js: the ride of each; Match is no ride, matchlab.js)
   const ROUNDS = 2;   // Match: 16 words a round, a station has about 30
+  const SPLIT = { A1: 5, A2: 5 };
   const LITE = { words: 8 };   // (the owner) the tutorial, the first station: one short round of Match, so no step is asked twice
   // lines → one list of stations: { i, id, name, sub ('A1.1'), lvl ('A1'), line (its index), ids }
   function make(lines) {
@@ -18,7 +19,11 @@
         x.ids.forEach(function (id) { if (!(id in of)) of[id] = x.i; });
       });
     });
-    return { st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
+    // (the owner: "split to A1.1-5 and A2.1-5, so there are less per part and more are collapsed") as the player sees them: each station's part
+    // (its index, pn its name). Only shown so: where a level starts and the train goes on is by the lines themselves
+    const parts = [], by = []; st.forEach(function (x) { const k = SPLIT[x.lvl] && /\.\d$/.test(x.sub) ? x.lvl : x.sub, g = by[by.length - 1]; if (g && g.k === k) g.l.push(x); else by.push({ k: k, l: [x] }); });
+    by.forEach(function (g) { const n = SPLIT[g.k] && g.l.length >= 2 * SPLIT[g.k] ? SPLIT[g.k] : 1, q = Math.floor(g.l.length / n), e = g.l.length % n; let j = 0; for (let p = 0; p < n; p++) { const name = n > 1 ? g.k + '.' + (p + 1) : g.l[0].sub; parts.push(name); for (let m = q + (p < e ? 1 : 0); m > 0; m--, j++) { g.l[j].part = parts.length - 1; g.l[j].pn = name; } } });
+    return { parts: parts, st: st, of: of, mix: (lines && lines.mix) || 0, was: [].concat.apply([], (lines && lines.was || []).slice(0, 1)), olds: (lines && lines.was) || [], lines: (lines || []).map(function (L) { return L.name; }) };
   }
   // where a new game starts (the level check: 0 beginner, 1 A1, 2 A2 and above): the first station of the Essentials, A1.2 or A2.1;
   // 3 B1, 4 B2: of B1.1 or B2.1, where the course's lines go that far (Spanish), else as A2
