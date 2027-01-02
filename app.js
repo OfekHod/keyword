@@ -9564,7 +9564,12 @@ body.phone .card.is-pier .big-go{display:none}
       const q = BUF[id], a = q && q.b && window.KW_SND.live(); if (!a) return false;
       try { const n = a.createBufferSource(); n.buffer = q.b; n.connect(KW_SND.out(a)); n.start(0, q.at); src = n; return true; } catch (e) { return false; }
     };
+    // what was played in these games, and in which round of them (all six share it): { n: the round, w: { id | '+part' | '=sentence': round } }, on this
+    // device only; it decides what comes next here and nothing else
+    const PK = 'keyword.lab.' + CO.id; let past = null; const was = function () { if (!past) { try { past = JSON.parse(localStorage.getItem(PK)); } catch (e) { /* none */ } if (!past || !past.w) past = { n: 0, w: {} }; } return past; };
+    const age = function (k) { return was().w[k] || 0; }, played = function (k) { const p = was(); if (p.w[k] === p.n) return; p.w[k] = p.n; try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) { /* full: by chance then */ } };
     return {
+      age: age, played: played, round: function () { was().n++; },
       get rtl() { return FL === 'he'; }, load: load, fast: function () { return Object.keys(BUF).filter(function (k) { return BUF[k].b; }).length; },
       ear: function () { return !data.muted && !(window.KW_NOEAR && window.KW_NOEAR()); },
       words: words, hush: quiet, say: function (id) { if (!byId[id] || data.muted) return; quiet(); if (!sayFast(id)) sayNow(byId[id]); }, saySent: function (t) { quiet(); return storySay(t); },
@@ -9576,15 +9581,15 @@ body.phone .card.is-pier .big-go{display:none}
         const all = WORDS.map(function (w) { return [w, low(txt(w))]; }), F = (HUBS[CO.id] || []).map(function (h) {
           const first = /[+-]$/.test(h), gap = h.indexOf('+') >= 0, hub = h.replace(/[+ -]/g, ''), k = low(hub), q = first ? k + (gap ? ' ' : '') : (gap ? ' ' : '') + k;
           const a = apart(all.filter(function (x) { const t = x[1]; return t.length > q.length + 1 && !NOT[t] && (gap || t.indexOf(' ') < 0) && (first ? t.slice(0, q.length) === q : t.slice(-q.length) === q); }).map(function (x) { const o = one(x[0].id); if (o) o.rest = first ? o.t.slice(q.length) : o.t.slice(0, -q.length); return o; }));
-          const m = shuf(a.filter(function (x) { return met[x.id]; })); return { hub: hub, first: first, gap: gap, m: m.length, words: m.concat(shuf(a.filter(function (x) { return !met[x.id]; }))).slice(0, 4) };
+          const m = shuf(a.filter(function (x) { return met[x.id]; })).sort(function (x, y) { return age(x.id) - age(y.id); }); return { hub: hub, first: first, gap: gap, m: m.length, words: m.concat(shuf(a.filter(function (x) { return !met[x.id]; }))).slice(0, 4) };
         }).filter(function (x) { return x.m > 0 && x.words.length > 2; });
-        const top = F.filter(function (x) { return x.m > 2; }); return F.length ? shuf(top.length ? top : F.sort(function (a, b) { return b.m - a.m; }).slice(0, 3))[0] : null;
+        const top = F.filter(function (x) { return x.m > 2; }); return F.length ? shuf(top.length ? top : F.sort(function (a, b) { return b.m - a.m; }).slice(0, 3)).sort(function (a, b) { return age('+' + a.hub) - age('+' + b.hub); })[0] : null;
       },
       // n short sentences, every word of them met: { t, e, w: [{ p: its parts, at: where its meaning stands in the sentence's }] }
       sents: function (n) {
         const met = {}; mixIds().forEach(function (id) { met[id] = 1; });
         const bare = function (x) { return x.replace(/^["'„“”¿¡(…–-]+|[.,!?;:)"“”…–-]+$/g, ''); }, toks = function (t) { return String(t).split(/\s+/).map(bare).filter(Boolean); }, seen = {};
-        return shuf(SENTENCES.concat(LINESC ? LINESC.S : [])).filter(function (x) { if (seen[x[0]] || !x[2] || !x[2].length || !x[2].every(function (id) { return met[id]; })) return false; seen[x[0]] = 1; const k = toks(x[0]).length; return k > 2 && k < 7; }).slice(0, n).sort(function (a, b) { return a[0].length - b[0].length; }).map(function (x) {
+        return shuf(SENTENCES.concat(LINESC ? LINESC.S : [])).filter(function (x) { if (seen[x[0]] || !x[2] || !x[2].length || !x[2].every(function (id) { return met[id]; })) return false; seen[x[0]] = 1; const k = toks(x[0]).length; return k > 2 && k < 7; }).sort(function (a, b) { return age('=' + a[0]) - age('=' + b[0]); }).slice(0, n).sort(function (a, b) { return a[0].length - b[0].length; }).map(function (x) {
           const used = [], e = x[1];
           return { t: x[0], e: e, w: toks(x[0]).map(function (q) {
             const c = Array.from(q).length > 4 ? LZ.twoParts(q, FL) : null, m = meanOf(q, x[2]); let at = null;

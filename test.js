@@ -2166,6 +2166,9 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
       W.forEach(function (o) { o[1].concat(M.split(o[0], 3).map(function (y) { return y.s; })).forEach(function (y) { real[y] = 1; }); });
       for (let i = 0; i < 300; i++) [2, 3].forEach(function (k) { const p = M.split('wie viel', k); M.near({}, p, 2, i % 2, W).forEach(function (y) { if (!real[y] || p.some(function (q) { return q.s.indexOf(y) === 0 || y.indexOf(q.s) === 0; })) bad.push(y); }); });
       check('word games: the extra parts are real ones, none the start of a right one (wie viel: no "vie")', bad.slice(0, 5), []); })();
+    (function () { const W = [], at = {}, G = []; for (let i = 0; i < 300; i++) W.push({ id: 'w' + i, f: i >= 100 }); for (let g = 1; g <= 16; g++) { const o = M.pick(W, 8, function (k) { return at[k] || 0; }); o.forEach(function (x) { at[x.id] = g; }); G.push(o); }
+      const ids = G.reduce(function (a, o) { return a.concat(o.map(function (x) { return x.id; })); }, []);
+      check('word games: no word comes again before all the others were played; six not friends yet and two friends', [new Set(ids).size, G.every(function (o) { return o.filter(function (x) { return x.f; }).length === 2; }), M.pick(W.slice(97), 8, function () { return 0; }).length, M.pick(W.slice(0, 20), 8, function () { return 0; }).length], [128, true, 8, 8]); })();
     check('word games: a look-alike part is another one', ['קצ', 'Früh', 'che'].filter(function (x) { const y = M.alike(x, [x]); return !y || y === x; }), []);
     const src = fs.readFileSync('matchlab.js', 'utf8'), T = {}; M.KINDS.forEach(function (k) { T[k.name] = T[k.hint] = 1; });
     (src.match(/sub\('[^']+'|(?:end\([^,;]+, '[^']+')|, [01], '[A-Z][^']+'\]/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });

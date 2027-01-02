@@ -35,6 +35,12 @@
     for (let i = 0; i < 12 && out.length < n; i++) { const q = P[i % P.length], c = A.filter(y => fine(y) && Math.abs(len(y) - len(q)) < 2); if (!c.length) continue; out.push(like ? c.map(y => [same(y, q), y]).sort((a, b) => b[0] - a[0])[Math.random() * Math.min(3, c.length) | 0][1] : (c.filter(y => cap(y) === cap(q))[0] || c[0])); }
     return out;
   }
+  // (the owner: "there is certainly repetition of some words from the last game") n words of a round: those not played here for longest (age: the round
+  // it was last in, 0 never; by chance among equals), three in four not friends yet, the rest friends; too few of one kind: more of the other
+  function pick(W, n, age) {
+    const by = f => mix(W.filter(x => !!x.f === f)).sort((a, b) => age(a.id) - age(b.id)), N = by(false), F = by(true), f = Math.min(F.length, Math.max(Math.round(n / 4), n - N.length));
+    return mix(N.slice(0, n - f).concat(F.slice(0, f)));
+  }
   // ---- their pictures in the side trips' sheet
   const sh = '<rect x="5" y="5" width="86" height="86" rx="24" fill="#241f3d"/>', bx = (x, y, w, h, f) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + f + '"/>', VI = '#8f74f6', DK = '#4b3f86', GO_ = '#f3c14b', WH = '#f4f1ff';
   const ART = {
@@ -67,7 +73,7 @@
 
   let box = null;
   function open(k, done) {
-    const L = A(); if (!L || box) return false; css();
+    const L = A(); if (!L || box) return false; css(); L.round();
     const DIR = L.rtl ? 'rtl' : 'ltr', KD = KINDS.filter(x => x.k === k)[0], from = document.activeElement;
     const me = box = document.createElement('div'); me.className = 'ml ml-' + k; me.setAttribute('role', 'dialog'); me.setAttribute('aria-label', T(KD.name)); me.tabIndex = -1;
     me.innerHTML = '<div class="ml-in"><header><button type="button" class="ml-x" aria-label="' + esc(T('Close')) + '">✕</button><div class="ml-pg"><i></i></div><b class="ml-n"></b></header><h3>' + esc(T(KD.name)) + '</h3><p class="ml-s">' + esc(T(KD.hint)) + '</p><div class="ml-w"></div><div class="ml-t" dir="' + DIR + '"></div></div>';
@@ -115,7 +121,7 @@
     w.addEventListener('click', e => { const b = e.target.closest('[data-say]'), r = e.target.closest('[data-r]'); if (b) L.say(b.dataset.say); else if (r && st.row) st.row(+r.dataset.r); });
     me._need = () => st.tap && st.need ? st.need() : null;   // (for the tests)
     // words: the ones that are no friends yet first
-    const words = n => { const a = mix(L.words()), o = mix(a.filter(x => !x.f).concat(a.filter(x => x.f)).slice(0, n)); if (n < 20) L.load(o.map(x => x.id)); return o; };   // (their recordings fetched now: a tap is heard at once)
+    const words = n => { const o = pick(L.words(), n, L.age); L.load(o.map(x => x.id)); return o; };   // (their recordings fetched now: a tap is heard at once)
     const parts2 = x => two(x.cut), S = p => p.map(x => x.s);
 
     // one word on a big card: its parts tapped in order. ear: heard, not shown
@@ -132,13 +138,13 @@
 
     const GO = {
       one: function () {   // six words: two parts and one of another word; by ear; look-alikes; three parts; by ear; letter by letter
-        const a = words(40), q = [], take = f => { const i = a.findIndex(f); return i >= 0 ? a.splice(i, 1)[0] : a.shift(); }, n = x => units(x.t).length;
+        const all = mix(L.words()).sort((a, b) => L.age(a.id) - L.age(b.id)), q = [], take = f => { const fr = q.length === 1 || q.length === 4, i = [x => f(x) && !!x.f === fr, f, () => true].map(t => all.findIndex(t)).filter(i => i >= 0)[0]; return i >= 0 ? all.splice(i, 1)[0] : null; }, n = x => units(x.t).length;
         [[x => n(x) <= 6, 2, 1, 0, 0, 'Two parts, one extra'], [x => n(x) <= 6, 2, 1, 0, 1, 'Now by ear'], [x => n(x) >= 4, 2, 2, 1, 0, 'Extras that look alike'], [x => n(x) >= 6, 3, 2, 1, 0, 'Three parts'], [x => n(x) >= 6, 3, 2, 1, 1, 'Three parts, by ear'], [x => n(x) >= 3 && n(x) <= 6 && !/\s/.test(x.t), 0, 2, 1, 0, 'Letter by letter']].forEach(d => { const x = take(d[0]); if (x) q.push([x].concat(d.slice(1))); });
-        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0], p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { head(++i, q.length); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
+        L.load(q.map(d => d[0].id)); let i = 0; const next = () => scene(() => { const d = q[i], x = d[0]; L.played(x.id); const p = d[1] === 2 ? parts2(x) : n(x) < 3 ? split(x.t, 0) : split(x.t, d[1]); head(i, q.length); sub(d[5]); build(x, p, extras(x, p, d[2], d[3]), d[4], 0, () => { head(++i, q.length); if (i === q.length) end(i, 'words built, nothing typed'); else later(next, 1250); }); });
         next();
       },
       five: function () {   // five rows, any order: a part goes to the lit row, or finds its own
-        const X = words(5), P = X.map(parts2), K = X.map(() => 0), N = X.length; let a = 0, d = 0; head(0, N);
+        const X = words(5); X.forEach(x => L.played(x.id)); const P = X.map(parts2), K = X.map(() => 0), N = X.length; let a = 0, d = 0; head(0, N);
         w.innerHTML = X.map((x, i) => '<button type="button" class="ml-ro" data-r="' + i + '"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b>' + slots(P[i], -1) + '</button>').join(''); const R = $$('.ml-ro', w), full = i => K[i] === P[i].length; R.forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 50 }));
         const act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a && !full(j)); $$('.ml-sl i', r).forEach((s, q) => s.classList.toggle('nx', j === a && q === K[j] && !s.textContent)); }); };
         act(0); tiles(mix(P.reduce((o, p) => o.concat(S(p)), []))); st.row = i => { if (!full(i)) act(i); }; st.need = () => (P[a][K[a]] || {}).s;
@@ -150,7 +156,7 @@
         };
       },
       flow: function () {   // three rows come down, the lowest is built; the parts of the next ones are already there
-        const X = words(10), P = X.map(parts2), N = X.length; let i = 0, k = 0, nx = 3; head(0, N); w.style.justifyContent = 'flex-end';
+        const X = words(10); X.forEach(x => L.played(x.id)); const P = X.map(parts2), N = X.length; let i = 0, k = 0, nx = 3; head(0, N); w.style.justifyContent = 'flex-end';
         const row = j => '<div class="ml-ro' + (j === i ? ' ac' : '') + '" data-j="' + j + '"><b dir="auto" class="' + size(X[j].e) + '">' + esc(X[j].e) + '</b>' + slots(P[j], j === i ? 0 : -1) + '</div>';
         w.innerHTML = [2, 1, 0].map(row).join(''); $$('.ml-ro', w).forEach((e, q) => an(e, [{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], 560, { delay: 60 + (2 - q) * 70 })); tiles(mix([0, 1, 2].reduce((o, j) => o.concat(S(P[j])), []))); st.need = () => (P[i][k] || {}).s;
         st.tap = b => {
@@ -168,13 +174,13 @@
         };
       },
       hub: function () {   // a part that stands in many words (בית: café, school; -zeit): what goes with it
-        const F = L.family(), X = F.words; L.load(X.map(x => x.id)); const N = X.length, D = []; let d = 0, a = 0; head(0, N);
+        const F = L.family(), X = F.words; L.load(X.map(x => x.id)); L.played('+' + F.hub); X.forEach(x => L.played(x.id)); const N = X.length, D = []; let d = 0, a = 0; head(0, N);
         w.innerHTML = '<div class="ml-hu" dir="' + DIR + '">' + esc(F.hub) + '</div>' + X.map((x, i) => { const h = '<i class="fx">' + esc(F.hub) + '</i>', g = F.gap ? '<u></u>' : ''; return '<button type="button" class="ml-ro" data-r="' + i + '"><b dir="auto" class="' + size(x.e) + '">' + esc(x.e) + '</b><span class="ml-sl" dir="' + DIR + '">' + (F.first ? h + g + '<i class="wd"></i>' : '<i class="wd"></i>' + g + h) + '</span></button>'; }).join('');
         const R = $$('.ml-ro', w), act = i => { a = i; R.forEach((r, j) => { r.classList.toggle('ac', j === a); $('.wd', r).classList.toggle('nx', j === a && !D[j]); }); }; act(0); Array.from(w.children).forEach((e, i) => an(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 520, { delay: 60 + i * 55 })); tiles(mix(X.map(x => x.rest))); st.row = i => { if (!D[i]) act(i); }; st.need = () => D[a] ? '' : X[a].rest;
         st.tap = b => { if (D[a]) return; if (b._p !== X[a].rest) { bad(b); return; } good(); note(d * 2); const i = a; D[i] = 1; fly(b, $('.wd', R[i]), () => { R[i].classList.add('ok'); R[i].classList.remove('ac'); L.say(X[i].id); }); head(++d, N); if (d === N) { st.tap = null; end(N, 'words with the same part'); } else later(() => act(X.findIndex((x, j) => !D[j])), 420); };
       },
       sent: function () {   // a sentence: its words in parts, two that are not in it; the word to build marked in the meaning where it is found there
-        const Q = L.sents(3), N = Q.length; let i = 0;
+        const Q = L.sents(3), N = Q.length; Q.forEach(x => L.played('=' + x.t)); let i = 0;
         const next = () => scene(() => {
           const x = Q[i], F = []; x.w.forEach((q, n) => q.p.forEach(s => F.push([s, n]))); let k = 0; head(i, N); w.style.justifyContent = 'center';
           w.innerHTML = '<div class="ml-ro ac se"><b dir="auto">' + esc(x.e) + '</b><div class="ml-sl" dir="' + DIR + '">' + x.w.map(q => '<span>' + q.p.map(() => '<i></i>').join('') + '</span>').join('') + '</div></div>';
@@ -197,7 +203,7 @@
       const N = Q.length + 16; let n = 0, sel = null, drag = null, off = false; me.classList.add('ml-two');
       w.innerHTML = '<svg class="ml-ln" aria-hidden="true"><line visibility="hidden"/><path pathLength="100"/></svg>'; const ln = $('line', w), Lf = Array(4).fill(null), Rt = Array(4).fill(null);
       const say = () => { head(n, N); const s = Math.min.apply(0, [2].concat(Lf.filter(Boolean).map(a => a.s))); sub(n === 0 ? 'Tap a word, then the one that lights up' : s === 0 ? 'New words light up their meaning' : s === 1 ? 'Now find it yourself' : 'Listen and match'); };
-      const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.textContent = x.e; b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
+      const put = (side, k, it) => { const b = document.createElement('button'), x = X[it.w]; if (!side) L.played(x.id); b.type = 'button'; b.className = 'ml-tl' + (side || it.s === 2 ? size(x.e) : ' fo' + size(x.d + '   ')); b.style.gridColumn = side + 1; b.style.gridRow = k + 1; if (side) { b.textContent = x.e; b.dir = 'auto'; } else if (it.s === 2) { b.innerHTML = SPK; b.setAttribute('aria-label', T('Hear it again')); } else { b.innerHTML = '<span dir="' + DIR + '">' + esc(x.d) + '</span>' + (x.r ? '<small dir="ltr">' + esc(x.r) + '</small>' : ''); } it.el = b; it.side = side; b._i = it; w.appendChild(b); an(b, [{ opacity: 0, transform: 'translateY(14px) scale(.96)' }, { opacity: 1, transform: 'none' }], 480, { delay: k * 50 + side * 25 }); };
       const fill = () => { const fl = Lf.map((a, i) => a ? -1 : i).filter(i => i >= 0), fr = mix(Rt.map((a, i) => a ? -1 : i).filter(i => i >= 0)); fl.forEach((i, k) => { const j = Q.findIndex(q => !Lf.some(a => a && a.w === q[0])); if (j < 0) return; const q = Q.splice(j, 1)[0]; Lf[i] = { w: q[0], s: q[1] }; Rt[fr[k]] = { w: q[0], s: q[1] }; put(0, i, Lf[i]); put(1, fr[k], Rt[fr[k]]); }); say(); };
       const pick = it => { if (sel) sel.el.classList.remove('se'); $$('.gw', w).forEach(b => b.classList.remove('gw')); sel = it; if (!it) return; it.el.classList.add('se'); if (!it.side) L.say(X[it.w].id); if (it.s === 0) { const p = (it.side ? Lf : Rt).filter(a => a && a.w === it.w)[0]; if (p) p.el.classList.add('gw'); } };
         const join = (a, b) => { const l = (a.side ? b : a).el, r = (a.side ? a : b).el, x = l.offsetLeft + l.offsetWidth - 4, y = l.offsetTop + l.offsetHeight / 2, X2 = r.offsetLeft + 4, Y = r.offsetTop + r.offsetHeight / 2, q = $('.ml-ln path', w), c = (X2 - x) / 2; if (!q) return; q.setAttribute('d', 'M' + x + ' ' + y + 'C' + (x + c) + ' ' + y + ' ' + (X2 - c) + ' ' + Y + ' ' + X2 + ' ' + Y); an(q, [{ strokeDashoffset: 100, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: .45 }, { strokeDashoffset: 0, opacity: 1, offset: .7 }, { strokeDashoffset: 0, opacity: 0 }], 640); };
@@ -275,6 +281,6 @@
       '@media(prefers-reduced-motion:reduce){.ml,.ml *{animation:none!important;transition:none!important}}';
     document.head.appendChild(e);
   }
-  const api = { KINDS: KINDS, ART: ART, ready: ready, open: open, on: () => !!box, split: split, alike: alike, near: near };
+  const api = { KINDS: KINDS, ART: ART, ready: ready, open: open, on: () => !!box, split: split, alike: alike, near: near, pick: pick };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KW_LAB = api;
 })(typeof self !== 'undefined' ? self : this);
