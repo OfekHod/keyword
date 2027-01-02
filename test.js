@@ -2519,7 +2519,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     check('explore: a known one comes first asked', first[ids[1]], 'word');
   })();
   { const PJ = require('fs').readFileSync(__dirname + '/passport.js', 'utf8'), RJ = require('fs').readFileSync(__dirname + '/rides.js', 'utf8'), AJ = require('fs').readFileSync(__dirname + '/app.js', 'utf8');
-    check('passport: the tutorial is ridden from it: a box for every step, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), ['match', 'mystery', 'friends'].every(function (k) { return new RegExp('NOTE = \\{[^}]*' + k + ": '").test(PJ); }), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
+    check('passport: the tutorial is ridden from it: no step guides, its reward at the end', [/if \(MAIN === 'passport' && root\.KW_PASSPORT && root\.KW_PATHV\.view\(\)\) \{ s\.left = 1; keep\(\); \}/.test(RJ), !/Step \{a\} of/.test(PJ), /s\.giftAt = /.test(RJ) && /async function gift/.test(PJ)], [true, true, true]);
     (function () {   // a test read instead of heard (card.read): right, almost a friend, asked from the other language next; with a hint or missed, never
       const LL = require('./ladder.js'), run = function (res, more) {
         const S = LL.newState(); LL.meet(S, [{ id: 'x' }], 't'); S.words.x.test = 1; S.n = 50;

@@ -96,7 +96,6 @@
     'NEW WORDS, NEW FRIENDS': 'מילים חדשות, חברים חדשים',
     'New friends': 'חברים חדשים',
     'Ready for a few new words?': 'מוכנים לכמה מילים חדשות?',
-   
     'Bond Lane': 'נתיב הקשר',
     // (the owner) the rides' sizes in their texts (the first time smaller)
     'Meet {n} new words · {c} cards': 'הכירו {n} מילים חדשות · {c} כרטיסים',
@@ -365,7 +364,6 @@
     // the cards
     'el or la?': 'el או la?', 'ο, η or το?': 'ο, η או το?', 'der, die or das?': 'der, die או das?',
     'Tap its article': 'בחרו את התווית', 'Tap its article, or press 1 or 2': 'בחרו את התווית, או לחצו 1 או 2', 'Tap its article, or press 1, 2 or 3': 'בחרו את התווית, או לחצו 1, 2 או 3',
-   
     '{n} new words added.': 'נוספו {n} מילים חדשות.', 'No words to practice': 'אין מילים לתרגול',
     'New function word': 'מילת קישור חדשה', 'New word · ': 'מילה חדשה · ', 'Intro word · ': 'היכרות · ', 'General': 'כללי', '✓ New friend': '✓ חבר חדש',
     'Type your guess': 'הקלידו ניחוש', 'Now type it in GERMAN · or Enter to skip': 'עכשיו הקלידו ב{L} · או Enter לדלג',
@@ -478,7 +476,7 @@
     'Hear it all': 'לשמוע הכול',
     'Again': 'שוב',
     'Go on': 'ממשיכים',
-    'Build': 'בנייה', 'Write': 'כתיבה', 'Skip for now': 'לדלג בינתיים', 'Find each word’s meaning. That’s how you meet new words.': 'מוצאים את הפירוש של כל מילה. ככה מכירים מילים חדשות.', 'Your new words in real sentences. Listen, then put them together.': 'המילים החדשות שלכם במשפטים אמיתיים. מקשיבים, ואז מרכיבים אותם.', 'Type your words until they become friends. You can also skip this and come back any time.': 'כותבים את המילים עד שהן הופכות לחברות. אפשר גם לדלג ולחזור בכל זמן.', '{a} of {b} words': '{a} מתוך {b} מילים', '30 words a day is about one station a day.': '30 מילים ביום הן בערך תחנה אחת ביום.', 'From tomorrow: 30 words a day.': 'ממחר: 30 מילים ביום.', 'Today’s goal reached: {n} words': 'היעד היומי הושג: {n} מילים', 'Today: {n} of 30 words': 'היום: {n} מתוך 30 מילים',   // Match, Build, Write; the daily goal of 30
+    'Build': 'בנייה', 'Write': 'כתיבה', 'Skip for now': 'לדלג בינתיים', '{a} of {b} words': '{a} מתוך {b} מילים', '30 words a day is about one station a day.': '30 מילים ביום הן בערך תחנה אחת ביום.', 'From tomorrow: 30 words a day.': 'ממחר: 30 מילים ביום.', 'Today’s goal reached: {n} words': 'היעד היומי הושג: {n} מילים', 'Today: {n} of 30 words': 'היום: {n} מתוך 30 מילים',   // Match, Build, Write; the daily goal of 30
     'Match the words': 'מתאימים מילים', 'Tap or drag a word to its meaning': 'נגיעה או גרירה ממילה לפירוש שלה', 'Word puzzle': 'פאזל מילים', 'One word, harder each time': 'מילה אחת, כל פעם קצת יותר קשה', 'Five at once': 'חמש בבת אחת', 'Every part finds its word': 'כל חלק מוצא את המילה שלו', 'Non-stop': 'בלי הפסקה', 'Words that keep coming': 'מילים שממשיכות להגיע', 'One part, many words': 'חלק אחד, הרבה מילים', 'What comes with it?': 'מה בא איתו?', 'Sentence puzzle': 'פאזל משפטים', 'A sentence from parts': 'משפט מחלקים', 'Two parts, one extra': 'שני חלקים ואחד מיותר', 'Now by ear': 'עכשיו לפי שמיעה', 'Extras that look alike': 'חלקים דומים מבלבלים', 'Three parts': 'שלושה חלקים', 'Three parts, by ear': 'שלושה חלקים, לפי שמיעה', 'Letter by letter': 'אות אחרי אות', 'Listen and match': 'מקשיבים ומתאימים', 'Now the other way': 'עכשיו בכיוון ההפוך', 'Put it together': 'מרכיבים את המילה',   // the word games without a keyboard (matchlab.js)
     'Leave the ride': 'לצאת מהנסיעה', 'Last card': 'הכרטיס הקודם', '{n} cards back': 'לפני {n} כרטיסים', 'Side trips': 'טיולי צד', 'You can now:': 'עכשיו אתם יודעים:',   // [path] the station card
     'Passed': 'עברתם', 'Next stop': 'התחנה הבאה',   // [path] the stations (rides.js, pathmap.js)
@@ -486,13 +484,10 @@
     'total': 'סך הכול', 'of {n} words': 'מתוך {n} מילים', '{n} words': '{n} מילים',
     '1 more word to meet': 'עוד מילה אחת להכיר',
     '{n} more words to meet': 'עוד {n} מילים להכיר',
-    'Step {a} of {b}': 'שלב {a} מתוך {b}',
     'Meet a few new words, then type them until they become friends.': 'תכירו כמה מילים חדשות, ואז תקלידו אותן עד שיהפכו לחברות.',
-    'Your new words in real sentences. Listen first, then build them yourself.': 'המילים החדשות שלכם במשפטים אמיתיים. קודם מקשיבים, ואז בונים אותם לבד.',
     'Two people talk. Listen first, then it’s your turn to speak out loud.': 'שני אנשים מדברים. קודם מקשיבים, ואז תורכם לדבר בקול.',
     'A short story with your new words. Listen, and help it along.': 'סיפור קצר עם המילים החדשות שלכם. הקשיבו ועזרו לו להתקדם.',
-    'Your passport': 'הדרכון שלכם',
-    'Every station is a place with words of its own. Tap this one to start.': 'כל תחנה היא מקום עם מילים משלה. לחצו על זאת כדי להתחיל.',
+   
     'Your reward: your first game!': 'הפרס שלכם: המשחק הראשון!',
     'Every station has one. It opens once you have met all of its words.': 'לכל תחנה יש משחק. הוא נפתח אחרי שהכרתם את כל המילים שלה.',
     'A reward is waiting in your passport.': 'פרס מחכה לכם בדרכון.',

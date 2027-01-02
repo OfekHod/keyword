@@ -2733,7 +2733,7 @@
   const SENT_KIND = { orderHeard: { kind: 'order', ear: true }, orderSeen: { kind: 'order', ear: false }, gap: { kind: 'gap' } };
   function roundItem(c) {
     if (c.type === 'grammar') { const i = +String(c.key).slice(1); return gramItem(i) ? i : null; }
-    if (c.type === 'question') return qaPair(c.key) ? { qa: c.key, kind: c.form === 'type' && choosing() ? 'pick' : c.form } : null;
+    if (c.type === 'question') { const p = qaPair(c.key); return p ? { qa: c.key, kind: (c.form === 'type' && choosing()) || (c.form === 'tiles' && orderTiles(p.a, p.aen).length < 2) ? 'pick' : c.form, one: c.form === 'tiles' } : null; }   // (the owner: "one option to choose? It's weird") an answer of one word is never put in order: chosen of three
     if (/^st:/.test(c.key)) { const t = storyLineOf(c.key); return t ? { t: t, kind: 'order', ear: c.form === 'orderHeard' && sentHear() } : null; }   // [story] a story's line: put in order
     if (/^ss:/.test(c.key)) { const p = c.key.split(':'); return groupById[p[1]] && groupById[p[1]].sents && groupById[p[1]].sents[+p[2]] ? { heard: p[1], i: p[2] } : null; }
     const t = sentByDe(c.key), i = SENTENCES.indexOf(t);
@@ -3798,7 +3798,7 @@
     mode = 'sort';
     setCard('is-sort is-order is-qa');
     qaHead(p);
-    qaSub(p, 'pick');
+    qaSub(p, item.one ? 'tiles' : 'pick');
     $('answerArea').hidden = true;
     $('keyHint').hidden = true;
     $('keyTab').hidden = true;
@@ -3813,7 +3813,11 @@
     const st = { gaps: qaLine(line, p), n: 0, miss: 0, done: false, line: line, tiles: tiles, room: room, items: [] };
     current = { sent: { de: p.a, en: p.aen, ids: p.aids, kind: 'pick' }, qa: { p: p, kind: 'pick', again: !!item.again, pick: st }, word: null, dir: 'e2d' };
     const cur = current;
-    ordShuffle(QAX.gapWords(p).concat(QAX.decoys(p, 2))).forEach(function (it) {
+    const gw = QAX.gapWords(p), solo = gw.length === 1 ? p.aids.filter(function (id) { return byId[id] && !byId[id].fn && lo(byId[id].de.split('~')[0]) === lo(gw[0]); })[0] : '';
+    let two = solo ? waskOthers({ id: solo, w: gw[0], mean: '', side: 'gap' }) : [];   // one word to choose: two others of its kind (another number, another day)
+    if (two.length < 2) two = QAX.decoys(p, 2);
+    if (gw.length === 1 && gw[0].charAt(0) !== lo(gw[0].charAt(0))) two = two.map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });   // (a big letter never tells which)
+    ordShuffle(gw.concat(two)).forEach(function (it) {
       const b = el('button', ('vs-tile ' + tokCls(it.text)).trim(), it.text);
       b.type = 'button';
       it.node = b;
@@ -3821,7 +3825,7 @@
       b.addEventListener('click', function (e) { e.stopPropagation(); if (current === cur) qaPickTap(it); });
       tiles.appendChild(b);
     });
-    ordCoachSoon(tiles, st.gaps[0] && (st.items.find(function (x) { return x.text.toLowerCase() === st.gaps[0].w.toLowerCase(); }) || {}).text);
+    if (gw.length > 1) ordCoachSoon(tiles, st.gaps[0] && (st.items.find(function (x) { return x.text.toLowerCase() === st.gaps[0].w.toLowerCase(); }) || {}).text);
     goLabel('skip');
     goSync();
   }

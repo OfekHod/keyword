@@ -100,7 +100,6 @@
     'NEW WORDS, NEW FRIENDS': 'NEUE WÖRTER, NEUE FREUNDE',
     'New friends': 'Neue Freunde',
     'Ready for a few new words?': 'Lust auf ein paar neue Wörter?',
-   
     'Bond Lane': 'Bond Lane',
     // (the owner) the rides' sizes in their texts (the first time smaller)
     'Meet {n} new words · {c} cards': 'Lerne {n} neue Wörter kennen · {c} Karten',
@@ -369,7 +368,6 @@
     // the cards
     'el or la?': 'el oder la?', 'ο, η or το?': 'ο, η oder το?', 'der, die or das?': 'der, die oder das?',
     'Tap its article': 'Tippe den Artikel an', 'Tap its article, or press 1 or 2': 'Tippe den Artikel an oder drück 1 oder 2', 'Tap its article, or press 1, 2 or 3': 'Tippe den Artikel an oder drück 1, 2 oder 3',
-   
     '{n} new words added.': '{n} neue Wörter dazu.', 'No words to practice': 'Keine Wörter zum Üben',
     'New function word': 'Neues kleines Wort', 'New word · ': 'Neues Wort · ', 'Intro word · ': 'Kennenlernen · ', 'General': 'Allgemein', '✓ New friend': '✓ Neuer Freund',
     'Type your guess': 'Rate mal', 'Now type it in GERMAN · or Enter to skip': 'Jetzt auf {LU} tippen · oder Enter zum Überspringen',
@@ -482,7 +480,7 @@
     'Hear it all': 'Alles hören',
     'Again': 'Noch mal',
     'Go on': 'Weiter',
-    'Build': 'Bauen', 'Write': 'Schreiben', 'Skip for now': 'Jetzt überspringen', 'Find each word’s meaning. That’s how you meet new words.': 'Finde die Bedeutung von jedem Wort. So lernst du neue Wörter kennen.', 'Your new words in real sentences. Listen, then put them together.': 'Deine neuen Wörter in echten Sätzen. Hör zu und setz sie dann zusammen.', 'Type your words until they become friends. You can also skip this and come back any time.': 'Tippe deine Wörter, bis sie Freunde werden. Du kannst das auch überspringen und jederzeit wiederkommen.', '{a} of {b} words': '{a} von {b} Wörtern', '30 words a day is about one station a day.': '30 Wörter am Tag sind etwa eine Station am Tag.', 'From tomorrow: 30 words a day.': 'Ab morgen: 30 Wörter am Tag.', 'Today’s goal reached: {n} words': 'Tagesziel erreicht: {n} Wörter', 'Today: {n} of 30 words': 'Heute: {n} von 30 Wörtern',   // Match, Build, Write; the daily goal of 30
+    'Build': 'Bauen', 'Write': 'Schreiben', 'Skip for now': 'Jetzt überspringen', '{a} of {b} words': '{a} von {b} Wörtern', '30 words a day is about one station a day.': '30 Wörter am Tag sind etwa eine Station am Tag.', 'From tomorrow: 30 words a day.': 'Ab morgen: 30 Wörter am Tag.', 'Today’s goal reached: {n} words': 'Tagesziel erreicht: {n} Wörter', 'Today: {n} of 30 words': 'Heute: {n} von 30 Wörtern',   // Match, Build, Write; the daily goal of 30
     'Match the words': 'Wörter verbinden', 'Tap or drag a word to its meaning': 'Tippe oder zieh ein Wort zu seiner Bedeutung', 'Word puzzle': 'Wortpuzzle', 'One word, harder each time': 'Ein Wort, jedes Mal schwerer', 'Five at once': 'Fünf auf einmal', 'Every part finds its word': 'Jeder Teil findet sein Wort', 'Non-stop': 'Ohne Pause', 'Words that keep coming': 'Wörter, die immer weiterkommen', 'One part, many words': 'Ein Teil, viele Wörter', 'What comes with it?': 'Was gehört dazu?', 'Sentence puzzle': 'Satzpuzzle', 'A sentence from parts': 'Ein Satz aus Teilen', 'Two parts, one extra': 'Zwei Teile, einer zu viel', 'Now by ear': 'Jetzt nach Gehör', 'Extras that look alike': 'Ähnliche Teile dabei', 'Three parts': 'Drei Teile', 'Three parts, by ear': 'Drei Teile, nach Gehör', 'Letter by letter': 'Buchstabe für Buchstabe', 'Listen and match': 'Hör zu und verbinde', 'Now the other way': 'Jetzt andersherum', 'Put it together': 'Setz es zusammen',   // the word games without a keyboard (matchlab.js)
     'Leave the ride': 'Fahrt verlassen', 'Last card': 'Letzte Karte', '{n} cards back': 'Vor {n} Karten', 'Side trips': 'Ausflüge', 'You can now:': 'Du kannst jetzt:',   // [path] the station card
     'Passed': 'Geschafft', 'Next stop': 'Nächster Halt',   // [path] the stations (rides.js, pathmap.js)
@@ -490,13 +488,10 @@
     'total': 'insgesamt', 'of {n} words': 'von {n} Wörtern', '{n} words': '{n} Wörter',
     '1 more word to meet': 'Noch 1 Wort zu treffen',
     '{n} more words to meet': 'Noch {n} Wörter zu treffen',
-    'Step {a} of {b}': 'Schritt {a} von {b}',
     'Meet a few new words, then type them until they become friends.': 'Lern ein paar neue Wörter kennen und tippe sie, bis sie Freunde werden.',
-    'Your new words in real sentences. Listen first, then build them yourself.': 'Deine neuen Wörter in echten Sätzen. Hör zuerst zu, dann baust du sie selbst.',
     'Two people talk. Listen first, then it’s your turn to speak out loud.': 'Zwei Menschen unterhalten sich. Hör zuerst zu, dann sprichst du selbst laut mit.',
     'A short story with your new words. Listen, and help it along.': 'Eine kurze Geschichte mit deinen neuen Wörtern. Hör zu und hilf ihr weiter.',
-    'Your passport': 'Dein Pass',
-    'Every station is a place with words of its own. Tap this one to start.': 'Jede Station ist ein Ort mit eigenen Wörtern. Tippe auf diese, um zu starten.',
+   
     'Your reward: your first game!': 'Deine Belohnung: dein erstes Spiel!',
     'Every station has one. It opens once you have met all of its words.': 'Jede Station hat eins. Es öffnet sich, sobald du alle ihre Wörter getroffen hast.',
     'A reward is waiting in your passport.': 'In deinem Pass wartet eine Belohnung.',

@@ -127,15 +127,14 @@
     }
     // back from its game with no new word: the ring lights up all the same
     async function shine(e) { const b = e && $('.pp-br', e); if (!b || CALM) return; b.classList.add('full'); [0, 4, 7, 12].forEach((n, j) => AU.tone(523.25 * Math.pow(2, n / 12), .4, .03, 'sine', j * .09)); await wait(900); b.classList.remove('full'); }
-    // (the owner) the tutorial: a box under what to tap next says what it is. x: the element it stands under, k: a tap on it is this step's
-    const NOTE = { match: 'Find each word’s meaning. That’s how you meet new words.', mystery: 'Your new words in real sentences. Listen, then put them together.', friends: 'Type your words until they become friends. You can also skip this and come back any time.' };
-    async function note(x, head, text, k, skip) {
-      if (!x || !x.isConnected) return; $$('.pp-xb').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'pp-xb'; e.innerHTML = '<div><p' + (k ? ' data-k="' + k + '"' : '') + '><b>' + esc(head) + '</b>' + esc(text) + '</p>' + (skip ? '<button type="button" class="pp-sk">' + esc(T('Skip for now')) + '</button>' : '') + '</div>'; x.after(e); if (skip) $('.pp-sk', e).onclick = v => { v.stopPropagation(); if (!busy) { busy = true; tap(); o.skip(); } }; void e.offsetWidth; e.classList.add('on');
-      AU.tone(783.99, .25, .03, 'sine'); AU.tone(1174.66, .35, .022, 'sine', .09); await wait(480); const p = e.closest('.pp-op,.pp-pg'), d = p ? e.getBoundingClientRect().bottom + 14 - p.getBoundingClientRect().bottom + (p === pg ? 96 : 0) : 0; if (d > 0) p.scrollBy({ top: d, behavior: CALM ? 'auto' : 'smooth' });
+    // the tutorial's reward in a box (head, text); head empty: only "Skip for now", under Write. (The owner: no step guides, "they're annoying": the boxes "Step 1 of 3 …" are gone)
+    async function note(x, head, text, skip) {
+      if (!x || !x.isConnected) return; $$('.pp-xb').forEach(e => e.remove()); const e = document.createElement('div'); e.className = 'pp-xb'; e.innerHTML = '<div>' + (head ? '<p><b>' + esc(head) + '</b>' + esc(text) + '</p>' : '') + (skip ? '<button type="button" class="pp-sk">' + esc(T('Skip for now')) + '</button>' : '') + '</div>'; x.after(e); if (skip) $('.pp-sk', e).onclick = v => { v.stopPropagation(); if (!busy) { busy = true; tap(); o.skip(); } }; void e.offsetWidth; e.classList.add('on');
+      if (head) { AU.tone(783.99, .25, .03, 'sine'); AU.tone(1174.66, .35, .022, 'sine', .09); } await wait(480); const p = e.closest('.pp-op,.pp-pg'), d = p ? e.getBoundingClientRect().bottom + 14 - p.getBoundingClientRect().bottom + (p === pg ? 96 : 0) : 0; if (d > 0) p.scrollBy({ top: d, behavior: CALM ? 'auto' : 'smooth' });
     }
     function guide(i) {
       if (!o.tut || i !== at || open !== i) return; const l = steps(i), n = l.findIndex(x => !x.done), e = $('.pp-op'); if (n < 0 || !e) return;
-      const k = l[n].k; note($('.pp-pa.now', e), T('Step {a} of {b}', { a: n + 1, b: l.length }), T(NOTE[k]), k, k === 'friends' && o.skip);
+      if (l[n].k === 'friends' && o.skip) note($('.pp-pa.now', e), '', '', true);
     }
     // (the owner) the tutorial's reward: its stamp's game opens, a present; the box says how the others open
     async function gift(i) {
@@ -282,7 +281,7 @@
     const aw = $('.pp-aw'), bag = $('.pp-bag'); if (aw) aw.onclick = () => { if (!busy) o.all(fresh1); }; if (bag) bag.onclick = () => { if (!busy) sides(); };
     pg.addEventListener('click', ev => { const b = ev.target.closest('.pp-rw'), q = b && ev.target.closest('.pp-gq'); if (!b || busy) return; if (q) play(+b.dataset.i, q); else card(+b.dataset.i); });
     // ---- first as it was left, then what the ride changed
-    const w0 = o.was ? ST.findIndex(s => s.id === o.was.id) : -1, done1 = P.steps(at).filter(x => x.done).map(x => x.k), nNow = done1.length, was1 = i0 === at && S0.l || null, new1 = was1 ? done1.filter(k => was1.indexOf(k) < 0) : [];
+    const w0 = o.was ? ST.findIndex(s => s.id === o.was.id) : -1, done1 = P.steps(at).filter(x => x.done).map(x => x.k), was1 = i0 === at && S0.l || null, new1 = was1 ? done1.filter(k => was1.indexOf(k) < 0) : [];
     const stepped = new1.length > 0, back = w0 >= 0 && !!o.was.ride && !moved;   // back: from a ride of a station still open
     if (w0 >= 0) { const p = P.prog(w0); if (p.fr !== o.was.f || p.met - p.fr !== o.was.m) over[w0] = { num: [o.was.f, o.was.m] }; }
     if (stepped) (over[at] || (over[at] = {})).steps = was1;
@@ -311,7 +310,6 @@
         await drive(); sparks(disc(at), 20); chime(.05, 1.06);   // (the owner) the next one opens by itself: its colours, breathing
       } else { o.open(at); if (stepped) redo(at); if (over[w0]) { await wait(500); await grow(w0, el(w0)); } else if (w0 >= 0 && o.was.g) { await wait(o.wait + 200); await shine(el(w0)); } if (o.gift >= 0) { await see(o.gift, 300); await gift(o.gift); } }
       Object.keys(over).forEach(i => { delete over[i]; redo(+i); }); busy = false; if (o.unlocked && bag) { hit(bag); sparks(bag, 12); o.unlocked(); }
-      if (o.tut && !nNow) { await wait(900); while (box.isConnected && o.under()) await wait(250); if (open < 0) note(el(at), T('Your passport'), T('Every station is a place with words of its own. Tap this one to start.')); }
     })();
     return live;
   }
