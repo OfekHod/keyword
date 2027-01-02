@@ -152,7 +152,7 @@ plane|Get through the airport
 de: abfliegen, Flug, Schalter, Zoll, Ansage, Durchsage, Maschine, Auskunft, Ausland, sicher, unterwegs sein, Lounge~
 he: ויזה, גבול, דיוטי פרי, פספורט, מדינה, עולם, אונייה, סירה, נמל, טייס, מרחק, קילומטר, שעתיים, לרכוב, לעזוב
 es: puerto, vuelo, aduana, kilómetro, piloto, máquina, anuncio, frontera, seguro~safe, dejar, marcharse
-holiday-2|Book a holiday
+holiday-2|Go abroad
 de: Ferien, buchen, Reisebüro, Halbpension, Unterkunft, Jugendherberge, Prospekt, Reiseführer, Führung, Eintritt, verreisen, Zelt, Tour
 he: אוהל, מחנה, גל, חול, אי, טיילת, גלויה, שמירה~, לבלות, ליהנות, לעשות חיים, לצלם, צילום, שנתיים, השנה, במשך
 es: vacaciones, alojamiento, guía, tienda de campaña, folleto, arena, ola, divertirse, irse, durante

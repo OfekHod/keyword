@@ -114,7 +114,7 @@ town-2|City tour|l_town_hall
 compass|Big city|l_subway
 car|The garage|mechanic
 plane|Boarding|plane
-holiday-2|Booking|tent
+holiday-2|Going abroad|tent
 move|Moving|l_move_house
 fix|Fixing|hammer
 at-home-2|Locking up|key
