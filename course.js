@@ -230,6 +230,7 @@
     const p = document.createElement('p');
     p.textContent = T(first ? 'Each language keeps its own progress. You can switch later from the menu.' : 'Each language keeps its own progress: nothing is lost by switching.');
     box.appendChild(p);
+    if (first && root.KW_KEEP) { const k = document.createElement('button'); k.type = 'button'; k.className = 'cp-bk'; k.style.cssText = 'display:block;margin:2px auto -4px;padding:5px 14px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer'; k.textContent = T('I have a backup'); k.addEventListener('click', function (e) { e.stopPropagation(); root.KW_KEEP.fromCode(); }); p.appendChild(k); }   // (keep.js)
     if (!first) {
       const x = document.createElement('button');
       x.type = 'button';

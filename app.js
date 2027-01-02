@@ -115,6 +115,7 @@
   // Everything is kept in this browser's local storage: confidence of every
   // card, the pool, settings, the chosen voice and the class words.
 
+  let emptyStart = false;   // (no save was there, or none to be read: saveNow looks once more before it writes)
   let data = load();
   if (HEB) HEB.points = !!(HE && data.points);
   // Words merged into one (eh-words.js: שנים עשר into שתים עשרה, both "twelve"): a saved game's progress moves to the word kept
@@ -146,6 +147,7 @@
   function load() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) { saved = null; }
+    emptyStart = !saved;
     const out = { pv: 15, lad: freshLad(1), params: Object.assign({}, E.DEFAULTS), voiceURI: '', muted: false, sound: true, points: false, mode: 'class', voiceMode: false, custom: [], classIds: {},
       sent: { queue: [], total: 0, right: 0, recent: [], flagged: [], summary: '' },
       gram: { queue: [], total: 0, right: 0, summary: '' },
@@ -247,7 +249,12 @@
     if (wipedAll) return;
     if (saveAsk) { clearTimeout(saveAsk.t); saveAsk = null; }
     if (window.KW_TAB && !KW_TAB.ok()) return;   // another tab has saved since (tabs.js): never over it
-    try { localStorage.setItem(STORE, JSON.stringify(data)); if (window.KW_TAB) KW_TAB.mark(); } catch (e) { /* storage unavailable */ }
+    if (emptyStart) {   // (the phone did not give the save when the page opened: it is there after all. Never an empty game over it: the page opens again on it)
+      emptyStart = false; let was = null; try { was = localStorage.getItem(STORE); } catch (e) { /* storage off */ }
+      const n = was && window.KW_KEEP ? KW_KEEP.LOGIC.count(was) : null;
+      if (n && n.n > 0 && !window.KW_TEST) { wipedAll = true; location.reload(); return; }
+    }
+    try { localStorage.setItem(STORE, JSON.stringify(data)); if (window.KW_TAB) KW_TAB.mark(); if (window.KW_KEEP) KW_KEEP.soon(); } catch (e) { /* storage unavailable */ }
   }
   function save() {
     if (saveAsk) return;
@@ -15798,12 +15805,13 @@ body.phone .card.is-pier .big-go{display:none}
     const cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
     add(T('Settings'), function () { openSettings(); });
     if (CO.open) add(T('Language: {l} · switch', { l: T(CO.name) }), function () { CO.open(); });
+    if (window.KW_KEEP) add(T('Backup'), function () { KW_KEEP.open(); });
     // Start over asks once more, in the menu itself: the first tap only changes the line.
     (function () {
       const b = el('button', '', T('Start over'));
       b.type = 'button';
       b.addEventListener('click', function () {
-        if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = T('Tap again to erase all progress'); b.style.color = 'var(--bad, #c92a2a)'; return; }
+        if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = T('Tap again to erase your {l} words', { l: T(CO.name) }); b.style.color = 'var(--bad, #c92a2a)'; return; }
         $('menu').close();
         startOver();
       });
@@ -16799,7 +16807,7 @@ body.phone .card.is-pier .big-go{display:none}
   let resetArmed = false;
   function armReset(on) {
     resetArmed = on;
-    $('reset').textContent = T(on ? 'Click again to erase all progress' : 'Reset progress');
+    $('reset').textContent = on ? T('Tap again to erase your {l} words', { l: T(CO.name) }) : T('Reset progress');
   }
 
   $('openSettings').addEventListener('click', function (e) { e.stopPropagation(); escAction(); });
@@ -16819,15 +16827,17 @@ body.phone .card.is-pier .big-go{display:none}
   // Back to an empty pool: every confidence is erased and the game begins
   // again with the "words in the first pool" setting. Class words, settings
   // and the voice are kept.
-  // Start over = a first visit: every course's saved game, the rides, the rounds, the tips and the language are erased and the page
+  // Start over = a first visit in this language: its saved game, its rides, rounds and tips are erased, the language is asked again (the owner: it used
+  // to erase every language, and a big German game went with a new start in Hebrew). The others stay. What was erased stays in keep.js as an earlier copy. The page
   // opens again from the very beginning (the language, the overview, the level). Nothing is reset in place, so nothing is left over.
   function startOver() {
     if (!window.KW_TEST) {
       try {
-        const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(keyword|kw[._-])/i.test(k)) ks.push(k); }
+        const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (window.KW_OWNKEY(CO.id, k) || /^keyword\.(course|reset)$/.test(k)) ks.push(k); }
+        if (saveAsk) saveNow();
         ks.forEach(function (k) { localStorage.removeItem(k); });
         sessionStorage.clear();
-        sessionStorage.setItem('kw-wipe', '1');
+        sessionStorage.setItem('kw-wipe', CO.id); localStorage.setItem('kwOver.' + CO.id, String(Date.now()));
       } catch (e) { /* storage closed: the in-place reset below */ }
       try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
       wipedAll = true;
@@ -16863,7 +16873,7 @@ body.phone .card.is-pier .big-go{display:none}
       return;
     }
     btn.dataset.armed = '1';
-    btn.textContent = T('click again to erase all progress');
+    btn.textContent = T('Tap again to erase your {l} words', { l: T(CO.name) });
     overTimer = setTimeout(function () { delete btn.dataset.armed; btn.textContent = T('start over'); }, 4000);
   });
   $('voice').addEventListener('change', function () { data.voiceURI = $('voice').value; save(); });

@@ -545,7 +545,7 @@
     'This browser has no speech recognition, so voice mode is not available here. Chrome, Edge and Safari have it.': 'Dieser Browser hat keine Spracherkennung, also gibt es hier keinen Sprachmodus. Chrome, Edge und Safari haben sie.',
     'No German voice was found in this browser, so words are not spoken. Adding German under Windows Settings → Time & language → Speech installs one.': 'In diesem Browser gibt es keine Stimme für {L}, also werden Wörter nicht vorgelesen. Unter Windows-Einstellungen → Zeit und Sprache → Sprache kannst du eine installieren.',
     // menu, word list, reset
-    'Language: {l} · switch': 'Sprache: {l} · wechseln', 'Start over': 'Neu anfangen', 'Tap again to erase all progress': 'Nochmal tippen löscht allen Fortschritt',
+    'Language: {l} · switch': 'Sprache: {l} · wechseln', 'Start over': 'Neu anfangen', 'Tap again to erase your {l} words': 'Nochmal tippen löscht deine Wörter ({l})', 'Backup': 'Sicherung', 'Your progress': 'Dein Fortschritt', '{n} met': '{n} kennengelernt', 'Save a backup': 'Sicherung speichern', 'Copy it as a code': 'Als Code kopieren', 'Copied ✓': 'Kopiert ✓', 'Bring back a backup': 'Sicherung zurückholen', 'Bring it back': 'Zurückholen', 'An earlier copy, kept on this phone:': 'Eine frühere Kopie auf diesem Handy:', 'Paste the code here': 'Code hier einfügen', 'Choose the file': 'Datei wählen', 'There is no room for it on this phone.': 'Auf diesem Handy ist kein Platz dafür.', 'It takes the place of what is here now.': 'Sie ersetzt, was jetzt hier ist.', 'This code is not whole. Copy all of it, from KW to its end.': 'Der Code ist nicht ganz. Kopiere alles, von KW bis zum Ende.', 'I have a backup': 'Ich habe eine Sicherung',
     'Swipe up for a hint': 'Nach oben wischen für einen Tipp', 'Close friends': 'Enge Freunde', 'Class words': 'Kurswörter', 'In play': 'Im Spiel', 'Ignored': 'Ignoriert',
     'No close friends yet. A word becomes one when both directions reach {p}.': 'Noch keine engen Freunde. Ein Wort wird einer, wenn beide Richtungen {p} erreichen.',
     'No one is drifting apart right now.': 'Gerade entfremdet sich niemand.', 'No class words yet. Paste some above.': 'Noch keine Kurswörter. Füge oben welche ein.',
@@ -553,7 +553,7 @@
     'No words in play yet.': 'Noch keine Wörter im Spiel.', 'Ignored: not asked': 'Ignoriert: kommt nicht dran', 'On the way': 'Auf dem Weg',
     'to English ': 'nach {N} ', ' · to German ': ' · nach {L} ', ' · function word': ' · kleines Wort', 'not introduced yet': 'noch nicht vorgestellt',
     'Ask this word again': 'Dieses Wort wieder abfragen', 'Remove this word': 'Wort entfernen', 'Stop prioritising this word': 'Wort nicht mehr bevorzugen',
-    'Click again to erase all progress': 'Nochmal klicken löscht allen Fortschritt', 'click again to erase all progress': 'nochmal klicken löscht allen Fortschritt', 'Copied': 'Kopiert',
+    'Copied': 'Kopiert',
     // map
     'Map of your {l}': 'Deine Karte: {l}', '{l} map': 'Karte: {l}', 'Close the map': 'Karte schließen', 'Zoom in': 'Vergrößern', 'Zoom out': 'Verkleinern', 'Back home': 'Zurück nach Hause',
     'opens with {n} verbs · {h} so far': 'öffnet mit {n} Verben · bisher {h}', '{p} known · {g} of {n} gold': '{p} gekonnt · {g} von {n} in Gold', '{w} words · {g} of {n} gold': '{w} Wörter · {g} von {n} in Gold', '{p} known': '{p} gekonnt', 'Close the card': 'Karte schließen',
