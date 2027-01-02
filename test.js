@@ -2194,6 +2194,7 @@ check('suspect, ' + c + ': no level assumes easy words known (the owner: no pool
     (function () {   // (the owner: "let's make a word a friend after the matching game, the 8 we practice with word parts")
       const S = L.newState({}); S.dayT = 100; L.explore(S, [{ id: 'm' }]); const out = L.befriend(S, ['m', 'n']), again = L.befriend(S, ['m']);
       check('class: a word that went all the way is a friend, met before or not; it rests a day; once', [out, again, L.isFriend(S, 'm'), L.isFriend(S, 'n'), S.words.n.rest.until, L.resting(S, 'n')], [['m', 'n'], [], true, true, 101, true]); })();
+    check('a new version also comes on the stations\' screen, not only at a next card', [/newVersion = url; menuNew\(\); return true/.test(fs.readFileSync('app.js', 'utf8')), /busy: function \(\) \{ return !!\(live/.test(fs.readFileSync('passport.js', 'utf8'))], [true, true]);
     const pp = fs.readFileSync('passport.js', 'utf8'), cb = fs.readFileSync('classbook.js', 'utf8'), ap = fs.readFileSync('app.js', 'utf8');
     check('class: gray where the course has no book, and never opened', [/if \(!D \|\| ENV \|\| !D\.W\.length\) return 'soon'/.test(ap), /if \(SOON && w === CP\) w \+= /.test(pp), /classList\.contains\('soon'\)\) soon\(b\)/.test(pp)], [true, true, true]);
     const T = { 'Your class book, coming later': 1, 'Our page': 1, 'Lessons': 1, 'Class': 1, 'from {w}': 1, 'new friend': 1, 'Which form fits?': 1, 'Choose the word that fits the sentence': 1 }; (cb.match(/[^.\w]T\('[^']+'/g) || []).forEach(function (x) { T[/'([^']+)'/.exec(x)[1]] = 1; });
