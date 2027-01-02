@@ -17,10 +17,10 @@
       });
       return { ids: g, from: Math.min.apply(null, u.concat(u.length ? [] : [p])), to: Math.max.apply(null, u.concat(u.length ? [] : [p])), pages: u };
     }
-    // a lesson in parts of about 30, in the order of its pages; basic(id): a word of the very first stations, in the lesson but in none of its parts
+    // a lesson in parts of about 30, in the order of its pages; basic(id): a word of the very first stations: in the last parts (the owner: the parts add up to the lesson's words)
     function lesson(i, ok, basic) {
-      const l = D.L[i], has = {}, all = [], parts = [], q = []; if (!l) return null;
-      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; all.push(k); if (!basic || !basic(idOf(k))) q.push(k); } }));
+      const l = D.L[i], has = {}, all = [], parts = [], q = [], z0 = []; if (!l) return null;
+      pages.filter(p => p >= l[1] && p <= l[2]).forEach(p => P[p].forEach(k => { if (!has[idOf(k)] && ok(k)) { has[idOf(k)] = 1; all.push(k); (basic && basic(idOf(k)) ? z0 : q).push(k); } })); q.push.apply(q, z0);
       for (let j = 0; j < q.length; j += PACK) parts.push(q.slice(j, j + PACK)); if (parts.length > 1 && parts[parts.length - 1].length < 16) { const z = parts.pop(); parts[parts.length - 1] = parts[parts.length - 1].concat(z); }   // (16: what Match the words takes)
       return { n: l[0], from: l[1], to: l[2], all: all, parts: parts };
     }
@@ -32,7 +32,7 @@
       if (out.length < m) Q.forEach(x => { if (out.length < m && out.indexOf(x[2]) < 0) out.push(x[2]); });
       return out.map(s => { const w = s[0].split(/\s+/), t = w[s[1]], a = (/^["'„“”¿¡(…–-]+/.exec(t) || [''])[0], z = (/[.,!?;:)"“”…–-]+$/.exec(t) || [''])[0], o = s[3].slice(); while (o.length > 2) o.splice(Math.floor(R() * o.length), 1); return { t: s[0], e: s[4] || '', w: w, at: s[1], a: a, f: t.slice(a.length, t.length - z.length), z: z, o: o, id: s[2] }; });
     }
-    return { name: D.name, pages: pages, near: near, of: p => P[p] || [], pack: pack, lesson: lesson, lessons: D.L.map((l, i) => i).filter(i => pages.some(p => p >= D.L[i][1] && p <= D.L[i][2])), forms: forms };
+    return { name: D.name, full: !!D.full, pages: pages, near: near, of: p => P[p] || [], pack: pack, lesson: lesson, lessons: D.L.map((l, i) => i).filter(i => pages.some(p => p >= D.L[i][1] && p <= D.L[i][2])), forms: forms };
   }
 
   // ---- the tab. c: its page (an element); o: { B: the book for this player (KW_PATHV.cls), face, hit, ring: (friends, met, total) -> svg, tone, chime, wait, clamp, still, count: () -> the head's numbers }
@@ -57,9 +57,10 @@
       if (!tab) {
         const k = B.pack(pg); h += '<div class="cl-pk"><p>' + esc(T('The class is on page')) + '</p><div class="cl-pn" dir="ltr"><button type="button" data-p="-1" aria-label="' + esc(T('A page back')) + '"' + (pg <= P0 ? ' disabled' : '') + '>−</button><b>' + pg + '</b><button type="button" data-p="1" aria-label="' + esc(T('A page on')) + '"' + (pg >= P1 ? ' disabled' : '') + '>+</button></div>' +
           '<div class="cl-br" dir="ltr" aria-hidden="true">' + bars(pg, k) + '</div><p class="cl-nt">' + esc(src(k)) + '</p><div class="cl-sl" dir="ltr" role="slider" tabindex="0" aria-label="' + esc(T('Page')) + '" aria-valuemin="' + P0 + '" aria-valuemax="' + P1 + '" aria-valuenow="' + pg + '"><i></i><i class="th" style="left:' + X(pg) + '%"></i></div><div class="cl-ls" dir="ltr"><span>' + P0 + '</span><span>' + P1 + '</span></div></div>' + body();
-      } else if (les < 0) h += '<h2>' + esc(B.name) + '</h2>' + B.lessons.map((i, j) => { const l = B.lesson(i); return line(l.all, T('Lesson {n}', { n: l.n }), T('{n} words', { n: l.all.length }), 'data-l="' + i + '"', !j); }).join('') + '<p class="cl-mr">' + esc(T('Pages {a} to {b} are in so far.', { a: P0, b: P1 })) + '</p>';
+      } else if (les < 0) { const cur = B.lessons.filter(i => B.lesson(i).from <= pg).pop(); h += '<h2>' + esc(B.name) + '</h2>' + B.lessons.map((i, j) => { const l = B.lesson(i); return line(l.all, T('Lesson {n}', { n: l.n }), T('{n} words', { n: l.all.length }), 'data-l="' + i + '"', cur === undefined ? !j : i === cur); }).join('') + (B.full ? '' : '<p class="cl-mr">' + esc(T('Pages {a} to {b} are in so far.', { a: P0, b: P1 })) + '</p>'); }
       else { const l = B.lesson(les), q = l.parts.findIndex(p => sum(p).f < p.length); h += '<button type="button" class="cl-bk" data-t="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(T('Lessons')) + '</button><h2>' + esc(T('Lesson {n}', { n: l.n })) + '</h2>' + l.parts.map((p, j) => line(p, T('Part {n}', { n: j + 1 }), friends(p), 'data-pt="' + j + '"', j === q)).join('') + '<h2>' + esc(T('All its words')) + '</h2>' + grid(l.all); }
       const y = c.scrollTop; c.innerHTML = h; c.scrollTop = top ? 0 : y; slide();
+      if (top && tab && les < 0) { const e = $('.pp-rw.next'); if (e) c.scrollTop = Math.max(0, e.offsetTop - c.clientHeight * .3); }   // (a whole book: the list opens at the class's own lesson)
     }
     // the page changes: its number at once, the words under it in one soft change, nothing jumps
     function turn(p) { p = o.clamp(p, P0, P1); if (p === pg) { draw(); return; } pg = p; B.setPage(p); o.tone(523.25, .08, .03, 'triangle'); draw(); const e = $('.cl-wd'); if (e && e.animate && !o.still) e.animate([{ opacity: .15, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' }); }
