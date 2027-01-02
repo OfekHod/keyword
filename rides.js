@@ -680,7 +680,8 @@
         if (!P.go(i)) return false;
         V = P.view(); SC = stationCard(s); s.mapWas = null; s.mapSeen = { id: ST[i].id, n: stepsDone(i), l: stepsOf(i) }; keep(); return true;
       },
-      all: root.KW_LAB && P.metN() >= ALL_FROM ? function (met) { root.KW_LAB.open('match', function (n, end) { if (end) met(); }); } : null,   // (the owner: "just equivalent to clicking on the matching")
+      all: root.KW_LAB ? function (met) { root.KW_LAB.open('match', function (n, end) { if (end) met(); }); } : null, allMore: function () { return Math.max(0, ALL_FROM - P.metN()); },   // (always there, gray until so many are met: the owner)
+        // (the owner: "just equivalent to clicking on the matching")
       sidesSeen: function () { side.forEach(function (t) { if (!t.off) s.seenT[t.key] = 1; }); keep(); },   // (their NEW: until the side trips were opened once)
       again: function () { pick(); },
       unlocked: fresh.length ? function () { unlockSound(.6); } : null
